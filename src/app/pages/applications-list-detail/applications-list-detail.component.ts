@@ -7,6 +7,7 @@ import {
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   EnvironmentInjector,
   NgZone,
   OnInit,
@@ -69,7 +70,10 @@ import {
   appListDetailColumns,
   appListDetailStatusOptions,
 } from '@constants/application-list-detail-update/form-table-structure';
-import { APPLICATIONS_LIST_ERROR_MESSAGES } from '@constants/applications-list/applications-list.constants';
+import {
+  APPLICATIONS_LIST_ERROR_MESSAGES,
+  APPLICATIONS_LIST_PREVIEW_STORAGE,
+} from '@constants/applications-list/applications-list.constants';
 import { IF_MATCH } from '@context/concurrency-context';
 import { PdfService } from '@core/services/pdf.service';
 import { Row } from '@core-types/table/row.types';
@@ -211,6 +215,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
   private readonly envInjector = inject(EnvironmentInjector);
   private readonly appListFormService = inject(ApplicationsListFormService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly previewDestroyRef = inject(DestroyRef);
   private readonly refField = inject(ReferenceDataFacade);
   readonly currentCourtLocations = this.refField.courtLocations;
   readonly courtLocationsLoaded = this.refField.courtLocationsLoaded;
@@ -259,6 +264,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
   private readonly updateRequest = signal<UpdateReq | null>(null);
   readonly updatePending = computed(() => this.updateRequest() !== null);
   private readonly printRequest = signal<BulkPrintRequest | null>(null);
+  private openingPreview?: Window;
 
   private readonly loadFailed = signal(false);
   readonly listStatus = signal<ApplicationListStatus | undefined>(undefined);
@@ -414,6 +420,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
 
   constructor() {
     super();
+    this.previewDestroyRef.onDestroy(() => this.openingPreview?.close());
     afterNextRender(() => {
       if (this.referenceDataErrorItems().length) {
         this.refField.refresh();
@@ -1291,6 +1298,82 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
       body: params,
       mode: 'continuous',
     });
+  }
+
+  previewPrintUrl(listId = this.id, requestId = ''): string {
+    return this.router.serializeUrl(
+      this.router.createUrlTree(['/applications-list', listId, 'preview'], {
+        queryParams: { requestId },
+      }),
+    );
+  }
+
+  async onPreviewPrintContinuous(event: MouseEvent): Promise<void> {
+    if (!handleActionLink(event)) {
+      return;
+    }
+
+    const listId = this.id;
+
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      !listId ||
+      !this.canUseBulkActions ||
+      this.vm().pdfLoading ||
+      this.openingPreview
+    ) {
+      return;
+    }
+
+    this.detailSignalState.patch(clearUpdateNotificationsPatch());
+    const popup = window.open(
+      '',
+      '_blank',
+      'popup,width=1000,height=800,resizable=yes,scrollbars=yes',
+    );
+
+    if (!popup) {
+      this.patchPrintError('Allow popups for this site to preview print cont.');
+      return;
+    }
+
+    this.openingPreview = popup;
+    popup.focus();
+
+    try {
+      const preview = await this.getBulkPreview(
+        BulkActionType.PRINT_CONTINUOUS,
+      );
+
+      if (popup.closed || this.previewDestroyRef.destroyed) {
+        return;
+      }
+
+      if (this.id !== listId || !preview) {
+        popup.close();
+        return;
+      }
+
+      const entryIds = [...new Set(preview.entryIds)];
+
+      if (!entryIds.length) {
+        popup.close();
+        this.patchPrintError(APPLICATIONS_LIST_ERROR_MESSAGES.noEntriesToPrint);
+        return;
+      }
+
+      const requestId = window.crypto.randomUUID();
+      popup.sessionStorage.setItem(
+        APPLICATIONS_LIST_PREVIEW_STORAGE,
+        JSON.stringify({ requestId, listId, entryIds }),
+      );
+      popup.location.replace(this.previewPrintUrl(listId, requestId));
+    } catch {
+      popup.close();
+      this.patchPrintError('Unable to load preview. Please try again.');
+    } finally {
+      this.openingPreview = undefined;
+    }
   }
 
   async onPrintPageClick(): Promise<void> {

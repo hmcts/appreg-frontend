@@ -1,5 +1,8 @@
 import { TableColumn } from '@components/sortable-table/sortable-table.component';
 
+export const APPLICATIONS_LIST_PREVIEW_STORAGE =
+  'appreg.applications-list.print-preview';
+
 export const APPLICATIONS_LIST_COLUMNS: TableColumn[] = [
   { header: 'Date', field: 'date', wrap: false },
   { header: 'Time', field: 'time' },

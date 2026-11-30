@@ -20,7 +20,10 @@ import {
   mapEntrySummaryRows,
 } from '@components/applications-list-detail/util/map-entry-summary-rows';
 import { ErrorItem } from '@components/error-summary/error-summary.component';
-import { APPLICATIONS_LIST_ERROR_MESSAGES } from '@constants/applications-list/applications-list.constants';
+import {
+  APPLICATIONS_LIST_ERROR_MESSAGES,
+  APPLICATIONS_LIST_PREVIEW_STORAGE,
+} from '@constants/applications-list/applications-list.constants';
 import { IF_MATCH } from '@context/concurrency-context';
 import { PdfService } from '@core/services/pdf.service';
 import { Row } from '@core-types/table/row.types';
@@ -665,6 +668,11 @@ describe('ApplicationsListDetail', () => {
       }
       expect(text).toContain('Print continuous');
       expect(text).toContain('Print page');
+      const previewLink = root.querySelector('a[href$="/preview?requestId="]');
+      expect(previewLink?.textContent).toMatch(
+        /Preview print cont\s*\(opens in a new window\)/,
+      );
+      expect(previewLink?.getAttribute('target')).toBe('_blank');
       expect(root.querySelector('input[type="checkbox"]')).not.toBeNull();
       expect(root.querySelector('button[type="submit"]')).toBeNull();
       expect(root.querySelector('a[href$="create-entry"]')).toBeNull();
@@ -1254,6 +1262,152 @@ describe('ApplicationsListDetail', () => {
           { text: APPLICATIONS_LIST_ERROR_MESSAGES.pdfGenerateGeneric },
         ],
       });
+    });
+  });
+
+  describe('onPreviewPrintContinuous', () => {
+    const focus = jest.fn();
+    const close = jest.fn();
+    const setItem = jest.fn();
+    const replace = jest.fn();
+    const popup = {
+      closed: false,
+      focus,
+      close,
+      sessionStorage: { setItem },
+      location: { replace },
+    } as unknown as Window;
+    let open: jest.SpiedFunction<typeof window.open>;
+
+    const bulkPreview = entriesApiStub.applicationListEntryBulkActionPreview;
+
+    function setResolvedIds(entryIds: string[]): void {
+      bulkPreview.mockReturnValueOnce(
+        of({ entryIds }) as unknown as ReturnType<
+          ApplicationListEntriesApi['applicationListEntryBulkActionPreview']
+        >,
+      );
+    }
+
+    function clickPreview(): Promise<void> {
+      return component.onPreviewPrintContinuous(
+        new MouseEvent('click', { cancelable: true }),
+      );
+    }
+
+    beforeEach(() => {
+      component.id = 'list-1';
+      patchDetailState({
+        selectedIds: new Set(['entry-1', 'other-page-entry']),
+      });
+      bulkPreview.mockReset();
+      open = jest.spyOn(window, 'open').mockReturnValue(popup);
+    });
+
+    afterEach(() => open.mockRestore());
+
+    it('opens the popup before resolving the selection and passes selected IDs from across pages', async () => {
+      setResolvedIds(['entry-1', 'other-page-entry', 'entry-1']);
+
+      const preview = clickPreview();
+      expect(open).toHaveBeenCalledWith(
+        '',
+        '_blank',
+        expect.stringContaining('popup'),
+      );
+      expect(focus).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
+      await clickPreview();
+      await preview;
+
+      expect(bulkPreview).toHaveBeenCalledTimes(1);
+      expect(bulkPreview).toHaveBeenCalledWith({
+        listId: 'list-1',
+        applicationListEntryBulkActionPreviewRequestDto: {
+          action: BulkActionType.PRINT_CONTINUOUS,
+          selection: {
+            selectionType: BulkActionSelectionType.IDS,
+            entryIds: ['entry-1', 'other-page-entry'],
+          },
+        },
+      });
+      const url = new URL(
+        String(replace.mock.lastCall?.[0]),
+        window.location.origin,
+      );
+      const requestId = url.searchParams.get('requestId');
+      expect(url.pathname).toBe('/applications-list/list-1/preview');
+      expect(requestId).toBeTruthy();
+      expect(setItem).toHaveBeenCalledWith(
+        APPLICATIONS_LIST_PREVIEW_STORAGE,
+        JSON.stringify({
+          requestId,
+          listId: 'list-1',
+          entryIds: ['entry-1', 'other-page-entry'],
+        }),
+      );
+      expect(setItem.mock.invocationCallOrder[0]).toBeLessThan(
+        replace.mock.invocationCallOrder[0],
+      );
+      expect(apiStub.printApplicationLists).not.toHaveBeenCalled();
+    });
+
+    it('resolves all matching entries with exclusions using the applied filters', async () => {
+      const filter = { applicantSurname: 'Example' };
+      patchDetailState({
+        isFilterSelection: true,
+        totalEntries: 3,
+        excludedEntryIds: new Set(['excluded']),
+        getFilters: filter,
+      });
+      setResolvedIds(['entry-1', 'other-page-entry']);
+      await clickPreview();
+
+      expect(bulkPreview).toHaveBeenCalledWith({
+        listId: 'list-1',
+        applicationListEntryBulkActionPreviewRequestDto: {
+          action: BulkActionType.PRINT_CONTINUOUS,
+          selection: {
+            selectionType: BulkActionSelectionType.FILTER,
+            filter,
+            excludedEntryIds: ['excluded'],
+          },
+        },
+      });
+      expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a blocked popup before resolving the selection', async () => {
+      open.mockReturnValue(null);
+      await clickPreview();
+      expect(bulkPreview).not.toHaveBeenCalled();
+      expect(vm().errorSummary).toEqual([
+        { text: 'Allow popups for this site to preview print cont.' },
+      ]);
+    });
+
+    it('closes the popup and preserves the bulk selection limit error', async () => {
+      bulkPreview.mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 413 })),
+      );
+      await clickPreview();
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
+      expect(vm().errorSummary).toEqual([
+        {
+          text: 'Affected rows exceeds 1050. Please reduce the number of rows selected',
+        },
+      ]);
+    });
+
+    it('closes the popup when the resolved selection is empty', async () => {
+      setResolvedIds([]);
+      await clickPreview();
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(vm().errorSummary).toEqual([
+        { text: APPLICATIONS_LIST_ERROR_MESSAGES.noEntriesToPrint },
+      ]);
     });
   });
 
