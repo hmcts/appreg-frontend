@@ -18,6 +18,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { Applications } from '@components/applications/applications.component';
 import { type ApplicationsState } from '@components/applications/util/applications.state';
 import { SortableTableComponent } from '@components/sortable-table/sortable-table.component';
+import { APPLICATIONS_PREVIEW_STORAGE } from '@constants/applications/applications.constants';
 import { APPLICATIONS_LIST_ERROR_MESSAGES } from '@constants/applications-list/applications-list.constants';
 import { PdfService } from '@core/services/pdf.service';
 import {
@@ -1590,6 +1591,169 @@ describe('ApplicationsComponent', () => {
           status: ApplicationListStatus.CLOSED,
         }),
       ).toBe(false);
+    });
+  });
+
+  describe('onPreviewPrintContinuous', () => {
+    const focus = jest.fn();
+    const close = jest.fn();
+    const setItem = jest.fn();
+    const replace = jest.fn();
+    const popup = {
+      closed: false,
+      focus,
+      close,
+      sessionStorage: { setItem },
+      location: { replace },
+    } as unknown as Window;
+    let open: jest.SpiedFunction<typeof window.open>;
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      open = jest.spyOn(window, 'open').mockReturnValue(popup);
+      appStateSignal(component).update((state) => ({
+        ...state,
+        selectedIds: new Set(['entry-1', 'entry-2']),
+        selectedRows: [
+          makeSelectedRow('entry-1', 'list-a'),
+          makeSelectedRow('entry-2', 'list-b'),
+        ],
+      }));
+    });
+
+    afterEach(() => open.mockRestore());
+
+    function clickPreview(): Promise<void> {
+      return component.onPreviewPrintContinuous(new MouseEvent('click'));
+    }
+
+    it('opens a fresh popup and writes cross-page IDs before navigation', async () => {
+      const click = clickPreview();
+      expect(open).toHaveBeenCalledWith(
+        '',
+        '_blank',
+        expect.stringContaining('popup'),
+      );
+      expect(focus).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
+      await clickPreview();
+      await click;
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(bulkActionPreviewMock).toHaveBeenCalledTimes(1);
+      expect(bulkActionPreviewMock).toHaveBeenCalledWith({
+        bulkActionPreviewRequestDto: {
+          action: BulkActionType.PRINT_CONTINUOUS,
+          selection: { selectionType: 'IDS', entryIds: ['entry-1', 'entry-2'] },
+        },
+      });
+      const url = new URL(
+        String(replace.mock.lastCall?.[0]),
+        window.location.origin,
+      );
+      const requestId = url.searchParams.get('requestId');
+      expect(url.pathname).toBe('/applications/preview');
+      expect(requestId).toBeTruthy();
+      expect(setItem).toHaveBeenCalledWith(
+        APPLICATIONS_PREVIEW_STORAGE,
+        JSON.stringify({
+          requestId,
+          selection: {
+            listIds: ['list-a', 'list-b'],
+            entryIds: ['entry-1', 'entry-2'],
+          },
+        }),
+      );
+      expect(setItem.mock.invocationCallOrder[0]).toBeLessThan(
+        replace.mock.invocationCallOrder[0],
+      );
+      expect(printApplicationListsMock).not.toHaveBeenCalled();
+      expect(
+        pdfServiceStub.generateContinuousApplicationListsPdf,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('leaves the first popup alone when opening another preview', async () => {
+      await clickPreview();
+
+      const nextPopup = {
+        closed: false,
+        focus: jest.fn(),
+        sessionStorage: { setItem: jest.fn() },
+        location: { replace: jest.fn() },
+      };
+      open.mockReturnValueOnce(nextPopup as unknown as Window);
+
+      const click = clickPreview();
+      expect(open).toHaveBeenLastCalledWith(
+        '',
+        '_blank',
+        expect.stringContaining('popup'),
+      );
+      expect(nextPopup.focus).toHaveBeenCalledTimes(1);
+      expect(nextPopup.location.replace).not.toHaveBeenCalled();
+      await click;
+
+      expect(nextPopup.sessionStorage.setItem).toHaveBeenCalledTimes(1);
+      expect(nextPopup.location.replace).toHaveBeenCalledTimes(1);
+      expect(focus).toHaveBeenCalledTimes(1);
+      expect(setItem).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    it('resolves the applied filters and exclusions for all matching selections', async () => {
+      appStateSignal(component).update((state) => ({
+        ...state,
+        isFilterSelection: true,
+        totalEntries: 3,
+        excludedEntryIds: new Set(['excluded']),
+        getFilters: { status: ApplicationListStatus.OPEN },
+      }));
+      await clickPreview();
+      expect(bulkActionPreviewMock).toHaveBeenCalledWith({
+        bulkActionPreviewRequestDto: {
+          action: BulkActionType.PRINT_CONTINUOUS,
+          selection: {
+            selectionType: 'FILTER',
+            filter: { status: ApplicationListStatus.OPEN },
+            excludedEntryIds: ['excluded'],
+          },
+        },
+      });
+      expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a blocked popup before resolving the selection', async () => {
+      open.mockReturnValue(null);
+      await clickPreview();
+      expect(bulkActionPreviewMock).not.toHaveBeenCalled();
+      expect(component.vm().errorSummary).toEqual([
+        { text: 'Allow popups for this site to preview print cont.' },
+      ]);
+    });
+
+    it('reports the selection limit and closes the pending popup', async () => {
+      bulkActionPreviewMock.mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 413 })),
+      );
+      await clickPreview();
+      expect(component.vm().errorSummary).toEqual([
+        {
+          text: 'Affected rows exceeds 2000. Please reduce the number of rows selected',
+        },
+      ]);
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('closes the pending popup when Applications is destroyed', async () => {
+      const click = clickPreview();
+      fixture.destroy();
+      await click;
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
     });
   });
 
