@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   EnvironmentInjector,
   OnInit,
   PLATFORM_ID,
@@ -10,6 +11,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -18,7 +20,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 import {
   type ApplicationsState,
@@ -48,7 +50,10 @@ import {
   isAppcodeSuggestionItem,
 } from '@components/suggestions/suggestions.types';
 import { TextInputComponent } from '@components/text-input/text-input.component';
-import { ApplicationsColumns } from '@constants/applications/applications.constants';
+import {
+  APPLICATIONS_PREVIEW_STORAGE,
+  ApplicationsColumns,
+} from '@constants/applications/applications.constants';
 import { APPLICATIONS_ERROR_MAP } from '@constants/applications/error-messages';
 import {
   APPLICATIONS_LIST_CHOOSE_STATUS,
@@ -165,6 +170,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
   readonly searchStatus = signal('');
   private readonly envInjector = inject(EnvironmentInjector);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly previewDestroyRef = inject(DestroyRef);
   private readonly refFacade = inject(ReferenceDataFacade);
   private readonly appListEntryApi = inject(ApplicationListEntriesApi);
   private readonly appListApi = inject(ApplicationListsApi);
@@ -212,6 +218,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
   });
 
   private readonly printRequest = signal<BulkPrintRequest | null>(null);
+  private openingPreview?: Window;
 
   readonly submittedFieldErrors = new SubmittedFieldErrors();
   readonly submitAttempt = signal(0);
@@ -300,6 +307,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
 
   constructor() {
     super();
+    this.previewDestroyRef.onDestroy(() => this.openingPreview?.close());
     afterNextRender(() => {
       if (this.refFacade.hasLoadError()) {
         this.refFacade.refresh();
@@ -459,6 +467,78 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     this.printRequest.set(request);
   }
 
+  async onPreviewPrintContinuous(event: MouseEvent): Promise<void> {
+    event.preventDefault();
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      !this.canUseBulkActions ||
+      (this.openingPreview && !this.openingPreview.closed)
+    ) {
+      return;
+    }
+
+    this.patchApp(clearNotificationsPatch());
+    const popup = window.open(
+      '',
+      '_blank',
+      'popup,width=1000,height=800,resizable=yes,scrollbars=yes',
+    );
+
+    if (!popup) {
+      this.showActionError('Allow popups for this site to preview print cont.');
+      return;
+    }
+
+    this.openingPreview = popup;
+    popup.focus();
+
+    try {
+      const request = await this.buildPrintRequest(
+        'continuous',
+        BulkActionType.PRINT_CONTINUOUS,
+        true,
+      );
+
+      if (popup.closed || this.previewDestroyRef.destroyed) {
+        return;
+      }
+
+      const selection = request?.body.bulkGetApplicationListEntriesRequestDto;
+
+      if (!selection?.listIds.length || !selection.entryIds?.length) {
+        popup.close();
+
+        if (request !== null) {
+          this.showActionError(
+            APPLICATIONS_LIST_ERROR_MESSAGES.noEntriesToPrint,
+          );
+        }
+        return;
+      }
+
+      const requestId = window.crypto.randomUUID();
+      const url = this.router.serializeUrl(
+        this.router.createUrlTree(['/applications/preview'], {
+          queryParams: { requestId },
+        }),
+      );
+
+      popup.sessionStorage.setItem(
+        APPLICATIONS_PREVIEW_STORAGE,
+        JSON.stringify({ requestId, selection }),
+      );
+
+      popup.location.replace(url);
+    } catch {
+      popup.close();
+      this.showActionError('Unable to load preview. Please try again.');
+    } finally {
+      if (this.openingPreview === popup) {
+        this.openingPreview = undefined;
+      }
+    }
+  }
+
   async onPrintPageClick(): Promise<void> {
     this.appState.patch({ loading: true });
     const request = await this.buildPrintRequest(
@@ -574,13 +654,19 @@ export class Applications extends PlaceFieldsBase implements OnInit {
   private async buildPrintRequest(
     mode: BulkPrintRequest['mode'],
     action: BulkActionType,
-  ): Promise<BulkPrintRequest | null | void> {
+    forPreview = false,
+  ): Promise<BulkPrintRequest | null | undefined> {
     this.patchApp(clearNotificationsPatch());
 
-    const preview = await this.getBulkPreviewData(action);
+    const preview = await this.getBulkPreviewData(
+      action,
+      undefined,
+      false,
+      forPreview,
+    );
 
-    if (!preview || !mode) {
-      return;
+    if (!preview) {
+      return null;
     }
 
     const selectedRows = (preview?.entries ?? []).map(mapToRow);
@@ -935,6 +1021,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     action: BulkActionType,
     entryIds?: Set<string>,
     forceIds = false,
+    forPreview = false,
   ): Promise<BulkActionPreviewResponseDto | null> {
     const vm = this.vm();
     const isFilterSelection = vm.isFilterSelection && !forceIds;
@@ -961,14 +1048,23 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     };
 
     try {
+      const preview = this.appListEntryApi.bulkActionPreview({
+        bulkActionPreviewRequestDto: params,
+      });
       const response = await firstValueFrom(
-        this.appListEntryApi.bulkActionPreview({
-          bulkActionPreviewRequestDto: params,
-        }),
+        forPreview
+          ? preview.pipe(
+              timeout(60_000),
+              takeUntilDestroyed(this.previewDestroyRef),
+            )
+          : preview,
       );
       this.patchApp({ previewRows: response });
       return response;
     } catch (err) {
+      if (forPreview && this.previewDestroyRef.destroyed) {
+        return null;
+      }
       const code = getHttpStatus(err);
       let msg: string;
 
