@@ -24,15 +24,13 @@ You can either run a provided script or install manually.
 ### Script installation
 
 1. Clone the Git repo
-2. Run the `appreg-env-setup.sh` script in your terminal (ensure you are in the root directory of the repo)
+2. From the repository root, run:
 
-- This script runs through the steps of the manual installation
-- If the script fails, attempt installation manually
-- If you get `permission denied` errors, run:
+   ```bash
+   bash scripts/appreg-env-setup.sh
+   ```
 
-```bash
-sudo chmod +x appreg-env-setup.sh
-```
+If the script fails, follow the manual installation steps.
 
 ### Manual Installation
 
@@ -51,17 +49,17 @@ sudo chmod +x appreg-env-setup.sh
    nvm --version
    ```
 
-5. Install Node.js version 20.19.4 and set it:
+5. From the repository root, install and select the Node.js version pinned in [`.nvmrc`](.nvmrc):
 
    ```bash
-   nvm install 20.19.4
-   nvm use 20.19.4
+   nvm install
+   nvm use
    ```
 
-6. Check Node.js version:
+6. Check that the Node.js version matches `.nvmrc`:
 
    ```bash
-   node --version  # should be v20.19.4
+   node --version
    ```
 
 7. Navigate to root of `appreg-frontend` directory and run:
@@ -148,14 +146,15 @@ sudo chmod +x appreg-env-setup.sh
 ### Native Windows
 
 1. Clone Git repo
-2. Install Node.js version 20.19.4:
+2. Install the Node.js version pinned in [`.nvmrc`](.nvmrc):
 
-- **Option 1 (simpler):** Install from [Node.js site](https://nodejs.org/en/download)
-- **Option 2:** Install `nvm-windows` from [nvm-windows Github](https://github.com/coreybutler/nvm-windows?tab=readme-ov-file)
+- **Option 1:** Download that version from the [Node.js release archive](https://nodejs.org/dist/).
+- **Option 2:** Install [nvm-windows](https://github.com/coreybutler/nvm-windows) and run the following from the repository root:
 
 ```powershell
-nvm install 20.19.4
-nvm use 20.19.4
+$nodeVersion = (Get-Content .nvmrc -Raw).Trim()
+nvm install $nodeVersion
+nvm use $nodeVersion
 ```
 
 3. Verify installation:
