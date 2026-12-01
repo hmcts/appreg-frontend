@@ -9,6 +9,9 @@ import {
   CourtLocationsApi,
   CriminalJusticeAreaPage,
   CriminalJusticeAreasApi,
+  StandardApplicantGetSummaryDto,
+  StandardApplicantPage,
+  StandardApplicantsApi,
 } from '@openapi';
 import { ReferenceDataFacade } from '@services/reference-data.facade';
 
@@ -41,6 +44,14 @@ describe('ReferenceDataFacade', () => {
   let getApplicationCodes: jest.Mock;
   let getCourtLocations: jest.Mock;
   let getCriminalJusticeAreas: jest.Mock;
+  let getStandardApplicants: jest.Mock;
+
+  const applicant: StandardApplicantGetSummaryDto = {
+    code: 'SA01',
+    name: 'Test organisation',
+    startDate: '2025-01-01',
+    endDate: null,
+  };
 
   const setup = (platformId: 'browser' | 'server' = 'browser') => {
     TestBed.configureTestingModule({
@@ -58,11 +69,18 @@ describe('ReferenceDataFacade', () => {
           provide: CriminalJusticeAreasApi,
           useValue: { getCriminalJusticeAreas },
         },
+        {
+          provide: StandardApplicantsApi,
+          useValue: { getStandardApplicants },
+        },
       ],
     });
   };
 
   beforeEach(() => {
+    getStandardApplicants = jest
+      .fn()
+      .mockReturnValue(of(makePage(0, [applicant], true)));
     getApplicationCodes = jest
       .fn()
       .mockReturnValue(
@@ -98,7 +116,112 @@ describe('ReferenceDataFacade', () => {
       );
   });
 
-  it('loads the three reference lists on browser startup', fakeAsync(() => {
+  it('loads each standard applicant page on browser startup and caches the codes and names', fakeAsync(() => {
+    const first: StandardApplicantPage = makePage(0, [applicant], false, 201);
+    const second: StandardApplicantPage = makePage(
+      1,
+      [{ ...applicant, code: 'SA02', name: undefined }],
+      false,
+      201,
+    );
+    const last: StandardApplicantPage = makePage(
+      2,
+      [{ ...applicant, code: 'SA03', name: 'Later organisation' }],
+      true,
+      201,
+    );
+    getStandardApplicants
+      .mockReturnValueOnce(
+        of({ ...first, totalPages: undefined, last: undefined }),
+      )
+      .mockReturnValueOnce(of({ ...second, last: undefined }))
+      .mockReturnValueOnce(of(last));
+    setup();
+    const facade = TestBed.inject(ReferenceDataFacade);
+
+    tick();
+
+    expect(getStandardApplicants.mock.calls).toEqual([
+      [{ pageNumber: 0, pageSize: 100 }],
+      [{ pageNumber: 1, pageSize: 100 }],
+      [{ pageNumber: 2, pageSize: 100 }],
+    ]);
+    expect(facade.standardApplicants()).toEqual([
+      { code: 'SA01', name: 'Test organisation' },
+      { code: 'SA02', name: undefined },
+      { code: 'SA03', name: 'Later organisation' },
+    ]);
+  }));
+
+  it('uses legacy organisation names when the flat name is missing', fakeAsync(() => {
+    getStandardApplicants.mockReturnValue(
+      of(
+        makePage(
+          0,
+          [
+            {
+              ...applicant,
+              applicant: { organisation: { name: 'Legacy organisation' } },
+            },
+            {
+              ...applicant,
+              code: 'SA02',
+              name: undefined,
+              applicant: { organisation: { name: 'Legacy organisation' } },
+            },
+            {
+              ...applicant,
+              code: 'SA03',
+              name: undefined,
+              applicant: {
+                person: {
+                  name: { firstName: 'Synthetic', lastName: 'Person' },
+                },
+              },
+            },
+          ],
+          true,
+        ),
+      ),
+    );
+    setup();
+    const facade = TestBed.inject(ReferenceDataFacade);
+
+    tick();
+
+    expect(facade.standardApplicants()).toEqual([
+      { code: 'SA01', name: 'Test organisation' },
+      { code: 'SA02', name: 'Legacy organisation' },
+      { code: 'SA03', name: undefined },
+    ]);
+  }));
+
+  it('can retry a failed standard applicant load without exposing partial results', fakeAsync(() => {
+    getStandardApplicants
+      .mockReturnValueOnce(of(makePage(0, [applicant], false, 101)))
+      .mockReturnValueOnce(throwError(() => new Error('Second page failed')));
+    setup();
+    const facade = TestBed.inject(ReferenceDataFacade);
+    tick();
+
+    expect(facade.standardApplicants()).toEqual([]);
+    expect(facade.hasStandardApplicantLoadError()).toBe(true);
+    expect(facade.hasLoadError()).toBe(false);
+
+    facade.refresh();
+    tick();
+
+    expect(getStandardApplicants).toHaveBeenLastCalledWith({
+      pageNumber: 0,
+      pageSize: 100,
+    });
+    expect(facade.standardApplicants()).toEqual([
+      { code: 'SA01', name: 'Test organisation' },
+    ]);
+    expect(facade.hasStandardApplicantLoadError()).toBe(false);
+  }));
+
+  it('loads court locations, criminal justice areas and application code titles on browser startup', fakeAsync(() => {
     setup();
     const facade = TestBed.inject(ReferenceDataFacade);
     const cjaEmissions: unknown[][] = [];
@@ -313,7 +436,7 @@ describe('ReferenceDataFacade', () => {
     expect(facade.courtLocationsLoaded()).toBe(true);
   }));
 
-  it('reloads all three resources when refreshed', fakeAsync(() => {
+  it('reloads all reference data when refreshed', fakeAsync(() => {
     setup();
     const facade = TestBed.inject(ReferenceDataFacade);
     tick();
@@ -321,6 +444,11 @@ describe('ReferenceDataFacade', () => {
     expect(getCriminalJusticeAreas).toHaveBeenCalledTimes(1);
     expect(getCourtLocations).toHaveBeenCalledTimes(1);
     expect(getApplicationCodes).toHaveBeenCalledTimes(1);
+    expect(getStandardApplicants).toHaveBeenCalledTimes(1);
+
+    getStandardApplicants.mockReturnValueOnce(
+      of(makePage(0, [{ ...applicant, name: 'Updated organisation' }], true)),
+    );
 
     facade.refresh();
     tick();
@@ -328,6 +456,10 @@ describe('ReferenceDataFacade', () => {
     expect(getCriminalJusticeAreas).toHaveBeenCalledTimes(2);
     expect(getCourtLocations).toHaveBeenCalledTimes(2);
     expect(getApplicationCodes).toHaveBeenCalledTimes(2);
+    expect(getStandardApplicants).toHaveBeenCalledTimes(2);
+    expect(facade.standardApplicants()).toEqual([
+      { code: 'SA01', name: 'Updated organisation' },
+    ]);
   }));
 
   it('does not request reference data during server-side rendering', fakeAsync(() => {
@@ -338,6 +470,7 @@ describe('ReferenceDataFacade', () => {
     expect(getCriminalJusticeAreas).not.toHaveBeenCalled();
     expect(getCourtLocations).not.toHaveBeenCalled();
     expect(getApplicationCodes).not.toHaveBeenCalled();
+    expect(getStandardApplicants).not.toHaveBeenCalled();
     expect(facade.cja()).toEqual([]);
     expect(facade.courtLocations()).toEqual([]);
     expect(facade.applicationCodeTitles()).toEqual([]);
