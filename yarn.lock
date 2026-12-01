@@ -2134,6 +2134,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cyclonedx/yarn-plugin-cyclonedx@npm:3.4.0":
+  version: 3.4.0
+  resolution: "@cyclonedx/yarn-plugin-cyclonedx@npm:3.4.0"
+  dependenciesMeta:
+    eslint:
+      unplugged: true
+    eslint-plugin-eslint-comments:
+      unplugged: true
+  bin:
+    cyclonedx-yarn: bin/cyclonedx-yarn-cli.js
+  checksum: 10/0684f6cf2be11439a8557d76a830166c08ef879f7f3e5643985f4393b710a8a9a4485310fbf0230ce0484c27257e86260480353caeb4f808f6705c5b2246b560
+  languageName: node
+  linkType: hard
+
 "@cypress/request@npm:^4.0.0":
   version: 4.0.0
   resolution: "@cypress/request@npm:4.0.0"
@@ -7431,6 +7445,7 @@ __metadata:
     "@badeball/cypress-cucumber-preprocessor": "npm:^24.0.0"
     "@bahmutov/cypress-esbuild-preprocessor": "npm:^2.2.5"
     "@compodoc/compodoc": "npm:^2.0.0"
+    "@cyclonedx/yarn-plugin-cyclonedx": "npm:3.4.0"
     "@eslint/compat": "npm:^1.3.2"
     "@hmcts/info-provider": "npm:^1.2.3"
     "@hmcts/nodejs-healthcheck": "npm:^1.8.6"

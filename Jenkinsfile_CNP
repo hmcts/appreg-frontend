@@ -196,4 +196,9 @@ withPipeline(type, product, component) {
   }
 
   syncBranchesWithMaster(branchesToSync)
+
+  afterSuccess('test') {
+    yarnBuilder.yarn('sbom')
+    archiveArtifacts artifacts: 'build/reports/sbom/appreg-frontend.cdx.json'
+  }
 }
