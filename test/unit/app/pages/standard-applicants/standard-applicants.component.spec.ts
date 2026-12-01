@@ -71,6 +71,20 @@ describe('StandardApplicantsComponent', () => {
   let route: ActivatedRoute;
   let searchForm: StandardApplicantsSearchFormService;
   let searchState: StandardApplicantsSearchStateService;
+
+  function typeSuggestion(
+    id: 'code' | 'name',
+    value: string,
+  ): HTMLInputElement {
+    const input = fixture.debugElement.query(By.css(`#${id}`))
+      .nativeElement as HTMLInputElement;
+    input.focus();
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    return input;
+  }
+
   const referenceDataStub = {
     standardApplicants: signal<
       ReturnType<ReferenceDataFacade['standardApplicants']>
@@ -241,19 +255,10 @@ describe('StandardApplicantsComponent', () => {
       { code: 'SA20', name: 'Test organisation' },
       { code: 'SA30' },
     ]);
-    const type = (id: string, value: string): HTMLInputElement => {
-      const input = fixture.debugElement.query(By.css(`#${id}`))
-        .nativeElement as HTMLInputElement;
-      input.focus();
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      fixture.detectChanges();
-      return input;
-    };
     const options = (id: string) =>
       fixture.debugElement.queryAll(By.css(`#${id}-listbox [role="option"]`));
 
-    const code = type('code', 'sa3');
+    const code = typeSuggestion('code', 'sa3');
     expect(
       options('code').map((option) => option.nativeElement.textContent.trim()),
     ).toEqual(['SA30']);
@@ -267,18 +272,10 @@ describe('StandardApplicantsComponent', () => {
     expect(code.value).toBe('SA30');
     expect(component.form.getRawValue()).toEqual({ code: 'SA30', name: '' });
 
-    const name = type('name', 'org');
+    const name = typeSuggestion('name', 'org');
     expect(
       options('name').map((option) => option.nativeElement.textContent.trim()),
     ).toEqual(['Test organisation']);
-    const enter = new KeyboardEvent('keydown', {
-      key: 'Enter',
-      cancelable: true,
-    });
-    name.dispatchEvent(enter);
-    expect(enter.defaultPrevented).toBe(false);
-    expect(component.form.controls.name.value).toBe('org');
-
     options('name')[0].nativeElement.click();
     fixture.detectChanges();
     expect(name.value).toBe('Test organisation');
@@ -299,6 +296,24 @@ describe('StandardApplicantsComponent', () => {
     fixture.detectChanges();
     expect(code.value).toBe('');
     expect(name.value).toBe('');
+  });
+
+  it('submits typed code and name filters without selecting suggestions', async () => {
+    referenceDataStub.standardApplicants.set([
+      { code: 'SA10', name: 'Test organisation' },
+    ]);
+    typeSuggestion('code', 'sa');
+    typeSuggestion('name', 'org');
+
+    fixture.debugElement
+      .query(By.css('button[type="submit"]'))
+      .nativeElement.click();
+    await flushSignalEffects(fixture);
+
+    expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+      code: 'sa',
+      name: 'org',
+    });
   });
 
   it('does not render table or pagination before first search', () => {

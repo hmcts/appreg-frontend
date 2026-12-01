@@ -48,7 +48,6 @@ export class SuggestionsComponent implements ControlValueAccessor {
   errorText = input('This field is required');
   suggestions = input.required<SuggestionsItem[]>();
   showAllValues = input(false);
-  freeText = input(false);
   charLimit = input(200);
 
   search = input('');
@@ -73,9 +72,6 @@ export class SuggestionsComponent implements ControlValueAccessor {
   );
 
   private readonly syncSearchInput = effect(() => {
-    if (this.freeText()) {
-      return;
-    }
     const next = this.search();
     this.searchState.set(next);
     const trimmed = next.trim();
@@ -98,7 +94,7 @@ export class SuggestionsComponent implements ControlValueAccessor {
   private readonly syncControlValueDisplay = effect(() => {
     const value = this.controlValue();
 
-    if (this.freeText() || !value || this.focused) {
+    if (!value || this.focused) {
       return;
     }
 
@@ -134,10 +130,10 @@ export class SuggestionsComponent implements ControlValueAccessor {
     const resolved = next ?? '';
     this.controlValue.set(resolved);
 
-    if (this.freeText() || !resolved) {
-      this.searchState.set(resolved);
-      this.committedLabel = resolved || null;
-      this.justSelected = !!resolved;
+    if (!resolved) {
+      this.searchState.set('');
+      this.committedLabel = null;
+      this.justSelected = false;
     }
   }
 
@@ -165,9 +161,7 @@ export class SuggestionsComponent implements ControlValueAccessor {
       this.committedLabel = null;
     }
 
-    if (this.freeText()) {
-      this.setValueInternal(v);
-    } else if (!v.trim()) {
+    if (!v.trim()) {
       this.setValueInternal('');
     }
   }
@@ -233,10 +227,6 @@ export class SuggestionsComponent implements ControlValueAccessor {
         event.preventDefault();
         this.choose(activeItem);
       }
-      return;
-    }
-
-    if (this.freeText()) {
       return;
     }
 
@@ -410,7 +400,7 @@ export class SuggestionsComponent implements ControlValueAccessor {
   private readonly visibleSuggestionsState = computed(() => {
     const suggestions = this.suggestions();
 
-    if (!this.showAllValues() && !this.freeText()) {
+    if (!this.showAllValues()) {
       return suggestions;
     }
 
