@@ -21,13 +21,22 @@ import {
   CourtLocationsApi,
   CriminalJusticeAreaGetDto,
   CriminalJusticeAreasApi,
+  StandardApplicantGetSummaryDto,
+  StandardApplicantsApi,
 } from '@openapi';
 import { createSignalState, setupLoadEffect } from '@util/signal-state-helpers';
+import { getStandardApplicantName } from '@util/standard-applicant-helpers';
+
+type StandardApplicantReference = Pick<
+  StandardApplicantGetSummaryDto,
+  'code' | 'name'
+>;
 
 interface ReferenceDataState {
   cja: CriminalJusticeAreaGetDto[];
   courtLocations: CourtLocationGetSummaryDto[];
   applicationCodeTitles: string[];
+  standardApplicants: StandardApplicantReference[];
   cjaLoading: boolean;
   courtsLoading: boolean;
   courtsLoaded: boolean;
@@ -35,12 +44,14 @@ interface ReferenceDataState {
   cjaLoadError: boolean;
   courtsLoadError: boolean;
   appCodeLoadError: boolean;
+  standardApplicantLoadError: boolean;
 }
 
 const initialReferenceDataState: ReferenceDataState = {
   cja: [],
   courtLocations: [],
   applicationCodeTitles: [],
+  standardApplicants: [],
   cjaLoading: false,
   courtsLoading: false,
   courtsLoaded: false,
@@ -48,6 +59,7 @@ const initialReferenceDataState: ReferenceDataState = {
   cjaLoadError: false,
   courtsLoadError: false,
   appCodeLoadError: false,
+  standardApplicantLoadError: false,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -56,6 +68,7 @@ export class ReferenceDataFacade {
   private readonly cjaApi = inject(CriminalJusticeAreasApi);
   private readonly courtApi = inject(CourtLocationsApi);
   private readonly appcodeApi = inject(ApplicationCodesApi);
+  private readonly saApi = inject(StandardApplicantsApi);
 
   private readonly envInjector = inject(EnvironmentInjector);
   private readonly pageSize = 100;
@@ -84,6 +97,10 @@ export class ReferenceDataFacade {
   readonly applicationCodeTitles = computed(
     () => this.state().applicationCodeTitles,
   );
+  readonly standardApplicants = computed(() => this.state().standardApplicants);
+  readonly hasStandardApplicantLoadError = computed(
+    () => this.state().standardApplicantLoadError,
+  );
   readonly cja$: Observable<CriminalJusticeAreaGetDto[]> = toObservable(
     this.cja,
     { injector: this.envInjector },
@@ -95,6 +112,7 @@ export class ReferenceDataFacade {
   private readonly loadCjaRequest = signal<boolean | null>(true);
   private readonly loadCourtsRequest = signal<boolean | null>(true);
   private readonly loadAllAppCodeTitlesRequest = signal<boolean | null>(true);
+  private readonly loadStandardApplicantsRequest = signal<boolean | null>(true);
 
   private readonly platformId = inject(PLATFORM_ID);
 
@@ -115,6 +133,7 @@ export class ReferenceDataFacade {
     this.loadCjaRequest.set(true);
     this.loadCourtsRequest.set(true);
     this.loadAllAppCodeTitlesRequest.set(true);
+    this.loadStandardApplicantsRequest.set(true);
   }
 
   // Manual refresh
@@ -127,16 +146,17 @@ export class ReferenceDataFacade {
       cjaLoadError: false,
       courtsLoadError: false,
       appCodeLoadError: false,
+      standardApplicantLoadError: false,
     });
     this.loadCjaRequest.set(true);
     this.loadCourtsRequest.set(true);
     this.loadAllAppCodeTitlesRequest.set(true);
+    this.loadStandardApplicantsRequest.set(true);
   }
 
   /**
-   * Connects request signals to the three reference-data API loads.
-   * Each result updates its own loading and error state and clears the triggering
-   * signal; a failed load also clears the corresponding cached items.
+   * Connects request signals to the reference-data API loads.
+   * Each load clears its request signal on success or failure.
    */
   private setupEffects(): void {
     setupLoadEffect(
@@ -212,6 +232,25 @@ export class ReferenceDataFacade {
       },
       this.envInjector,
     );
+
+    setupLoadEffect(
+      {
+        request: () => this.loadStandardApplicantsRequest(),
+        load: () => this.loadAllStandardApplicants(),
+        onSuccess: (items) => {
+          this.signalState.patch({
+            standardApplicants: items,
+            standardApplicantLoadError: false,
+          });
+          this.loadStandardApplicantsRequest.set(null);
+        },
+        onError: () => {
+          this.signalState.patch({ standardApplicantLoadError: true });
+          this.loadStandardApplicantsRequest.set(null);
+        },
+      },
+      this.envInjector,
+    );
   }
 
   private loadAllCja(): Observable<CriminalJusticeAreaGetDto[]> {
@@ -276,6 +315,39 @@ export class ReferenceDataFacade {
             }),
       ),
       map((page) => page.content.map((code) => code.title)),
+      reduce((all, content) => all.concat(content)),
+    );
+  }
+
+  private loadAllStandardApplicants(): Observable<
+    StandardApplicantReference[]
+  > {
+    const first$ = this.saApi.getStandardApplicants({
+      pageNumber: 0,
+      pageSize: this.pageSize,
+    });
+
+    return first$.pipe(
+      expand((page, index) => {
+        // The standard applicant response can omit the last-page flag.
+        const pageNumber = index + 1;
+        const last =
+          page.last ??
+          pageNumber >=
+            (page.totalPages ?? Math.ceil(page.totalElements / page.pageSize));
+        return last
+          ? EMPTY
+          : this.saApi.getStandardApplicants({
+              pageNumber,
+              pageSize: this.pageSize,
+            });
+      }),
+      map((page) =>
+        page.content.map((applicant) => ({
+          code: applicant.code,
+          name: getStandardApplicantName(applicant),
+        })),
+      ),
       reduce((all, content) => all.concat(content)),
     );
   }

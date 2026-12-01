@@ -36,12 +36,19 @@ export type ApplicationCodeTitleSuggestionItem = {
   value: string;
 };
 
+export type StandardApplicantSuggestionItem = {
+  kind: 'sa-code-name';
+  label: string;
+  value: string;
+};
+
 export type SuggestionsItem =
   | CourtSuggestionItem
   | CjaSuggestionItem
   | ResultCodeSuggestionItem
   | ActivitySuggestionItem
-  | ApplicationCodeTitleSuggestionItem;
+  | ApplicationCodeTitleSuggestionItem
+  | StandardApplicantSuggestionItem;
 
 /**
  * Transform inputs into types for use in suggestions component
@@ -95,6 +102,13 @@ export const toAppcodeSuggestionsItem = (
   label: title,
   value: title,
 });
+
+export const toStandardApplicantSuggestions = (
+  values: (string | undefined)[],
+): StandardApplicantSuggestionItem[] =>
+  Array.from(new Set(values)).flatMap((value) =>
+    value?.trim() ? [{ kind: 'sa-code-name', label: value, value }] : [],
+  );
 
 /**
  * Get type of suggestion it is
