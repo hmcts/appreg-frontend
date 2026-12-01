@@ -137,9 +137,10 @@
                       class="govuk-label govuk-checkboxes__label"
                       [for]="idPrefix() + getRowId(row)"
                     >
-                      <span class="govuk-visually-hidden">
-                        Select {{ row[firstColField] }}, Row {{ $index + 1 }}
-                      </span>
+                      <span class="govuk-visually-hidden"
+                        >Select {{ row[firstColField] }}, Row
+                        {{ $index + 1 }}</span
+                      >
                     </label>
                   </div>
                 </div>
