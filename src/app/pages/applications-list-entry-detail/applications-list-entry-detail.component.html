@@ -151,7 +151,11 @@
         id="fees-save-banner"
         tabindex="-1"
         role="region"
-        [attr.aria-label]="sectionConfirmation()!.message.body"
+        [attr.aria-label]="
+          feeSaveDescription()
+            ? sectionConfirmation()!.message.body + ' ' + feeSaveDescription()
+            : sectionConfirmation()!.message.body
+        "
         alertType="success"
         [allowDismiss]="true"
         (alertDismissed)="onSectionConfirmationDismissed()"
