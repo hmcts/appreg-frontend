@@ -28,22 +28,8 @@ echo "======== Setup up script complete ========";
 echo "NVM installed, version is:"
 nvm --version;
 
-echo "Installing node 24.22.1";
-nvm install 24.22.1;
-
-if [[ $? -ne 0 ]]; then
-    echo "Node installation failed, exit code: $?";
-else
-    echo "Node installed successfully";
-    NODE_VERSION=$(node --version);
-
-    if [[ ${NODE_VERSION} == "v24.22.1" ]]; then
-        echo "Correct node version found";
-    else
-        echo "Incorrect node version, attempting to use the correct version";
-        nvm use 24.22.1;
-    fi
-fi
+echo "Installing Node from .nvmrc";
+nvm install;
 
 echo "====== running: corepack enable ======";
 corepack enable;
