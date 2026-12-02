@@ -1,8 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnChanges,
+  SimpleChanges,
+  computed,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -16,6 +20,7 @@ import {
   clearUpdateNotificationsPatch,
 } from '../util';
 
+import { AlertComponent } from '@components/alert/alert.component';
 import { ApplicationsListFormComponent } from '@components/applications-list-form/applications-list-form.component';
 import { SuggestionsFacade } from '@components/applications-list-form/facade/applications-list-form.facade';
 import { ErrorItem } from '@components/error-summary/error-summary.component';
@@ -26,12 +31,17 @@ import {
   CLOSE_MESSAGES,
   DETAIL_FIELD_MESSAGES,
 } from '@constants/application-list-detail-update/error-messages';
-import { ApplicationListStatus, ApplicationListUpdateDto } from '@openapi';
+import {
+  ApplicationListStatus,
+  ApplicationListUpdateDto,
+  CourtLocationGetSummaryDto,
+} from '@openapi';
 import { AppListNavState } from '@shared-types/applications-list/applications-list-form';
 import { buildNormalizedPayload } from '@util/build-payload';
 import { buildFormErrorSummary } from '@util/error-summary';
 import { MojButtonMenuDirective } from '@util/moj-button-menu';
 import { PlaceFieldsState } from '@util/place-fields.base';
+import { SubmittedFieldErrors } from '@util/submitted-field-errors';
 import { ApplicationListRow } from '@util/types/application-list/types';
 import { closeDurationError } from '@validators/applications-list-close.validator';
 
@@ -56,14 +66,17 @@ import { closeDurationError } from '@validators/applications-list-close.validato
     HelpDetailsComponent,
     PageHeaderComponent,
     MojButtonMenuDirective,
+    AlertComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './applications-list-update.component.html',
   styleUrl: '../applications-list-detail.component.scss',
 })
-export class ApplicationsListUpdateComponent {
+export class ApplicationsListUpdateComponent implements OnChanges {
   private readonly router = inject(Router);
 
+  readonly submittedFieldErrors = new SubmittedFieldErrors();
+  private readonly submittedCloseDurationError = signal('');
   readonly form = input.required<DetailForm>();
 
   readonly statusOptions = input.required<{ value: string; label: string }[]>();
@@ -90,9 +103,33 @@ export class ApplicationsListUpdateComponent {
   // Court id for original court to ensure the full replacement does not repalce the
   // original court
   readonly originalCourtId = input<number | undefined>(undefined);
+  readonly currentCourtLocations = input<CourtLocationGetSummaryDto[]>([]);
+  readonly courtLocationsLoaded = input(false);
   readonly selectedCourtId = input<number | undefined>(undefined);
   readonly updatePending = input(false);
   readonly canModifyList = input(false);
+
+  readonly historicalCourtSaved = computed(() => {
+    const savedCode = this.originalListDetails()?.court?.trim().toUpperCase();
+    if (!savedCode || !this.courtLocationsLoaded()) {
+      return false;
+    }
+
+    const currentCourt = this.currentCourtLocations().find(
+      (court) => court.locationCode.trim().toUpperCase() === savedCode,
+    );
+
+    return (
+      !currentCourt ||
+      (this.originalCourtId() !== undefined &&
+        currentCourt.courtId !== this.originalCourtId())
+    );
+  });
+
+  readonly historicalCourtMessage = computed(
+    () =>
+      `The saved court ${this.originalListDetails()?.court?.trim()} shown here may have been updated or removed.`,
+  );
 
   private readonly hrefs = {
     date: `#${DETAIL_ERROR_ANCHORS.date}`,
@@ -100,11 +137,19 @@ export class ApplicationsListUpdateComponent {
     duration: `#${DETAIL_ERROR_ANCHORS.duration_hours}`,
   } as const;
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['id'] || changes['form']) {
+      this.submittedFieldErrors.clear(this.form());
+      this.submittedCloseDurationError.set('');
+    }
+  }
+
   onUpdate(): void {
     if (!this.canModifyList()) {
       return;
     }
     this.incrementSubmitAttempt()();
+    this.submittedCloseDurationError.set('');
 
     // reset flags/errors
     this.patchState()(clearUpdateNotificationsPatch());
@@ -115,6 +160,7 @@ export class ApplicationsListUpdateComponent {
     const raw = this.form().getRawValue();
 
     const errors = this.buildUpdateErrorSummary();
+    this.submittedFieldErrors.capture(errors, this.form());
     if (errors.length) {
       this.patchState()({
         updateInvalid: true,
@@ -174,6 +220,7 @@ export class ApplicationsListUpdateComponent {
     }
 
     const durationError = closeDurationError(originalListDetails.duration);
+    this.submittedCloseDurationError.set(durationError ?? '');
     if (durationError) {
       // Set errors in form and then build banners
       const form = this.form();
@@ -242,13 +289,11 @@ export class ApplicationsListUpdateComponent {
   }
 
   hasDurationCloseError(): boolean {
-    return !!this.form().get('duration')?.errors?.['closeDurationMissing'];
+    return !!this.submittedCloseDurationError();
   }
 
   durationCloseErrorText(): string {
-    const errors = this.form().get('duration')?.errors;
-    const v = errors?.['durationErrorText'] as string;
-    return typeof v === 'string' ? v : '';
+    return this.submittedCloseDurationError();
   }
 
   private buildUpdateErrorSummary(): ErrorItem[] {

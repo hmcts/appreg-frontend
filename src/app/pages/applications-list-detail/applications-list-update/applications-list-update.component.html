@@ -55,6 +55,11 @@
     This application list is view-only. Closed lists cannot be changed.
   </p>
 }
+
+@if (historicalCourtSaved()) {
+  <app-alert alertType="information" [message]="historicalCourtMessage()" />
+}
+
 <hr
   aria-hidden="true"
   class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
@@ -64,6 +69,7 @@
   <fieldset class="govuk-fieldset" [disabled]="!canModifyList()">
     <legend class="govuk-visually-hidden">List details</legend>
     <app-applications-list-form
+      [submittedErrors]="submittedFieldErrors"
       [form]="form()"
       [mode]="'update'"
       [submitted]="vm().updateInvalid"

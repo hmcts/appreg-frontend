@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { ApplicationCodeSearchComponent } from '@components/application-codes-search/application-codes-search.component';
-import { ApplicationCodesApi } from '@openapi';
+import { ApplicationCodePage, ApplicationCodesApi } from '@openapi';
 import { ApplicationListEntryFormService } from '@services/applications-list-entry/application-list-entry-form.service';
 import * as helpers from '@util/application-code-helpers';
 import { CodeRow, CodeRowsResult } from '@util/application-code-helpers';
@@ -41,6 +41,34 @@ describe('ApplicationCodeSearchComponent', () => {
       },
     ],
     totalPages: 0,
+  };
+
+  const savedCodePage = (applicationCodeId?: number): ApplicationCodePage => ({
+    pageNumber: 0,
+    pageSize: 100,
+    totalElements: applicationCodeId === undefined ? 0 : 1,
+    totalPages: 1,
+    elementsOnPage: applicationCodeId === undefined ? 0 : 1,
+    content:
+      applicationCodeId === undefined
+        ? []
+        : [
+            {
+              applicationCode: 'APP99001',
+              applicationCodeId,
+              title: 'Saved application',
+              wording: { template: '' },
+              isFeeDue: false,
+              requiresRespondent: false,
+              bulkRespondentAllowed: false,
+            },
+          ],
+  });
+
+  const setSavedCode = () => {
+    componentRef.setInput('savedApplicationCode', 'APP99001');
+    componentRef.setInput('savedApplicationCodeId', 100);
+    fixture.detectChanges();
   };
 
   beforeEach(async () => {
@@ -205,6 +233,107 @@ describe('ApplicationCodeSearchComponent', () => {
     expect(component.loading()).toBe(false);
     expect(component.errored()).toBe(false);
     expect(component.codesRows).toEqual([]);
+  });
+
+  it.each([
+    ['a newer version', savedCodePage(101), true],
+    ['a removed code', savedCodePage(), true],
+    ['the same version', savedCodePage(100), false],
+  ])('checks saved application code against %s', (_, page, showAlert) => {
+    const getApplicationCodes = jest.fn().mockReturnValue(of(page));
+    apiMock.getApplicationCodes = getApplicationCodes;
+    const newerVersionExists = jest.spyOn(component.newerVersionExists, 'emit');
+
+    setSavedCode();
+
+    expect(getApplicationCodes).toHaveBeenCalledWith(
+      {
+        code: 'APP99001',
+        pageNumber: 0,
+        pageSize: 100,
+      },
+      'body',
+      false,
+      { transferCache: true },
+    );
+    expect(component.historicalSavedCode()).toBe(showAlert ? 'APP99001' : null);
+    expect(newerVersionExists).toHaveBeenLastCalledWith(
+      page.content[0]?.applicationCodeId === 101,
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      showAlert
+        ? 'The saved application code APP99001'
+        : 'Find an application code',
+    );
+    if (!showAlert) {
+      expect(fixture.nativeElement.textContent).not.toContain(
+        'The saved application code APP99001',
+      );
+    }
+  });
+
+  it('waits for all current-code pages before deciding the saved code was removed', () => {
+    const secondPage = new Subject<ApplicationCodePage>();
+    apiMock.getApplicationCodes = jest
+      .fn()
+      .mockReturnValueOnce(
+        of({
+          ...savedCodePage(),
+          totalElements: 101,
+          totalPages: 2,
+        }),
+      )
+      .mockReturnValueOnce(secondPage);
+
+    setSavedCode();
+    expect(component.historicalSavedCode()).toBeNull();
+
+    secondPage.next({ ...savedCodePage(100), pageNumber: 1 });
+    secondPage.complete();
+    fixture.detectChanges();
+
+    expect(component.historicalSavedCode()).toBeNull();
+  });
+
+  it('does not show a historical warning when the current-code lookup fails', () => {
+    apiMock.getApplicationCodes = jest
+      .fn()
+      .mockReturnValue(throwError(() => new Error('lookup failed')));
+    const newerVersionExists = jest.spyOn(component.newerVersionExists, 'emit');
+
+    setSavedCode();
+
+    expect(component.historicalSavedCode()).toBeNull();
+    expect(newerVersionExists).toHaveBeenLastCalledWith(false);
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'The saved application code APP99001',
+    );
+  });
+
+  it('does not show a historical warning when a later current-code page fails', () => {
+    const secondPage = new Subject<ApplicationCodePage>();
+    apiMock.getApplicationCodes = jest
+      .fn()
+      .mockReturnValueOnce(
+        of({
+          ...savedCodePage(),
+          totalElements: 101,
+          totalPages: 2,
+        }),
+      )
+      .mockReturnValueOnce(secondPage);
+    const newerVersionExists = jest.spyOn(component.newerVersionExists, 'emit');
+
+    setSavedCode();
+    secondPage.error(new Error('lookup failed'));
+    fixture.detectChanges();
+
+    expect(apiMock.getApplicationCodes).toHaveBeenCalledTimes(2);
+    expect(component.historicalSavedCode()).toBeNull();
+    expect(newerVersionExists).toHaveBeenLastCalledWith(false);
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'The saved application code APP99001',
+    );
   });
 
   it('search() should call fetchCodeRows$ and populate codesRows', () => {
@@ -387,6 +516,58 @@ describe('ApplicationCodeSearchComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Enter an application code',
     );
+  });
+
+  it('retains entry required errors through search, sort and pagination until resubmission or Clear', () => {
+    const parentForm = TestBed.inject(
+      ApplicationListEntryFormService,
+    ).createForms().form;
+    componentRef.setInput('patchedFormData', parentForm);
+    component.form.controls.lodgementDate.setValue(null);
+    componentRef.setInput('parentSubmitted', true);
+    fixture.detectChanges();
+
+    const fetch = jest
+      .spyOn(helpers, 'fetchCodeRows$')
+      .mockReturnValue(of(mockRows));
+    const element = fixture.nativeElement as HTMLElement;
+    const day = element.querySelector('#lodgement-date-day');
+    const expectRequiredErrors = () => {
+      expect(component.codeError()).toBe('Enter an application code');
+      expect(day?.getAttribute('aria-invalid')).toBe('true');
+      expect(
+        element.querySelector('#lodgement-date-error')?.textContent,
+      ).toContain('Enter day, month and year');
+    };
+
+    expectRequiredErrors();
+    component.form.controls.lodgementDate.setValue('2020-01-01');
+    for (const search of [
+      () => component.search(),
+      () => component.onSortChange({ key: 'code', direction: 'desc' }),
+      () => component.onPageChange(1),
+    ]) {
+      search();
+      fixture.detectChanges();
+      expectRequiredErrors();
+    }
+    expect(fetch).toHaveBeenCalledTimes(3);
+
+    parentForm.controls.applicationCode.setValue('APP01');
+    component.validateForEntrySubmit();
+    fixture.detectChanges();
+    expect(component.codeError()).toBeNull();
+    expect(day?.hasAttribute('aria-invalid')).toBe(false);
+
+    parentForm.controls.applicationCode.setValue(null);
+    component.form.controls.lodgementDate.setValue(null);
+    component.validateForEntrySubmit();
+    fixture.detectChanges();
+    expectRequiredErrors();
+    component.clear();
+    fixture.detectChanges();
+    expect(component.codeError()).toBeNull();
+    expect(day?.hasAttribute('aria-invalid')).toBe(false);
   });
 
   it('treats lodgement date as a search filter for no-results display', () => {
@@ -591,13 +772,32 @@ describe('ApplicationCodeSearchComponent', () => {
     );
   });
 
-  it('emits validation errors when the parent submit state turns on', () => {
+  it('validates the selected code on entry submit and the query length on Search', () => {
+    const parentForm = TestBed.inject(
+      ApplicationListEntryFormService,
+    ).createForms().form;
+    expect(parentForm.controls.applicationCode.hasError('required')).toBe(true);
+    componentRef.setInput('patchedFormData', parentForm);
     const errorsSpy = jest.spyOn(component.codeSearchErrors, 'emit');
 
     component.form.patchValue({ code: '12345678901' });
     componentRef.setInput('parentSubmitted', true);
     fixture.detectChanges();
 
+    const field = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-text-input',
+    );
+    expect(field?.querySelector('.govuk-error-message')?.textContent).toContain(
+      'Enter an application code',
+    );
+    expect(errorsSpy).not.toHaveBeenCalled();
+
+    component.search();
+    fixture.detectChanges();
+
+    expect(field?.querySelector('.govuk-error-message')?.textContent).toContain(
+      'Application code must be 10 characters or fewer',
+    );
     expect(errorsSpy).toHaveBeenCalledWith([
       {
         id: 'code',

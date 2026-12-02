@@ -254,6 +254,27 @@ describe('ApplicationsListEntryDetail', () => {
     );
     mockGetApplicationCodeByCodeAndDate.mockClear();
 
+    mockGetApplicationCodes.mockReturnValue(
+      of({
+        pageNumber: 0,
+        pageSize: 100,
+        totalElements: 1,
+        totalPages: 1,
+        elementsOnPage: 1,
+        content: [
+          {
+            applicationCodeId: 100,
+            applicationCode: 'APP-100',
+            title: 'Loaded title',
+            wording: { template: '' },
+            isFeeDue: false,
+            requiresRespondent: false,
+            bulkRespondentAllowed: false,
+          },
+        ],
+      }),
+    );
+
     mockGetStandardApplicants.mockReturnValue(
       of({
         pageNumber: 0,
@@ -303,6 +324,283 @@ describe('ApplicationsListEntryDetail', () => {
     component = fixture.componentInstance;
 
     fixture.detectChanges();
+  });
+
+  it('shows reference errors only after save and retains them until the next save', () => {
+    component.openNotesSection.set(true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const caseReference =
+      element.querySelector<HTMLInputElement>('#caseReference')!;
+    const accountReference =
+      element.querySelector<HTMLInputElement>('#accountReference')!;
+    const edit = (input: HTMLInputElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+    };
+
+    edit(caseReference, 'x'.repeat(300));
+    edit(accountReference, 'x'.repeat(300));
+    expect(caseReference.hasAttribute('aria-invalid')).toBe(false);
+    expect(accountReference.hasAttribute('aria-invalid')).toBe(false);
+
+    edit(caseReference, 'CASE-1');
+    expect(caseReference.hasAttribute('aria-invalid')).toBe(false);
+    component.onUpdateApplication();
+    fixture.detectChanges();
+    expect(accountReference.getAttribute('aria-invalid')).toBe('true');
+    edit(accountReference, 'ACCOUNT-1');
+    edit(caseReference, 'x'.repeat(300));
+    expect(accountReference.getAttribute('aria-invalid')).toBe('true');
+    expect(caseReference.hasAttribute('aria-invalid')).toBe(false);
+
+    component.onUpdateApplication();
+    fixture.detectChanges();
+    expect(accountReference.hasAttribute('aria-invalid')).toBe(false);
+    expect(caseReference.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('saves the selected application when the code search query is overlong', () => {
+    component.form.controls.applicantType.setValue('standard');
+    component.onStandardApplicantCodeChanged('SA-999');
+    component.openApplicationCodeSection.set(true);
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const query = root.querySelector<HTMLInputElement>('#applicationCode')!;
+    query.value = '12345678901';
+    query.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    component.onUpdateApplication();
+    fixture.detectChanges();
+
+    expect(component.vm().summaryErrors).toEqual([]);
+    expect(mockUpdateApplicationListEntry).toHaveBeenCalledTimes(1);
+    expect(
+      mockUpdateApplicationListEntry.mock.calls[0][0].entryUpdateDto,
+    ).toEqual(expect.objectContaining({ applicationCode: 'APP-100' }));
+    expect(root.querySelector('#applicationCode-error')).toBeNull();
+  });
+
+  function prepareCodeSearch(result: ApplicationCodeGetDetailDto): HTMLElement {
+    mockGetApplicationCodes.mockReturnValue(
+      of({
+        pageNumber: 0,
+        pageSize: 10,
+        totalElements: 1,
+        totalPages: 1,
+        elementsOnPage: 1,
+        content: [result],
+      }),
+    );
+    component.openApplicationCodeSection.set(true);
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    return root.querySelector<HTMLElement>('app-application-code-search')!;
+  }
+
+  it('keeps the save-blocking explanation after adding a replacement for an unavailable linked code', () => {
+    const replacement: ApplicationCodeGetDetailDto = {
+      ...component.vm().appCodeDetail!,
+      applicationCodeId: 200,
+      applicationCode: 'APP-200',
+    };
+    mockGetApplicationCodeById.mockReturnValueOnce(
+      throwError(() => ({ status: 404 })),
+    );
+    component['loadCodesSectionFromEntry'](component.entryDetail!);
+    mockGetApplicationCodeById.mockReturnValue(of(replacement));
+
+    const search = prepareCodeSearch(replacement);
+    search.querySelector<HTMLButtonElement>('button.govuk-button')!.click();
+    fixture.detectChanges();
+    const addCode = search.querySelector<HTMLButtonElement>(
+      '#codes-table tbody button.govuk-button',
+    )!;
+    expect(addCode.matches(':disabled')).toBe(false);
+    addCode.click();
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(component.vm().appCodeDetail).toEqual(replacement);
+    expect(
+      root.querySelector('form button[type="submit"]')?.matches(':disabled'),
+    ).toBe(true);
+    expect(root.querySelector('app-error-summary')?.textContent).toContain(
+      'Application code details could not be loaded. You cannot save this application until the details are available.',
+    );
+  });
+
+  it('keeps keyboard focus in code search after a successful search while the linked-code warning is visible', async () => {
+    const selectedCode = component.vm().appCodeDetail!;
+    mockGetApplicationCodeById.mockReturnValueOnce(
+      throwError(() => ({ status: 404 })),
+    );
+    component['loadCodesSectionFromEntry'](component.entryDetail!);
+    const search = prepareCodeSearch(selectedCode);
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    const query = search.querySelector<HTMLInputElement>('#applicationCode')!;
+    query.focus();
+    expect(document.activeElement).toBe(query);
+    query.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    const root: HTMLElement = fixture.nativeElement;
+    const summary = root.querySelector<HTMLElement>('app-error-summary')!;
+    expect(search.querySelector('#codes-table tbody tr')).not.toBeNull();
+    expect(summary.hidden).toBe(false);
+    expect(summary.textContent).toContain(
+      'Application code details could not be loaded',
+    );
+    expect(document.activeElement).toBe(query);
+  });
+
+  it('clears the inline search error and summary when adding the already-selected code from existing results', () => {
+    const selectedCode = component.vm().appCodeDetail!;
+    const search = prepareCodeSearch(selectedCode);
+    search.querySelector<HTMLButtonElement>('button.govuk-button')!.click();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const query = search.querySelector<HTMLInputElement>('#applicationCode')!;
+    query.value = '12345678901';
+    query.dispatchEvent(new Event('input', { bubbles: true }));
+    search.querySelector<HTMLButtonElement>('button.govuk-button')!.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-error-summary')?.textContent).toContain(
+      'Application code must be 10 characters or fewer',
+    );
+    expect(search.querySelector('#applicationCode-error')).not.toBeNull();
+    search
+      .querySelector<HTMLButtonElement>(
+        '#codes-table tbody button.govuk-button',
+      )!
+      .click();
+    fixture.detectChanges();
+
+    expect(query.value).toBe(selectedCode.applicationCode);
+    expect(search.querySelector('#applicationCode-error')).toBeNull();
+    expect(component.vm().summaryErrors).toEqual([]);
+  });
+
+  it.each(['applicant', 'officials'] as const)(
+    'focuses the %s confirmation after saving, including repeated saves',
+    fakeAsync((section: 'applicant' | 'officials') => {
+      component.openApplicantSection.set(true);
+      component.openOfficialSection.set(true);
+      component['runFullSubmitValidation'] = jest.fn().mockReturnValue(false);
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      const sectionHost = host.querySelector(`app-${section}-section`)!;
+      const trigger = sectionHost.querySelector<HTMLButtonElement>(
+        'button.govuk-button',
+      )!;
+      const save = () =>
+        section === 'applicant'
+          ? component.onUpdateApplicant()
+          : component.onSaveOfficials();
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        trigger.focus();
+        save();
+        fixture.detectChanges();
+        tick();
+        const banner = host.querySelector(`#${section}-save-banner`)!;
+        expect(banner).not.toBeNull();
+        expect(document.activeElement).toBe(banner);
+        expect(
+          banner
+            .closest('.govuk-accordion__section-content')
+            ?.hasAttribute('hidden'),
+        ).toBe(false);
+        expect(host.querySelector('app-success-banner')).toBeNull();
+        expect(component.sectionSaveStatus()).toBe('');
+        expect(banner.querySelector('.moj-alert__heading')).toBeNull();
+        const dismiss = banner.querySelector<HTMLButtonElement>(
+          '.moj-alert__dismiss',
+        )!;
+        expect(dismiss.hidden).toBe(false);
+        dismiss.focus();
+        dismiss.click();
+        fixture.detectChanges();
+        expect(host.querySelector(`#${section}-save-banner`)).toBeNull();
+        expect(document.activeElement).toBe(trigger);
+      }
+    }),
+  );
+
+  it('announces a delayed section save without taking focus from another section', fakeAsync(() => {
+    component.openOfficialSection.set(true);
+    component['runFullSubmitValidation'] = jest.fn().mockReturnValue(false);
+    fixture.detectChanges();
+    const response = new Subject<unknown>();
+    mockUpdateApplicationListEntry.mockReturnValueOnce(response);
+    const host: HTMLElement = fixture.nativeElement;
+    host
+      .querySelector<HTMLButtonElement>('app-officials-section button')!
+      .focus();
+    component.onSaveOfficials();
+    component.openOfficialSection.set(false);
+    fixture.detectChanges();
+    const other = host.querySelector<HTMLButtonElement>(
+      '.govuk-accordion__section-button',
+    )!;
+    other.focus();
+    response.next({});
+    response.complete();
+    fixture.detectChanges();
+    tick();
+    expect(document.activeElement).toBe(other);
+    expect(component.openOfficialSection()).toBe(false);
+    expect(component.sectionSaveStatus()).toContain('Officials updated');
+  }));
+
+  it('does not show a section success message when the save fails', fakeAsync(() => {
+    component['runFullSubmitValidation'] = jest.fn().mockReturnValue(false);
+    mockUpdateApplicationListEntry.mockReturnValueOnce(
+      throwError(() => new Error('Save failed')),
+    );
+    component.onSaveOfficials();
+    fixture.detectChanges();
+    tick();
+    expect(component.sectionConfirmation()).toBeNull();
+    expect(component.sectionSaveStatus()).toBe('');
+    expect(component.vm().errorFound).toBe(true);
+  }));
+
+  it('retains page-level confirmation and focus for a complete application save', async () => {
+    // Use valid applicant data: the wording submit effect also rebuilds form
+    // errors, so bypassing only runFullSubmitValidation leaves this fixture invalid.
+    component['form'].controls.applicantType.setValue('standard');
+    component.onStandardApplicantCodeChanged('SA-999');
+    component['form'].controls.standardApplicantCode.setValue('SA-999', {
+      emitEvent: false,
+    });
+    fixture.detectChanges();
+
+    component.onUpdateApplication();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(mockUpdateApplicationListEntry).toHaveBeenCalledTimes(1);
+    expect(component.vm().summaryErrors).toEqual([]);
+    expect(component.sectionConfirmation()).toBeNull();
+    expect(component.vm().successBanner).toEqual(
+      ENTRY_SUCCESS_MESSAGES.listUpdated,
+    );
+    const banner = fixture.nativeElement.querySelector(
+      'app-success-banner [tabindex="-1"]',
+    );
+    expect(banner).not.toBeNull();
+    expect(document.activeElement).toBe(banner);
   });
 
   it.each([PaymentStatus.PAID, PaymentStatus.REMITTED])(
@@ -441,6 +739,24 @@ describe('ApplicationsListEntryDetail', () => {
     );
   });
 
+  it('shows the fee warning when the saved application code has a newer version', async () => {
+    component.entryDetail = {
+      ...component.entryDetail!,
+      applicationCodeId: 99,
+    };
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.newerApplicationCodeVersionExists()).toBe(true);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        'app-civil-fee-section',
+      )?.textContent,
+    ).toContain('The fee details may have changed in the newer version.');
+  });
+
   it('warns about unsaved changes and supports staying or discarding', async () => {
     await fixture.whenStable();
     expect(component.canLeave()).toBe(true);
@@ -468,7 +784,11 @@ describe('ApplicationsListEntryDetail', () => {
     }
     warning.subscribe((leave) => answers.push(leave));
     expect(dialog.open).toBe(true);
-    (dialog.querySelector('button[autofocus]') as HTMLButtonElement).click();
+    (
+      dialog.querySelector(
+        '.govuk-button-group .govuk-button',
+      ) as HTMLButtonElement
+    ).click();
     expect(answers).toEqual([false]);
     expect(notes.value).toBe('Unsaved');
     const secondWarning = component.canLeave();
@@ -524,7 +844,10 @@ describe('ApplicationsListEntryDetail', () => {
       dialog.showModal = showModal;
       dialog.close = jest.fn();
       const answers: boolean[] = [];
-      for (const button of ['button[autofocus]', '.govuk-button--secondary']) {
+      for (const button of [
+        '.govuk-button-group .govuk-button',
+        '.govuk-button--secondary',
+      ]) {
         const warning = component.canLeave();
         if (typeof warning === 'boolean') {
           throw new Error(
@@ -596,7 +919,7 @@ describe('ApplicationsListEntryDetail', () => {
       warning.mockRestore();
       expect(component.form.getRawValue()).toMatchObject(draft);
 
-      const response = new Subject<EntryGetDetailDto>();
+      const response = new Subject<unknown>();
       mockUpdateApplicationListEntry.mockReturnValue(response.asObservable());
       component['civilFeeSection']!.onAddFeeDetailsClick();
       expect(
@@ -612,7 +935,7 @@ describe('ApplicationsListEntryDetail', () => {
       const originalClone = globalThis.structuredClone;
       globalThis.structuredClone ??= cloneDeep;
       try {
-        response.next({} as EntryGetDetailDto);
+        response.next({});
       } finally {
         globalThis.structuredClone = originalClone;
       }
@@ -1739,10 +2062,11 @@ describe('ApplicationsListEntryDetail', () => {
     expect(component['form'].controls.hasOffsiteFee.pristine).toBe(true);
 
     const state = component['appListEntryDetailState']();
-    expect(state.successBanner).toBeTruthy();
+    expect(state.successBanner).toBeNull();
+    expect(component.sectionConfirmation()?.section).toBe('fees');
   });
 
-  it('onRemoveResult sets successBanner when removeResult succeeds', () => {
+  it('onRemoveResult shows local confirmation when removeResult succeeds', () => {
     component['appListEntryDetailPatch']({ appListId: 'AL-1' });
 
     const removeSpy = jest
@@ -1763,8 +2087,11 @@ describe('ApplicationsListEntryDetail', () => {
     expect(resultId).toBe('R-1');
 
     const state = component['appListEntryDetailState']();
-    expect(state.successBanner).toBeTruthy();
-    expect(state.successBanner?.heading).toBe('Result removed');
+    expect(state.successBanner).toBeNull();
+    expect(component.sectionConfirmation()).toEqual({
+      section: 'results',
+      message: ENTRY_SUCCESS_MESSAGES.resultRemoved,
+    });
 
     removeSpy.mockRestore();
   });
@@ -2365,42 +2692,115 @@ describe('ApplicationsListEntryDetail', () => {
     ).toBeTruthy();
   });
 
-  it('persistHasOffsiteFee blocks the partial save when wording is invalid', () => {
-    component['entryDetail'] = {
-      id: 'EN-1',
-      listId: 'AL-1',
-      applicationCode: 'APP-100',
-      numberOfRespondents: 0,
-      lodgementDate: '2025-11-01',
-    };
-    component['appListEntryDetailPatch']({ appListId: 'AL-1' });
-    component['form'].controls.hasOffsiteFee.setValue(true, {
-      emitEvent: false,
-    });
+  it.each(['full save', 'add fee details'])(
+    'ticks and unticks the offsite fee without showing cached errors from %s',
+    (validationSource) => {
+      component.appListEntryDetailPatch({ isFeeRequired: true });
+      component.openCivilFeeSection.set(true);
+      fixture.detectChanges();
 
-    (component as never)['wordingSection'] = {
-      validateForSubmit: () => [
+      const page: HTMLElement = fixture.nativeElement;
+      const addFeeButton = page.querySelector<HTMLButtonElement>(
+        'app-civil-fee-section .govuk-button-group button',
+      )!;
+      const summaryItems = () =>
+        Array.from(
+          page.querySelectorAll(
+            'app-error-summary .govuk-error-summary__list li',
+          ),
+          (item) => item.textContent?.trim(),
+        );
+      const feeErrors = ['Select a fee status', 'Enter a valid status date'];
+      let otherErrors: ReturnType<typeof summaryItems> = [];
+      if (validationSource === 'full save') {
+        component.form.controls.applicationNotes.controls.notes.setValue(
+          'x'.repeat(3001),
+        );
+        page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+        fixture.detectChanges();
+        const errorsBeforeAdd = summaryItems();
+        expect(errorsBeforeAdd).toEqual(expect.arrayContaining(feeErrors));
+        otherErrors = errorsBeforeAdd.filter(
+          (item) => !feeErrors.includes(item ?? ''),
+        );
+        expect(otherErrors).toContain('Notes must be 3000 characters or fewer');
+      }
+
+      component.form.patchValue({
+        feeStatus: PaymentStatus.PAID,
+        feeStatusDate: '2026-03-10',
+        paymentRef: 'EXAMPLE',
+      });
+      const response = new Subject<unknown>();
+      mockUpdateApplicationListEntry.mockReturnValueOnce(
+        response.asObservable(),
+      );
+      addFeeButton.click();
+      if (validationSource === 'full save') {
+        fixture.detectChanges();
+        expect(summaryItems()).toEqual(expect.arrayContaining(feeErrors));
+      }
+      const originalClone = globalThis.structuredClone;
+      globalThis.structuredClone ??= cloneDeep;
+      try {
+        response.next({});
+      } finally {
+        globalThis.structuredClone = originalClone;
+      }
+      response.complete();
+      fixture.detectChanges();
+      expect(summaryItems()).toEqual(otherErrors);
+      expect(component.entryDetail?.feeStatuses).toEqual([
         {
-          text: 'Enter a value for “Court” in the wording section',
-          href: '#Court',
+          paymentStatus: PaymentStatus.PAID,
+          statusDate: '2026-03-10',
+          paymentReference: 'EXAMPLE',
         },
-      ],
-    } as never;
+      ]);
 
-    mockUpdateApplicationListEntry.mockClear();
+      if (validationSource === 'add fee details') {
+        addFeeButton.click();
+        fixture.detectChanges();
+        expect(component.form.controls.feeStatus.hasError('required')).toBe(
+          true,
+        );
+        expect(component.form.controls.feeStatusDate.hasError('required')).toBe(
+          true,
+        );
+        expect(summaryItems()).toEqual([]);
+      }
 
-    component['persistHasOffsiteFee'](false, true);
+      const checkbox = page.querySelector<HTMLInputElement>('#offSiteFee')!;
+      mockUpdateApplicationListEntry.mockClear();
+
+      for (const checked of [true, false]) {
+        checkbox.click();
+        fixture.detectChanges();
+
+        expect(checkbox.checked).toBe(checked);
+        expect(component.entryDetail?.hasOffsiteFee).toBe(checked);
+        expect(summaryItems()).toEqual(otherErrors);
+      }
+      expect(
+        mockUpdateApplicationListEntry.mock.calls.map(
+          ([request]) => request.entryUpdateDto.hasOffsiteFee,
+        ),
+      ).toEqual([true, false]);
+    },
+  );
+
+  it('still blocks the offsite fee save when wording is invalid', () => {
+    const wordingError = { text: 'Enter a value for “Court”', href: '#Court' };
+    jest
+      .spyOn(component['wordingSection']!, 'validateForSubmit')
+      .mockReturnValue([wordingError]);
+    component.form.controls.hasOffsiteFee.setValue(true);
+
+    component.onOffsiteFeeChanged(true);
 
     expect(mockUpdateApplicationListEntry).not.toHaveBeenCalled();
-    expect(component['form'].controls.hasOffsiteFee.value).toBe(true);
-    expect(component['form'].controls.hasOffsiteFee.pristine).toBe(true);
-    expect(component['appListEntryDetailState']().summaryErrors).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          text: 'Enter a value for “Court” in the wording section',
-        }),
-      ]),
-    );
+    expect(component.form.controls.hasOffsiteFee.value).toBe(false);
+    expect(component.vm().summaryErrors).toContainEqual(wordingError);
   });
 
   it('shows list-created success banner when listCreated=true query param is present', () => {
@@ -2798,6 +3198,7 @@ describe('ApplicationsListEntryDetail', () => {
   });
 
   it('onCodeSelected preserves the existing lodgement date when clearing the code selection', () => {
+    component.newerApplicationCodeVersionExists.set(true);
     component['form'].patchValue({
       applicationCode: 'APP-7',
       lodgementDate: '2025-11-01',
@@ -2809,6 +3210,7 @@ describe('ApplicationsListEntryDetail', () => {
 
     expect(component['form'].controls.applicationCode.value).toBe('');
     expect(component['form'].controls.lodgementDate.value).toBe('2025-11-01');
+    expect(component.newerApplicationCodeVersionExists()).toBe(false);
     expect(mockGetApplicationCodeByCodeAndDate).not.toHaveBeenCalled();
   });
 
@@ -2895,9 +3297,11 @@ describe('ApplicationsListEntryDetail', () => {
     expect(reportProgress).toBe(false);
     expect(options).toEqual(expect.objectContaining({ transferCache: false }));
 
-    expect(component['appListEntryDetailState']().successBanner?.heading).toBe(
-      'Applicant updated',
-    );
+    expect(component['appListEntryDetailState']().successBanner).toBeNull();
+    expect(component.sectionConfirmation()).toEqual({
+      section: 'applicant',
+      message: ENTRY_SUCCESS_MESSAGES.applicantUpdated,
+    });
   });
 
   it('onUpdateApplicant sends an update payload without lodgementDate or detail-only fields', () => {
@@ -3046,7 +3450,7 @@ describe('ApplicationsListEntryDetail', () => {
     ],
     ['respondentOrganisationForm', 'org', 'name', '#respondent-org-name'],
   ] as const)(
-    'refreshes %s field errors after a failed save without submitting again',
+    'keeps %s field errors until the next save',
     (formName, applicantType, field, href) => {
       component['form'].patchValue({
         applicantType,
@@ -3074,17 +3478,30 @@ describe('ApplicationsListEntryDetail', () => {
       const errors = formName.startsWith('respondent')
         ? component.respondentErrorItems
         : component.applicantErrorItems;
-      expect(errors).not.toContainEqual(error);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(component.vm().summaryErrors).not.toContainEqual(error);
-      group.get(field)!.setValue('   ');
+      expect(group.get(field)?.valid).toBe(true);
+      expect(errors).toContainEqual(error);
       expect(component.vm().summaryErrors).toContainEqual(error);
       expect(component.submitAttempt()).toBe(submitAttempt);
+
+      const feeError = {
+        id: 'paymentRef',
+        text: 'Enter a valid payment reference',
+      };
+      component.onChildErrors('civilFee', [feeError]);
+      expect(component.vm().summaryErrors).toContainEqual(feeError);
+      expect(component.vm().summaryErrors).toContainEqual(error);
+
+      component.onUpdateApplication();
+      expect(component.vm().summaryErrors).not.toContainEqual(error);
+      group.get(field)!.setValue('   ');
+      expect(component.vm().summaryErrors).not.toContainEqual(error);
+      component.onUpdateApplication();
+      expect(component.vm().summaryErrors).toContainEqual(error);
       expect(mockUpdateApplicationListEntry).not.toHaveBeenCalled();
     },
   );
 
-  it('rebuilds optional respondent errors immediately when populated after submit', () => {
+  it('waits until the next save to show errors for a newly populated optional respondent', () => {
     component['forms'].respondentPersonForm.reset();
     component['forms'].respondentOrganisationForm.reset();
     component['form'].patchValue({
@@ -3104,6 +3521,8 @@ describe('ApplicationsListEntryDetail', () => {
       firstName: 'Jane',
     });
 
+    expect(component.respondentErrorItems).toEqual([]);
+    component.onUpdateApplication();
     expect(component.respondentErrorItems).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ href: '#respondent-person-surname' }),
@@ -3323,70 +3742,124 @@ describe('ApplicationsListEntryDetail', () => {
     spy.mockRestore();
   });
 
-  it('onAddFeeDetails: when helper returns changed=true, uses current app code without persisting unrelated drafts', fakeAsync(() => {
-    const next: FeeStatus[] = [
-      {
-        paymentStatus: 'Paid',
+  it.each([
+    [false, 1],
+    [true, 2],
+  ] as const)(
+    'onAddFeeDetails respects moved focus %s and announces %s saved statuses',
+    fakeAsync((movedFocus: boolean, count: number) => {
+      const next: FeeStatus[] = [
+        {
+          paymentStatus: 'Paid',
+          statusDate: '2026-01-10',
+          paymentReference: 'REF1',
+        } as unknown as FeeStatus,
+      ];
+
+      if (count === 2) {
+        next.push({ ...next[0] });
+      }
+      const announcement = `Fee details saved. ${count} ${count === 1 ? 'fee status' : 'fee statuses'} in the table.`;
+      const spy = jest
+        .spyOn(civilFeeUtils, 'updateFeeStatusesControl')
+        .mockReturnValue({ next, changed: true });
+
+      const payload: AddFeeDetailsPayload = {
+        feeStatus: PaymentStatus.PAID,
         statusDate: '2026-01-10',
         paymentReference: 'REF1',
-      } as unknown as FeeStatus,
-    ];
+      };
 
-    const spy = jest
-      .spyOn(civilFeeUtils, 'updateFeeStatusesControl')
-      .mockReturnValue({ next, changed: true });
-
-    const payload: AddFeeDetailsPayload = {
-      feeStatus: PaymentStatus.PAID,
-      statusDate: '2026-01-10',
-      paymentReference: 'REF1',
-    };
-
-    component['entryDetail'] = {
-      id: 'EN-1',
-      listId: 'AL-1',
-      applicationCode: 'APP-100',
-      notes: 'persisted note',
-      numberOfRespondents: 0,
-      lodgementDate: '2025-11-01',
-    };
-    component['form'].controls.applicationCode.setValue('APP-200', {
-      emitEvent: false,
-    });
-    component['form'].controls.applicationNotes.controls.notes.setValue(
-      'draft note',
-      { emitEvent: false },
-    );
-
-    const originalClone = globalThis.structuredClone;
-    globalThis.structuredClone ??= cloneDeep;
-    try {
-      component.onAddFeeDetails(payload);
-      tick();
-    } finally {
-      globalThis.structuredClone = originalClone;
-    }
-
-    expect(component.feeSaveStatus()).toBe('Fee details saved.');
-    expect(component.isFeeSaveBanner()).toBe(true);
-    expect(spy).toHaveBeenCalledTimes(1);
-
-    expect(mockUpdateApplicationListEntry).toHaveBeenCalledTimes(1);
-    const call = mockUpdateApplicationListEntry.mock.calls[0];
-    const params = call[0];
-
-    expect(params.listId).toBe('AL-1');
-    expect(params.entryId).toBe('EN-1');
-    expect(params.entryUpdateDto).toEqual(
-      expect.objectContaining({
-        applicationCode: 'APP-200',
+      component['entryDetail'] = {
+        id: 'EN-1',
+        listId: 'AL-1',
+        applicationCode: 'APP-100',
         notes: 'persisted note',
-        feeStatuses: next,
-      }),
-    );
+        numberOfRespondents: 0,
+        lodgementDate: '2025-11-01',
+      };
+      component['form'].controls.applicationCode.setValue('APP-200', {
+        emitEvent: false,
+      });
+      component['form'].controls.applicationNotes.controls.notes.setValue(
+        'draft note',
+        { emitEvent: false },
+      );
 
-    spy.mockRestore();
-  }));
+      component['form'].controls.applicantType.setValue('standard');
+      component.onStandardApplicantCodeChanged('SA-999');
+      component['appListEntryDetailPatch']({ isFeeRequired: true });
+      component.openCivilFeeSection.set(true);
+      fixture.detectChanges();
+      const addButton = fixture.nativeElement.querySelector(
+        'app-civil-fee-section button.govuk-button',
+      );
+      addButton.focus();
+      const otherControl = fixture.nativeElement.querySelector(
+        '.govuk-accordion__section-button',
+      );
+      const response = new Subject<unknown>();
+      mockUpdateApplicationListEntry.mockReturnValueOnce(response);
+      const originalClone = globalThis.structuredClone;
+      globalThis.structuredClone ??= cloneDeep;
+      try {
+        component.onAddFeeDetails(payload);
+        expect(component.sectionConfirmation()).toBeNull();
+        expect(component.feeSaveDescription()).toBe('');
+        if (movedFocus) {
+          otherControl.focus();
+        }
+        response.next({});
+        response.complete();
+        fixture.detectChanges();
+        tick();
+      } finally {
+        globalThis.structuredClone = originalClone;
+      }
+
+      expect(component.sectionSaveStatus()).toBe(
+        movedFocus ? announcement : '',
+      );
+      expect(component.feeSaveDescription()).toBe(
+        `${count} ${count === 1 ? 'fee status' : 'fee statuses'} in the table.`,
+      );
+      expect(
+        fixture.nativeElement.querySelector(
+          'app-civil-fee-section [role="status"]',
+        ),
+      ).toBeNull();
+      expect(component.vm().successBanner).toBeNull();
+      const banner = fixture.nativeElement.querySelector('#fees-save-banner');
+      expect(banner.textContent).toContain('Fee details saved.');
+      expect(banner.querySelector('.moj-alert__heading')).toBeNull();
+      expect(banner.getAttribute('aria-label')).toBe(announcement);
+      expect(banner.textContent).not.toContain('in the table.');
+      expect(document.activeElement).toBe(movedFocus ? otherControl : banner);
+      const dismiss = banner.querySelector('.moj-alert__dismiss');
+      dismiss.focus();
+      dismiss.click();
+      fixture.detectChanges();
+      expect(component.sectionConfirmation()).toBeNull();
+      expect(document.activeElement).toBe(addButton);
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      expect(mockUpdateApplicationListEntry).toHaveBeenCalledTimes(1);
+      const call = mockUpdateApplicationListEntry.mock.calls[0];
+      const params = call[0];
+
+      expect(params.listId).toBe('AL-1');
+      expect(params.entryId).toBe('EN-1');
+      expect(params.entryUpdateDto).toEqual(
+        expect.objectContaining({
+          applicationCode: 'APP-200',
+          notes: 'persisted note',
+          feeStatuses: next,
+        }),
+      );
+
+      spy.mockRestore();
+    }),
+  );
 
   it('onAddFeeDetails rolls back feeStatuses when update API errors', () => {
     const previous: FeeStatus[] = [
@@ -3426,9 +3899,14 @@ describe('ApplicationsListEntryDetail', () => {
       paymentReference: 'NEW',
     };
 
-    component.feeSaveStatus.set('Fee details saved.');
+    component.feeSaveDescription.set(
+      'Fee details saved. 1 fee status in the table.',
+    );
+    component.sectionSaveStatus.set('Fee details saved.');
     component.onAddFeeDetails(payload);
-    expect(component.feeSaveStatus()).toBe('');
+    expect(component.sectionSaveStatus()).toBe('');
+    expect(component.feeSaveDescription()).toBe('');
+    expect(component.sectionConfirmation()).toBeNull();
 
     expect(component.form.controls.feeStatuses.value).toEqual(previous);
     expect(component.form.controls.feeStatuses.pristine).toBe(true);
@@ -3451,7 +3929,7 @@ describe('ApplicationsListEntryDetail', () => {
     spy.mockRestore();
   });
 
-  it('applyPaymentRefReturn: when helper returns changed=true, persists feeStatuses via update API', () => {
+  it('applyPaymentRefReturn: when helper returns changed=true, persists feeStatuses via update API and focuses the Civil fee confirmation on return', fakeAsync(() => {
     const next: FeeStatus[] = [
       {
         paymentStatus: 'Paid',
@@ -3464,8 +3942,18 @@ describe('ApplicationsListEntryDetail', () => {
       .spyOn(civilFeeUtils, 'updatePaymentReferenceInFeeStatusesControl')
       .mockReturnValue({ next, changed: true });
 
+    component['form'].controls.applicantType.setValue('standard');
+    component.onStandardApplicantCodeChanged('SA-999');
+    component.openCivilFeeSection.set(false);
+    (document.activeElement as HTMLElement)?.blur();
     const subject = component as unknown as PaymentRefApplier;
-    subject.applyPaymentRefReturn('ROW-1', '  NEW  ');
+    const originalClone = globalThis.structuredClone;
+    globalThis.structuredClone ??= cloneDeep;
+    try {
+      subject.applyPaymentRefReturn('ROW-1', '  NEW  ');
+    } finally {
+      globalThis.structuredClone = originalClone;
+    }
 
     expect(spy).toHaveBeenCalledTimes(1);
 
@@ -3481,8 +3969,14 @@ describe('ApplicationsListEntryDetail', () => {
       }),
     );
 
+    fixture.detectChanges();
+    tick();
+    const banner = fixture.nativeElement.querySelector('#fees-save-banner');
+    expect(banner).not.toBeNull();
+    expect(component.openCivilFeeSection()).toBe(true);
+    expect(document.activeElement).toBe(banner);
     spy.mockRestore();
-  });
+  }));
 
   it('applyPaymentRefReturn rolls back feeStatuses when update API errors', () => {
     const previous: FeeStatus[] = [

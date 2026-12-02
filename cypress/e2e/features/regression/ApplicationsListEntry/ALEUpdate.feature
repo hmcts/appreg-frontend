@@ -50,11 +50,11 @@ Feature: Applications List Entry Update
         When User Searches Application List With:
             | Date  | Time | List description                             | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | today |      | Applications to review at Test_{SCENARIO_ID} |             |       | OPEN               |                            |                       |           |
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Lists" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date         | Time  | Location                          | Description                                  | Entries | Status |
             | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 1       | OPEN   |
         # Search and Open Created Application List Entry
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Entries" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
         When User Clicks On The "Show all sections" Button
@@ -71,7 +71,7 @@ Feature: Applications List Entry Update
         Then User Should See The Modal Dialog With Button "Leave this page"
         When User Clicks On The "Leave this page" Button
         # Search and Open Created Application List Entry
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Entries" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
         When User Clicks On The "Show all sections" Button
@@ -87,7 +87,7 @@ Feature: Applications List Entry Update
         Then User Clears The "Payment reference" Textbox
         Then User Enters "PAYUPD-{RANDOM}" Into The "Payment reference" Textbox
         When User Clicks On The "Save" Button
-        Then User Sees Success Banner "Payment reference updated" Containing "The payment reference has been updated for the selected fee status."
+        Then User Sees Success Alert "The payment reference has been updated for the selected fee status."
         Then User Should See The Accordion "Civil fee" Expanded
         Then User Should See Row In Table "Current fee statuses table" In The Accordion "Civil fee" With Values:
             | Fee Status | Status Date  | Payment Ref     |
@@ -134,7 +134,7 @@ Feature: Applications List Entry Update
         Then User Enters "Violette" In The Textbox "Official's first name" Under "Court official" FieldSet In The Accordion "Officials"
         Then User Enters "Zanetti{SCENARIO_ID}" In The Textbox "Official's surname" Under "Court official" FieldSet In The Accordion "Officials"
         When User Clicks On The "Save recording officials" Button
-        Then User Sees Success Banner "Officials updated" Containing "Officials have been updated for this application list entry."
+        Then User Sees Success Alert "Officials have been updated for this application list entry."
         When User Starts Listening For Result Retrieval
         # Show unsaved changes warning
         When User Clicks On The "Cancel" Button
@@ -150,7 +150,7 @@ Feature: Applications List Entry Update
         Then User Verifies The Local Updated Date And Time In Summary Card "PROA - Production Order (to allow access)" From Alias "proaUpdatedDateTime"
         # Remove Result to check 'Removed' banner
         Then User Clicks The Link "Remove" In Summary Card "PROA - Production Order (to allow access)"
-        Then User Sees Success Banner "Result removed" Containing "The result has been removed from this application list entry."
+        Then User Sees Success Alert "The result has been removed from this application list entry."
 
     @applicationListEntry @regression @ARCPOC-1707 @ARCPOC-1950
     Scenario Outline: Update Application List Entry,Allow User to Change Application Code with Fee Status of DUE or REMITTED, expect wording and fee accordion to be expanded
@@ -201,11 +201,11 @@ Feature: Applications List Entry Update
         When User Searches Application List With:
             | Date  | Time | List description                             | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | today |      | Applications to review at Test_{SCENARIO_ID} |             |       | OPEN               |                            |                       |           |
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Lists" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date         | Time  | Location                          | Description                                  | Entries | Status |
             | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 1       | OPEN   |
         # Search and Open Created Application List Entry
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Entries" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
         Then User Sees Page Heading "Applications list entry update"
@@ -274,11 +274,11 @@ Feature: Applications List Entry Update
         When User Searches Application List With:
             | Date  | Time | List description                             | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | today |      | Applications to review at Test_{SCENARIO_ID} |             |       | OPEN               |                            |                       |           |
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Lists" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date         | Time  | Location                          | Description                                  | Entries | Status |
             | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 1       | OPEN   |
         # Search and Open Created Application List Entry
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Entries" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                    | Respondent              | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Ashley Simmons {SCENARIO_ID} | Will Dean {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
         Then User Sees Page Heading "Applications list entry update"
@@ -352,11 +352,11 @@ Feature: Applications List Entry Update
         When User Searches Application List With:
             | Date  | Time | List description                             | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | today |      | Applications to review at Test_{SCENARIO_ID} |             |       | OPEN               |                            |                       |           |
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Lists" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date         | Time  | Location                          | Description                                  | Entries | Status |
             | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 1       | OPEN   |
         # Search and Open Created Application List Entry
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Entries" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                       | Respondent                                 | Postcode | Title                                                                     | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Test Organisation {SCENARIO_ID} | Test Respondent Organisation {SCENARIO_ID} | BS15 5AA | Issue of warrant of arrest in commitment proceedings - council tax (bulk) | Yes |          |
         Then User Sees Page Heading "Applications list entry update"
@@ -369,7 +369,7 @@ Feature: Applications List Entry Update
         Then User Should See The Text "BGAS" In The Accordion "Applicant"
         Then User Checks The Checkbox With Label "Select BGAS" In The Accordion "Applicant"
         When User Clicks On The "Update applicant" Button In The Accordion "Applicant"
-        Then User Sees Success Banner "Applicant updated" Containing "The applicant has been updated for this application list entry."
+        Then User Sees Success Alert "The applicant has been updated for this application list entry."
         # Update Respondent
         When User Toggles The Accordion "Respondent"
         When User Fills In The Respondent Details
@@ -441,11 +441,11 @@ Feature: Applications List Entry Update
         When User Searches Application List With:
             | Date  | Time | List description                             | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | today |      | Applications to review at Test_{SCENARIO_ID} |             |       | OPEN               |                            |                       |           |
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Lists" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date         | Time  | Location                          | Description                                  | Entries | Status |
             | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 1       | OPEN   |
         # Search and Open Created Application List Entry
-        When User Clicks "Select" Then "Open" From Menu In Row Of Table "Entries" With:
+        When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                       | Respondent                                 | Postcode | Title                                                  | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Test Organisation {SCENARIO_ID} | Test Respondent Organisation {SCENARIO_ID} | BS15 5AA | Order for the disposal of uncollected controlled goods | No  |          |
         # Update application code by highlighting and replacing code
