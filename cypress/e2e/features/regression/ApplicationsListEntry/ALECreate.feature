@@ -1,6 +1,6 @@
 Feature: Applications List Entry Create
 
-      @applicationListEntry @regression @core @ARCPOC-222 @ARCPOC-427 @ARCPOC-635 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1846 @SC1
+      @applicationListEntry @regression @core @ARCPOC-222 @ARCPOC-427 @ARCPOC-635 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1846 @ARCPOC-1971 @SC1
       Scenario: Create and Open an ALE where Applicant = Person and Respondent = Person, using an Application Code with Fee Required = Y and Respondent Required = Y
             Given User Authenticates Via API As "user1"
             # Create Application List
@@ -19,6 +19,7 @@ Feature: Applications List Entry Create
                   | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 0       | OPEN   |
             # Create Application under Application List
             Then User Clicks On The Link "Create application"
+            Then User Sees Title of Page Contains "Create new entry"
             When User Clicks On The "Show all sections" Button
             Then User Should See The Button "Hide all sections"
             # Applicant Details
@@ -146,6 +147,7 @@ Feature: Applications List Entry Create
 
             # ---------------OPEN APPLICATION LIST ENTRY---------------@ARCPOC-635 SC1
 
+            Then User Sees Title of Page Contains "Applications list entry update"
             Then User Clicks On The Breadcrumb Link "Applications list details"
             When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
                   | Sequence number | Account number  | Applicant                | Respondent             | Postcode | Title                      | Fee | Resulted |
@@ -240,7 +242,7 @@ Feature: Applications List Entry Create
             Then User Should See The Textbox "Official's first name" Under "Court official" FieldSet In The Accordion "Officials"
             Then User Should See The Textbox "Official's surname" Under "Court official" FieldSet In The Accordion "Officials"
 
-      @applicationListEntry @regression @ARCPOC-222 @ARCPOC-427 @ARCPOC-635 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @SC2
+      @applicationListEntry @regression @ARCPOC-222 @ARCPOC-427 @ARCPOC-635 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1971 @SC2
       Scenario: Create and Open an ALE where Applicant = Organisation and Respondent = Organisation, using an Application Code with Fee Required = N and Respondent Required = Y
             Given User Authenticates Via API As "user1"
             # Create Application List
@@ -259,6 +261,7 @@ Feature: Applications List Entry Create
                   | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 0       | OPEN   |
             ## Create Application under Application List
             Then User Clicks On The Link "Create application"
+            Then User Sees Title of Page Contains "Create new entry"
             When User Clicks On The "Show all sections" Button
             Then User Should See The Button "Hide all sections"
             # Applicant Details
@@ -318,6 +321,7 @@ Feature: Applications List Entry Create
 
             # ---------------OPEN APPLICATION LIST ENTRY---------------@ARCPOC-635 SC2
 
+            Then User Sees Title of Page Contains "Applications list entry update"
             Then User Clicks On The Breadcrumb Link "Applications list details"
             When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
                   | Sequence number | Account number  | Applicant                                        | Respondent                                 | Postcode | Title                 | Fee | Resulted |
@@ -392,7 +396,7 @@ Feature: Applications List Entry Create
             Then User Should See The Textbox "Official's first name" Under "Court official" FieldSet In The Accordion "Officials"
             Then User Should See The Textbox "Official's surname" Under "Court official" FieldSet In The Accordion "Officials"
 
-      @applicationListEntry @regression @ARCPOC-222 @ARCPOC-427 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1561 @ARCPOC-1823 @ARCPOC-1906 @SC3
+      @applicationListEntry @regression @ARCPOC-222 @ARCPOC-427 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1561 @ARCPOC-1823 @ARCPOC-1906 @ARCPOC-1971 @SC3
       Scenario: Create and Open an ALE where Applicant = Standard Applicant, Respondent = Bulk Application using an Application Code with Fee Required = Y and Respondent Required = N
             Given User Authenticates Via API As "user1"
             # Create Application List
@@ -411,6 +415,7 @@ Feature: Applications List Entry Create
                   | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 0       | OPEN   |
             ## Create Application under Application List
             Then User Clicks On The Link "Create application"
+            Then User Sees Title of Page Contains "Create new entry"
             When User Clicks On The "Show all sections" Button
             Then User Should See The Button "Hide all sections"
             # Applicant Details - Standard Applicant Bug-ARCPOC-1342
@@ -462,6 +467,7 @@ Feature: Applications List Entry Create
             # Submit Application
             When User Clicks On The "Create entry" Button
             Then User Sees Success Banner "Application list entry created" Containing "The application list entry has been created successfully."
+            Then User Sees Title of Page Contains "Applications list entry update"
 
       @applicationListEntry @regression @ARCPOC-1297 @ARCPOC-1841
       Scenario Outline: Verify Application Codes sorting behaviour
@@ -492,6 +498,8 @@ Feature: Applications List Entry Create
                   | Date          | Time   | Location | Description   | Entries   | Status   |
                   | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
             Then User Clicks On The Link "Create application"
+            Then User Sees Title of Page Contains "Application list entry create"
+            # Add Application Code
             When User Clicks On The "Application codes" Button
             When User Clicks On The "Search" Button In The Accordion "Application codes"
             Then User Verifies Table "Codes" Has Sortable Headers "Code, Title, Bulk, Fee required" In The Accordion "Application codes"
@@ -538,6 +546,7 @@ Feature: Applications List Entry Create
                   | Date         | Time  | Location                          | Description                                  | Entries | Status |
                   | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 0       | OPEN   |
             Then User Clicks On The Link "Create application"
+            Then User Sees Title of Page Contains "Application list entry create"
             # Applicant Details
             When User Fills In The Applicant Details
                   | Select applicant type       | Person                             |

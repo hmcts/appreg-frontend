@@ -8,7 +8,7 @@ Feature: Application list bulk upload help details
     Then User Verify Response Status Code Should Be "201"
     Then User Stores Response Body Property "id" As "listId"
 
-  @regression @applicationsListEntries @helpDetails @ARCPOC-377
+  @regression @applicationsListEntries @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse bulk upload help details
     When User Signs In With Microsoft SSO As "user1"
     When User Searches Application List With:
@@ -18,6 +18,7 @@ Feature: Application list bulk upload help details
       | Date         | Time  | Location                          | Description                         | Entries | Status |
       | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Bulk upload help list {SCENARIO_ID} | 0       | OPEN   |
     Then User Clicks On The Link "Bulk upload"
+    Then User Sees Title of Page Contains "Bulk upload applications"
     Then User Sees Page Heading "Bulk upload applications"
     Then User Should See The Accordion "Help with bulk upload"
     When User Toggles The Accordion "Help with bulk upload"

@@ -1,10 +1,11 @@
 Feature: List Maintenance Report
 
-  @regression @reports @ARCPOC-381 @ARCPOC-246
+  @regression @reports @ARCPOC-381 @ARCPOC-246 @ARCPOC-1971
   Scenario: List Maintenance Report - Render report filters
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Reports"
     Then User Verify The Page URL Contains "/reports"
+    Then User Sees Title of Page Contains "Reports"
     Then User See "Reports" On The Page
     Then User See "Select the report you wish to download?" On The Page
     When User Selects The Radio Button "List maintenance"

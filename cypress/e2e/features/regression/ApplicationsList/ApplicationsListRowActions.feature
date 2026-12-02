@@ -1,6 +1,6 @@
 Feature: Application List Row Actions
 
-    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-799 @ARCPOC-802 @ARCPOC-449 @ARCPOC-1956
+    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-799 @ARCPOC-802 @ARCPOC-449 @ARCPOC-1956 @ARCPOC-1971
     Scenario Outline: Verify PDF download for 0 entries
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -10,6 +10,7 @@ Feature: Application List Row Actions
         Then User Stores Response Body Property "id" As "listId"
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | Description   | CourtSearch | Court | Status   | Other location | CJA | CJASearch |
             | <SearchDate> |      | <Description> |             |       | <Status> |                |     |           |
@@ -33,7 +34,7 @@ Feature: Application List Row Actions
             | User  | TableName | SearchDate | APIDate  | DisplayDate  | Time           | courtLocationCode | Court                         | Description                                   | Entries | Status | SelectButtonText |
             | user1 | Lists     | today      | todayiso | todaydisplay | timenowhhmm-2h | RCJ001            | Royal Courts of Justice Set 1 | Test_{SCENARIO_ID} for Applications to review | 0       | OPEN   | Select           |
 
-    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-449 @ARCPOC-803 @ARCPOC-1371 @ARCPOC-1956 @ARCPOC-1967
+    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-449 @ARCPOC-803 @ARCPOC-1371 @ARCPOC-1956 @ARCPOC-1967 @ARCPOC-1971
     Scenario Outline: Verify PDF download for print continuous; print page and preview print cont with entries for Court
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -185,6 +186,7 @@ Feature: Application List Row Actions
         Then User Verify Response Status Code Should Be "201"
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | Description   | CourtSearch | Court | Status | Other location | CJA | CJASearch |
             | <SearchDate> |      | <Description> |             |       |        |                |     |           |
@@ -274,7 +276,7 @@ Feature: Application List Row Actions
             | User  | TableName | SearchDate | APIDate  | DisplayDate  | DisplayDateLong  | Time           | courtLocationCode | Court                             | Description                                  | durationHours | durationMinutes | Entries | Status | SelectButtonText | PDFNameContinuous                                     | PDFNamePage                                           | Pages |
             | user1 | Lists     | today      | todayiso | todaydisplay | todaydisplaylong | timenowhhmm-2h | LCCC025           | Leeds Combined Court Centre Set 3 | Applications to review at Test_{SCENARIO_ID} | 2             | 22              | 2       | OPEN   | Select           | leeds-combined-court-centre-set-3-todayiso-print-cont | leeds-combined-court-centre-set-3-todayiso-print-page | 2     |
 
-    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-449 @ARCPOC-1823 @ARCPOC-1956 @ARCPOC-1967
+    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-449 @ARCPOC-1823 @ARCPOC-1956 @ARCPOC-1967 @ARCPOC-1971
     Scenario Outline: Verify PDF download for print continuous; print page and preview print cont with entries for CJA
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -332,6 +334,7 @@ Feature: Application List Row Actions
         Then User Verify Response Status Code Should Be "201"
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      |                  |             |       | <Status>           |                            | <OptionText>          | <cjaCode> |
@@ -398,7 +401,7 @@ Feature: Application List Row Actions
             | user1 | Lists     | today      | todayiso | todaydisplay | todaydisplaylong | timenowhhmm-1h | A8      | Derby      | This is a location description {SCENARIO_ID} | ENFORCEMENT LIST-{SCENARIO_ID} | 1       | OPEN   | Select           | derby-todayiso-print-cont | derby-todayiso-print-page | 1     |
 
 
-    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-449 @ARCPOC-803 @ARCPOC-1717 @ARCPOC-1956 @ARCPOC-1967
+    @regression @applicationsList @ARCPOC-214 @ARCPOC-453 @ARCPOC-449 @ARCPOC-803 @ARCPOC-1717 @ARCPOC-1956 @ARCPOC-1967 @ARCPOC-1971
     Scenario Outline: Verify PDF download for print continuous; print page and preview print cont with entries for Court and Status Closed
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -482,6 +485,7 @@ Feature: Application List Row Actions
             | <APIDate> | <Time> | <Status> | <Description> | <durationHours> | <durationMinutes> | <courtLocationCode> |
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch         | Court   | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      |                  | <courtLocationCode> | <Court> |                    |                            |                       |           |
@@ -552,7 +556,7 @@ Feature: Application List Row Actions
             | User  | TableName | SearchDate | APIDate  | DisplayDate  | DisplayDateLong  | Time           | courtLocationCode | Court                             | Description                                  | durationHours | durationMinutes | Entries | Status | SelectButtonText | PDFNameContinuous                                     | PDFNamePage                                           | Pages |
             | user1 | Lists     | today      | todayiso | todaydisplay | todaydisplaylong | timenowhhmm-2h | LCCC025           | Leeds Combined Court Centre Set 3 | Applications to review at Test_{SCENARIO_ID} | 0             | 5               | 1       | CLOSED | Select           | leeds-combined-court-centre-set-3-todayiso-print-cont | leeds-combined-court-centre-set-3-todayiso-print-page | 1     |
 
-    @regression @applicationsList @ARCPOC-214 @ARCPOC-575 @ARCPOC-1037 @ARCPOC-1688 @ARCPOC-1046 @ARCPOC-1967
+    @regression @applicationsList @ARCPOC-214 @ARCPOC-575 @ARCPOC-1037 @ARCPOC-1688 @ARCPOC-1046 @ARCPOC-1967 @ARCPOC-1971
     Scenario Outline: Verify application list is deleted successfully for applications list NO entries
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -561,12 +565,14 @@ Feature: Application List Row Actions
         Then User Verify Response Status Code Should Be "201"
         Then User Stores Response Body Property "id" As "listId"
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      | <Description>    |             |       |                    |                            |                       |           |
         When User Clicks "<SelectButtonText>" Then "Open" Link From Menu In Row Of Table "<TableName>" With:
             | Date          | Time   | Location | Description   | Entries | Status   |
             | <DisplayDate> | <Time> | <Court>  | <Description> | 0       | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User Clicks On The Tab "List details"
         Then User Verify The Page URL Contains "#list-details"
         Then User See "List details" On The Page
@@ -582,6 +588,7 @@ Feature: Application List Row Actions
         Then User Should See The Button "Actions"
         When User Clicks On The "Actions" Button
         Then User Clicks On The Link "Delete list"
+        Then User Sees Title of Page Contains "Applications list delete"
         Then User Sees Warning Alert "You are about to delete this application list and all of the application list entries. This action cannot be undone."
         Then User Sees Page Heading "Check the application list and entries before deleting"
         # 1046 - Verify Details of applications list with No entries before deleting
@@ -608,7 +615,7 @@ Feature: Application List Row Actions
             | User  | TableName | SearchDate | APIDate  | DisplayDate  | Time           | courtLocationCode | Court                             | Description                                  | Status | SelectButtonText |
             | user1 | Lists     | today      | todayiso | todaydisplay | timenowhhmm-3h | LCCC025           | Leeds Combined Court Centre Set 3 | Applications to review at Test_{SCENARIO_ID} | OPEN   | Select           |
 
-    @regression @applicationsList @ARCPOC-214 @ARCPOC-575 @ARCPOC-1037 @ARCPOC-1046 @ARCPOC-1967
+    @regression @applicationsList @ARCPOC-214 @ARCPOC-575 @ARCPOC-1037 @ARCPOC-1046 @ARCPOC-1967 @ARCPOC-1971
     Scenario Outline: Verify application list is deleted successfully for applications list 1 entry
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -670,12 +677,14 @@ Feature: Application List Row Actions
             | officials.3.type                              | MAGISTRATE                          |
         Then User Verify Response Status Code Should Be "201"
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch         | Court   | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      |                  | <courtLocationCode> | <Court> |                    |                            |                       |           |
         When User Clicks "<SelectButtonText>" Then "Delete" Link From Menu In Row Of Table "<TableName>" With:
             | Date          | Time   | Location | Description   | Entries   | Status   |
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list delete"
         Then User Sees Warning Alert "You are about to delete this application list and all of the application list entries. This action cannot be undone."
         Then User Sees Page Heading "Check the application list and entries before deleting"
         # 1046 - Verify Details of applications list with 1 entry before deleting

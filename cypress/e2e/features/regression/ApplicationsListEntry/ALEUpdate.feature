@@ -1,6 +1,6 @@
 Feature: Applications List Entry Update
 
-    @applicationListEntry @regression @core @ARCPOC-222 @ARCPOC-428 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1444 @ARCPOC-1558 @ARCPOC-1228 @ARCPOC-1789 @ARCPOC-1748 @ARCPCOC-1822 @ARCPOC-1846
+    @applicationListEntry @regression @core @ARCPOC-222 @ARCPOC-428 @ARCPOC-1238 @ARCPOC-1239 @ARCPOC-1241 @ARCPOC-1444 @ARCPOC-1558 @ARCPOC-1228 @ARCPOC-1789 @ARCPOC-1748 @ARCPCOC-1822 @ARCPOC-1846 @ARCPOC-1971
     Scenario: Update an ALE where Applicant = Person and Respondent = Person, using an Application Code with Fee Required = Y and Respondent Required = Y
         Given User Authenticates Via API As "user1"
         # Create Application List
@@ -57,6 +57,7 @@ Feature: Applications List Entry Update
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         When User Clicks On The "Show all sections" Button
         Then User Should See The Button "Hide all sections"
         Then User Sees Page Heading "Applications list entry update"
@@ -152,7 +153,7 @@ Feature: Applications List Entry Update
         Then User Clicks The Link "Remove" In Summary Card "PROA - Production Order (to allow access)"
         Then User Sees Success Alert "The result has been removed from this application list entry."
 
-    @applicationListEntry @regression @ARCPOC-1707 @ARCPOC-1950
+    @applicationListEntry @regression @ARCPOC-1707 @ARCPOC-1950 @ARCPOC-1971
     Scenario Outline: Update Application List Entry,Allow User to Change Application Code with Fee Status of DUE or REMITTED, expect wording and fee accordion to be expanded
         Given User Authenticates Via API As "user1"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -208,6 +209,7 @@ Feature: Applications List Entry Update
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         Then User See "Summary of application list entry" On The Page
         Then User Enters "MX99002" Into The Textbox "Application code" In The Accordion "Application codes"
@@ -225,7 +227,7 @@ Feature: Applications List Entry Update
             | DUE           | todayiso   |                  |
             | UNDERTAKEN    | todayiso   | PAY-E5-{RANDOM}  |
 
-    @applicationListEntry @regression @ARCPOC-1707 @ARCPOC-1950
+    @applicationListEntry @regression @ARCPOC-1707 @ARCPOC-1950 @ARCPOC-1971
     Scenario Outline: Prevent Application Code Changes for an ALE with a Fee Status of PAID or REMITTED
         Given User Authenticates Via API As "user1"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -281,6 +283,7 @@ Feature: Applications List Entry Update
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                    | Respondent              | Postcode | Title                      | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Ashley Simmons {SCENARIO_ID} | Will Dean {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         When User Clicks On The "Show all sections" Button
         Then User Should See The Text "Cannot change the application code because a fee has been paid or remitted for this entry." In The Accordion "Application codes"
@@ -302,7 +305,7 @@ Feature: Applications List Entry Update
             | PAID          | todayiso   | PAY-E5-{RANDOM}  |
             | REMITTED      | todayiso   | PAY-E5-{RANDOM}  |
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-428 @ARCPOC-1859
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-428 @ARCPOC-1859 @ARCPOC-1971
     Scenario: Update an ALE Applicant from Organisation to SA, Respondent from Organisation to Bulk Respondnet, using an Application Code with Fee Required = Y and Respondent Required = Y
         Given User Authenticates Via API As "user1"
         # Create Application List
@@ -359,6 +362,7 @@ Feature: Applications List Entry Update
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                       | Respondent                                 | Postcode | Title                                                                     | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Test Organisation {SCENARIO_ID} | Test Respondent Organisation {SCENARIO_ID} | BS15 5AA | Issue of warrant of arrest in commitment proceedings - council tax (bulk) | Yes |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         Then User See "Summary of application list entry" On The Page
         # Update Applicant
@@ -398,7 +402,7 @@ Feature: Applications List Entry Update
             | Select type           | Bulk Application |
             | Number of respondents | 5                |
 
-    @regression @applicationListEntry @ARCPOC-1851
+    @regression @applicationListEntry @ARCPOC-1851 @ARCPOC-1971
     Scenario: Verify Apply Wording Button Appears When Application Code Has Changed Via Selecting Text And Entering New Application Code.
         Given User Authenticates Via API As "user1"
         # Create Application List
@@ -448,6 +452,7 @@ Feature: Applications List Entry Update
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number | Applicant                       | Respondent                                 | Postcode | Title                                                  | Fee | Resulted |
             | 1               | ACCSE1{RANDOM} | Test Organisation {SCENARIO_ID} | Test Respondent Organisation {SCENARIO_ID} | BS15 5AA | Order for the disposal of uncollected controlled goods | No  |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         # Update application code by highlighting and replacing code
         When User Toggles The Accordion "Application codes"
         Then User Highlights And Replaces The Text In Text Input "Application code" With "MX99002"

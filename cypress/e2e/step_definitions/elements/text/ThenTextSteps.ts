@@ -8,6 +8,10 @@ Then('User See {string} On The Page', (expectedText: string) => {
   TextHelper.verifyTextPresence(PageElements.body, expectedText);
 });
 
+Then('User Sees Title of Page Contains {string}', (expectedText: string) => {
+  TextHelper.verifyPageTitle(PageElements.title, expectedText);
+});
+
 Then('User Sees Page Heading {string}', (expectedText: string) => {
   TextHelper.verifyPageHeading(PageElements.pageHeading, expectedText);
 });

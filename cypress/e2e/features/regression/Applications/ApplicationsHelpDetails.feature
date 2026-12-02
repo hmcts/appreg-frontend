@@ -1,10 +1,11 @@
 Feature: Applications help details
 
-  @regression @applications @helpDetails @ARCPOC-377
+  @regression @applications @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse applications search help details
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Applications"
     Then User Verify The Page URL Contains "/applications"
+    Then User Sees Title of Page Contains "Applications"
     Then User Sees Page Heading "Applications"
     Then User Should See The Accordion "Help with searching applications"
     When User Toggles The Accordion "Help with searching applications"
