@@ -40,7 +40,7 @@ Feature: Application list entries result selected help details
       | lodgementDate                                 | todayiso                            |
     Then User Verify Response Status Code Should Be "201"
 
-  @regression @applicationsListEntries @helpDetails @ARCPOC-377
+  @regression @applicationsListEntries @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse list result selected help details
     When User Signs In With Microsoft SSO As "user1"
     When User Searches Application List With:
@@ -54,6 +54,7 @@ Feature: Application list entries result selected help details
       | 1               | ACC-RES-{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
     Then User Should See The Button "Actions" Is Enabled
     When User Clicks "Actions" Then "Result selected" From Caption Menu In Table "Entries"
+    Then User Sees Title of Page Contains "Result applications"
     Then User Sees Page Heading "Result applications"
     When User Toggles The Accordion "Help with result wording"
     Then User Should See The Text "Result wording is based on the selected result code and may include fixed text and fields you need to complete." In The Accordion "Help with result wording"

@@ -1,6 +1,6 @@
 Feature: Application List Entries Bulk Update Officials
 
-    @regression @applicationsListEntries @ARCPOC-222 @ARCPOC-631 @ARCPOC-1477 @ARCPOC-1558
+    @regression @applicationsListEntries @ARCPOC-222 @ARCPOC-631 @ARCPOC-1477 @ARCPOC-1558 @ARCPOC-1971
     Scenario Outline: Application List Entries - Update Officials
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -99,6 +99,7 @@ Feature: Application List Entries Bulk Update Officials
         Then User Should See The Button "Actions" Is Enabled
         # Update Officials for Both Entries
         When User Clicks "Actions" Then "Update officials" From Caption Menu In Table "Entries"
+        Then User Sees Title of Page Contains "Update officials"
         Then User Sees Page Heading "Update officials"
         And User Should See Row In Table "Application(s) to update" With Values:
             | Sequence number | Applicant                   | Respondent                | Application title                            |
@@ -136,6 +137,7 @@ Feature: Application List Entries Bulk Update Officials
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number  | Applicant                  | Respondent                | Postcode | Title                 | Fee | Resulted |
             | 1               | ACC-E1-{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Appeal to Crown Court | No  |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         When User Clicks On The "Show all sections" Button
         # Magistrate 1

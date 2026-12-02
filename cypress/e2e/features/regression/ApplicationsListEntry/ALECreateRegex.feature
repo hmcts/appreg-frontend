@@ -1,7 +1,7 @@
 Feature: Applications List Entry Create Regex Validations
 
   #  Regex Validations
-  @ARCPOC-222 @ARCPOC-1107 @ARCPOC-1282 @ARCPOC-1209 @ARCPOC-1241 @ARCPOC-1238 @ARCPOC-1302 @ARCPOC-1319 @ARCPOC-1793 @SC1
+  @ARCPOC-222 @ARCPOC-1107 @ARCPOC-1282 @ARCPOC-1209 @ARCPOC-1241 @ARCPOC-1238 @ARCPOC-1302 @ARCPOC-1319 @ARCPOC-1793 @ARCPOC-1971 @SC1
   Scenario Outline: Create an ALE With Regex Validations where Applicant = Person and Respondent = Person, using an Application Code with Fee Required = Y and Respondent Required = Y
     Given User Authenticates Via API As "<User>"
     # Create Application List
@@ -20,6 +20,7 @@ Feature: Applications List Entry Create Regex Validations
       | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
     ## Create Application under Application List
     Then User Clicks On The Link "Create application"
+    Then User Sees Title of Page Contains "Create new entry"
     When User Clicks On The "Show all sections" Button
     Then User Should See The Button "Hide all sections"
     # Applicant Details
@@ -226,12 +227,13 @@ Feature: Applications List Entry Create Regex Validations
     Then User Enters "Valid first name" Into The Textbox "First name" In The Accordion "Applicant"
     When User Clicks On The "Create entry" Button
     Then User Sees Success Banner "Application list entry created" Containing "The application list entry has been created successfully."
+    Then User Sees Title of Page Contains "Applications list entry update"
 
     Examples:
       | User  | TableName | SearchDate | DisplayDate  | DOB       | Time  | Court                             | Description                             | Entries | Status | SelectButtonText | ButtonName | ApplicationTitle           | WordingText                                      | placeholder                  | WordingValue        | CaseReference | AccountReference | OffsiteFeeString                                                                                         | OffsiteFeeCode | OffsiteFeeValue | TotalFeeAmount | FeeReference | FeeAmount |
       | user1 | Lists     | today      | todaydisplay | today-30y | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{RANDOM} | 0       | OPEN   | Select           | Open       | Condemnation of Unfit Food | Application for the condemnation of food, namely | Enter a Describe Seized Food | Test Sample Wording | case12345     | account12345     | Selecting this will automatically apply the off site fee to the entry. This change is saved immediately. | CO1.1          | £30.00          | £284.00        | CO8.1        | £284.00   |
 
-  @ARCPOC-222 @ARCPOC-1107 @ARCPOC-1282 @ARCPOC-1209 @ARCPOC-1241 @ARCPOC-1238 @ARCPOC-1302 @ARCPOC-1319 @SC2
+  @ARCPOC-222 @ARCPOC-1107 @ARCPOC-1282 @ARCPOC-1209 @ARCPOC-1241 @ARCPOC-1238 @ARCPOC-1302 @ARCPOC-1319 @ARCPOC-1971 @SC2
   Scenario Outline: Create an ALE With Regex Validations where Applicant = Oraganisation and Respondent = Organisation, using an Application Code with Fee Required = N and Respondent Required = Y
     Given User Authenticates Via API As "<User>"
     # Create Application List
@@ -250,6 +252,7 @@ Feature: Applications List Entry Create Regex Validations
       | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
     ## Create Application under Application List
     Then User Clicks On The Link "Create application"
+    Then User Sees Title of Page Contains "Create new entry"
     When User Clicks On The "Show all sections" Button
     Then User Should See The Button "Hide all sections"
     # Applicant Details Validations - Organisation
@@ -362,11 +365,12 @@ Feature: Applications List Entry Create Regex Validations
     Then User Enters "<AccountReference>" Into The Textbox "Account reference" In The Accordion "Notes"
     When User Clicks On The "Create entry" Button
     Then User Sees Success Banner "Application list entry created" Containing "The application list entry has been created successfully."
+    Then User Sees Title of Page Contains "Applications list entry update"
     Examples:
       | User  | SearchDate | DisplayDate  | Time  | Court                             | Description                                  | Entries | Status | SelectButtonText | ButtonName | ApplicationTitle                               | WordingText                                                                                                                                                        | placeholder       | TableName | CaseReference | AccountReference |
       | user1 | today      | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 0       | OPEN   | Select           | Open       | Issue of liability order summons - council tax | Attends to swear a complaint for the issue of a summons for the debtor to answer an application for a liability order in relation to unpaid council tax (reference | Enter a Reference | Lists     | case{RANDOM}  | account{RANDOM}  |
 
-  @regression @ARCPOC-1107 @ARCPOC-1282 @ARCPOC-1209 @ARCPOC-1241 @ARCPOC-1238 @ARCPOC-1302 @ARCPOC-1319 @ARCPOC-1561 @ARCPOC-1823 @ARCPOC-1838 @ARCPOC-19069 @SC3
+  @regression @ARCPOC-1107 @ARCPOC-1282 @ARCPOC-1209 @ARCPOC-1241 @ARCPOC-1238 @ARCPOC-1302 @ARCPOC-1319 @ARCPOC-1561 @ARCPOC-1823 @ARCPOC-1838 @ARCPOC-19069 @ARCPOC-1971 @SC3
   Scenario Outline: Create an ALE With Regex Validations where Applicant = Standard Applicant, Respondent = Bulk Application using an Application Code with Fee Required = Y and Respondent Required = N
     Given User Authenticates Via API As "<User>"
     # Create Application List
@@ -385,6 +389,7 @@ Feature: Applications List Entry Create Regex Validations
       | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
     ## Create Application under Application List
     Then User Clicks On The Link "Create application"
+    Then User Sees Title of Page Contains "Create new entry"
     When User Clicks On The "Show all sections" Button
     Then User Should See The Button "Hide all sections"
     # Applicant Details - Standard Applicant
@@ -465,6 +470,7 @@ Feature: Applications List Entry Create Regex Validations
     # Submit Application
     When User Clicks On The "Create entry" Button
     Then User Sees Success Banner "Application list entry created" Containing "The application list entry has been created successfully."
+    Then User Sees Title of Page Contains "Applications list entry update"
 
     Examples:
       | User  | TableName | SearchDate | AppCodeLodgementDate | DisplayDate  | Time  | Court                             | Description                             | Entries | Status | SelectButtonText | ButtonName | ApplicationTitle                                                          | WordingText                                                                                                                                        | placeholder    | InvalidWordingValue | ValidWordingValue | PaymentReference | CaseReference | AccountReference | OffsiteFeeString                                         | OffsiteFeeCode | OffsiteFeeValue | TotalFeeAmount | FeeReference | FeeAmount | StdAppCode | StdAppName                  |

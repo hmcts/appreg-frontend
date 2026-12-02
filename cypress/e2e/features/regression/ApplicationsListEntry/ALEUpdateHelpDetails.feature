@@ -42,7 +42,7 @@ Feature: Applications list entry update help details
     Then User Verify Response Status Code Should Be "201"
     Then User Stores Response Body Property "id" As "entryId"
 
-  @regression @applicationListEntry @helpDetails @ARCPOC-377 @ARCPOC-1950
+  @regression @applicationListEntry @helpDetails @ARCPOC-377 @ARCPOC-1950 @ARCPOC-19571
   Scenario: Expand and collapse update entry help details
     When User Signs In With Microsoft SSO As "user1"
     When User Searches Application List With:
@@ -54,6 +54,7 @@ Feature: Applications list entry update help details
     When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
       | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Fee |
       | 1               | ACC-{RANDOM}   | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Yes |
+    Then User Sees Title of Page Contains "Applications list entry update"
     Then User Sees Page Heading "Applications list entry update"
     When User Clicks On The "Show all sections" Button
     When User Toggles The Accordion "Help with applicant details"

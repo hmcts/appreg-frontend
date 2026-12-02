@@ -167,9 +167,10 @@ Feature: Application List Entries Search
             """
         Then User Verify Response Status Code Should Be "201"
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1246 @ARCPOC-1226 @ARCPOC-1769
-    Scenario Outline: Application List - Search Entries - Mixed Applicants, Respondents, Fees And Results§
+    @regression @applicationsList @applicationListEntry @ARCPOC-1246 @ARCPOC-1226 @ARCPOC-1769 @ARCPOC-1971
+    Scenario Outline: Application List - Search Entries - Mixed Applicants, Respondents, Fees And Results
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Application Lists"
         When User Searches Application List With:
             | Date         | Time | Description | CourtSearch         | Court   | Status | Other location | CJA | CJASearch |
             | <SearchDate> |      |             | <courtLocationCode> | <Court> |        |                |     |           |
@@ -179,6 +180,7 @@ Feature: Application List Entries Search
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date          | Time   | Location | Description   | Entries   | Status   |
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         Then User Should See Table "Entries" Has Sortable Headers "Sequence number, Account number, Applicant, Respondent, Postcode, Title, Fee, Resulted"
         Then User Should See Row In Table "Entries" With Values:
@@ -304,7 +306,7 @@ Feature: Application List Entries Search
             | User  | APIDate  | Time           | Status | Description                                  | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                     |
             | user2 | todayiso | timenowhhmm-3h | OPEN   | Applications to review at Test_{SCENARIO_ID} | BCC026            | today      | todayDisplay | 5       | Bristol Crown Court Set 3 |
 
-    @regression @applicationListEntry @ARCPOC-1930
+    @regression @applicationListEntry @ARCPOC-1930 @ARCPOC-1971
     Scenario Outline: Search By Application Title On Application List Details, results found
         When User Signs In With Microsoft SSO As "<User>"
         When User Searches Application List With:
@@ -316,6 +318,7 @@ Feature: Application List Entries Search
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date          | Time   | Location | Description   | Entries   | Status   |
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         When User Toggles The Accordion "Advanced search"
         Then User Selects "<OptionTextApplicationTitle>" From The Textbox "Application title" Autocomplete By Typing "<SearchTextApptitle>"
@@ -330,7 +333,7 @@ Feature: Application List Entries Search
             | User  | SearchDate | DisplayDate  | Court                     | CourtSearch | Time           | Entries | Status | Description                                  | OptionTextApplicationTitle | SearchTextApptitle         |
             | user2 | today      | todayDisplay | Bristol Crown Court Set 3 | BCC026      | timenowhhmm-3h | 5       | OPEN   | Applications to review at Test_{SCENARIO_ID} | Unfit                      | Condemnation of Unfit Food |
 
-    @regression @applicationListEntry @ARCPOC-1930
+    @regression @applicationListEntry @ARCPOC-1930 @ARCPOC-1971
     Scenario Outline: Search By Application Title On Application List Details, no results found
         When User Signs In With Microsoft SSO As "user1"
         When User Searches Application List With:
@@ -342,6 +345,7 @@ Feature: Application List Entries Search
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date          | Time   | Location | Description   | Entries   | Status   |
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         When User Toggles The Accordion "Advanced search"
         Then User Selects "<OptionTextApplicationTitle>" From The Textbox "Application title" Autocomplete By Typing "<SearchTextAppTitle>"

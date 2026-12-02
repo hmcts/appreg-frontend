@@ -1,10 +1,11 @@
 Feature: Applications List Create
-  @regression @applicationsList @ARCPOC-214 @ARCPOC-451 @ARCPOC-793 @ARCPOC-794 @ARCPOC-801 @ARCPOC-1967
+  @regression @applicationsList @ARCPOC-214 @ARCPOC-451 @ARCPOC-793 @ARCPOC-794 @ARCPOC-801 @ARCPOC-1967 @ARCPOC-1971
   Scenario Outline: Create applications list using CJA and other location
     When User Signs In With Microsoft SSO As "<User>"
     Then User Clicks On The Link "Create new list"
     Then User Clicks On The Breadcrumb Link "Applications list"
     Then User Clicks On The Link "Create new list"
+    Then User Sees Title of Page Contains "Create new applications list"
     When User Set Date Field "Date" To "<Date>"
     When User Set Time Field "Time" To "<Time>"
     Then User See "You have 200 characters remaining" On The Page
@@ -32,10 +33,11 @@ Feature: Applications List Create
       | User  | Date  | Time           | Description        | Status | OtherLocation                | OptionText    | SearchText | TableName | DisplayDate  | Entries | SelectButtonText | ButtonName | HH | MM |
       | user1 | today | timenowhhmm-2h | Test_{SCENARIO_ID} | Open   | Other Location_{SCENARIO_ID} | Wolverhampton | B9         | Lists     | todaydisplay | 0       | Select           | Open       | 0  | 0  |
 
-  @regression @core @applicationsList @ARCPOC-214 @ARCPOC-451 @ARCPOC-793 @ARCPOC-794 @ARCPOC-801 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1967
+  @regression @core @applicationsList @ARCPOC-214 @ARCPOC-451 @ARCPOC-793 @ARCPOC-794 @ARCPOC-801 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1967 @ARCPOC-1971
   Scenario Outline: Create applications list using Court Autocomplete
     When User Signs In With Microsoft SSO As "<User>"
     Then User Clicks On The Link "Create new list"
+    Then User Sees Title of Page Contains "Create new applications list"
     When User Set Date Field "Date" To "<Date>"
     When User Set Time Field "Time" To "<Time>"
     Then User See "You have 200 characters remaining" On The Page
@@ -61,10 +63,11 @@ Feature: Applications List Create
       | User  | Date  | Time           | Description        | Status | SearchText | OptionText                    | TableName | DisplayDate  | Entries | SelectButtonText | ButtonName |
       | user1 | today | timenowhhmm-2h | Test_{SCENARIO_ID} | Open   | royal      | Royal Courts of Justice Set 1 | Lists     | todaydisplay | 0       | Select           | Open       |
 
-  @regression @applicationsList @ARCPOC-214 @ARCPOC-451 @ARCPOC-793 @ARCPOC-794 @ARCPOC-792 @ARCPOC-1012 @ARCPOC-801 @ARCPOC-1967
+  @regression @applicationsList @ARCPOC-214 @ARCPOC-451 @ARCPOC-793 @ARCPOC-794 @ARCPOC-792 @ARCPOC-1012 @ARCPOC-801 @ARCPOC-1967 @ARCPOC-1971
   Scenario Outline: Verify validation messages on creating applications list with No Input
     When User Signs In With Microsoft SSO As "<User>"
     Then User Clicks On The Link "Create new list"
+    Then User Sees Title of Page Contains "Create new applications list"
     When User Clicks On The "Create" Button
     Then User Sees Validation Error Banner "There is a problem Enter day, month and year Enter valid hours and minutes Description is required Enter a court, or an other location and criminal justice area"
     Then User Should See The Date Field "Date"

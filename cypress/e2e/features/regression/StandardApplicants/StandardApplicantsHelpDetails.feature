@@ -1,9 +1,10 @@
 Feature: Standard applicants help details
 
-  @regression @standardApplicants @helpDetails @ARCPOC-377
+  @regression @standardApplicants @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse standard applicants help details
     When User Signs In With Microsoft SSO As "user1"
     Given User Navigates To The URL "/standard-applicants"
+    Then User Sees Title of Page Contains "Standard applicants"
     Then User Sees Page Heading "Standard applicants"
     Then User Should See The Accordion "Help with standard applicants"
     When User Toggles The Accordion "Help with standard applicants"
