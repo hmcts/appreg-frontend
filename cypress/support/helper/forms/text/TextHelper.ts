@@ -13,6 +13,15 @@ export class TextHelper {
     TextElement.getText(selector).should('contain.text', expectedText);
   }
 
+  /**
+   * Verifies that the page title contains the expected text
+   */
+  static verifyPageTitle(titleSelector: string, expectedText: string): void {
+    TextElement.getText(titleSelector)
+      .first()
+      .should('include.text', expectedText);
+  }
+
   static verifyPageHeading(
     headingSelector: string,
     expectedText: string,

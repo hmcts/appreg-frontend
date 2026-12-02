@@ -1,9 +1,10 @@
 Feature: Applications Search
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1086 @ARCPOC-1811
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1086 @ARCPOC-1811 @ARCPOC-1971
     Scenario: Verify components on applications list entry (ALE) search page
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         Then User Should See The Date Field "List date"
         Then User Sees Text "For example, 27 3 2007" In "List date" Field
@@ -24,10 +25,11 @@ Feature: Applications Search
         Then User Should See The Button "Search"
         Then User Should See The Button "Clear search"
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1052
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1052 @ARCPOC-1971
     Scenario Outline: Verify applications list entry table shows empty state with no results
         When User Signs In With Microsoft SSO As "<User>"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Searches Applications With:
             | Date         | CourtSearch | Court | Applicant organisation | Applicant surname | Respondent organisation | Respondent surname | Select application status | Respondent post code | Criminal justice area | Other location description | Standard applicant code | Account reference | Application title |
@@ -38,7 +40,7 @@ Feature: Applications Search
             | User  | SearchDate | NotificationMessage                                               |
             | user1 | 15/08/2023 | Important No application list entries found Try different filters |
 
-    @regression @core @ARCPOC-222 @ARCPOC-442 @ARCPOC-1052 @ARCPOC-1076 @ARCPOC-1437 @ARCPOC-1445 @ARCPOC-1771 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1769
+    @regression @core @ARCPOC-222 @ARCPOC-442 @ARCPOC-1052 @ARCPOC-1076 @ARCPOC-1437 @ARCPOC-1445 @ARCPOC-1771 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1769 @ARCPOC-1971
     Scenario Outline: Verify Search application list entries are listed in the table on ALE search page with Court, Applicant Orgs and Respondent Orgs
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -94,6 +96,7 @@ Feature: Applications Search
         Then User Verify Response Status Code Should Be "201"
         When User Signs In With Microsoft SSO As "<User>"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         And User Verify The Page URL Contains "/applications"
         When User Searches Applications With:
             | Date         | CourtSearch   | Court   | Applicant organisation | Applicant surname  | Respondent organisation | Respondent surname  | Select application status | Respondent post code | CJASearch   | Criminal justice area | Other location description | Standard applicant code | Account reference  | Application title |
@@ -109,6 +112,7 @@ Feature: Applications Search
         When User Clicks "Open" Link In Row Of Table "<TableName>" With:
             | Date          | Applicant   | Respondent   | Application title  | Fee   | Resulted   | Status   |
             | <DisplayDate> | <Applicant> | <Respondent> | <ApplicationTitle> | <Fee> | <Resulted> | <Status> |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         Then User Clicks On The Breadcrumb Link "Applications"
         Then User Should See Table "<TableName>" Has Sortable Headers "Applicant, Respondent, Application title, Fee, Resulted, Status"
@@ -117,7 +121,7 @@ Feature: Applications Search
             | User  | SearchDate | CourtSearch | Court                             | ApplicantOrg                       | ApplicantSurname | RespondentOrg | RespondentSurname | SelectStatus | RespondentPostcode | CJASearch | CJA | OtherLocation | ApplicantCode | AccountReference | TableName                | DisplayDate  | Applicant                          | Respondent                          | ApplicationTitle      | Fee | Resulted | Status |
             | user1 | today      | LCCC0035    | Leeds Combined Court Centre Set 4 | Applicant Industries {SCENARIO_ID} |                  |               |                   |              |                    |           |     |               |               |                  | Application list entries | todaydisplay | Applicant Industries {SCENARIO_ID} | Respondent Industries {SCENARIO_ID} | Appeal to Crown Court | No  | No       | OPEN   |
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1052 @ARCPOC-1076 @ARCPOC-1343 @ARCPOC-1437 @ARCPOC-1445 @ARCPOC-1771 @ARCPOC-1769
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1052 @ARCPOC-1076 @ARCPOC-1343 @ARCPOC-1437 @ARCPOC-1445 @ARCPOC-1771 @ARCPOC-1769 @ARCPOC-1971
     Scenario Outline: Verify Search application list entries are listed in the table on ALE search page with Other Location and CJA, Applicant Person and Respondent Person
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -180,6 +184,7 @@ Feature: Applications Search
         Then User Verify Response Status Code Should Be "201"
         When User Signs In With Microsoft SSO As "<User>"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         And User Verify The Page URL Contains "/applications"
         When User Searches Applications With:
             | Date         | CourtSearch   | Court   | Applicant organisation | Applicant surname  | Respondent organisation | Respondent surname  | Select application status | Respondent post code | CJASearch   | Criminal justice area | Other location description | Standard applicant code | Account reference  | Application title |
@@ -194,6 +199,7 @@ Feature: Applications Search
         When User Clicks "Open" Link In Row Of Table "<TableName>" With:
             | Date          | Applicant   | Respondent   | Application title  | Fee   | Resulted   | Status   |
             | <DisplayDate> | <Applicant> | <Respondent> | <ApplicationTitle> | <Fee> | <Resulted> | <Status> |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         Then User Clicks On The Breadcrumb Link "Applications"
         Then User Should See Table "<TableName>" Has Sortable Headers "Date, Applicant, Respondent, Application title, Fee, Resulted"
@@ -202,10 +208,11 @@ Feature: Applications Search
             | User  | Dateiso  | Time           | Description                                  | DurationHours | DurationMinutes | otherLocationDescription         | SearchDate | CourtSearch | Court | ApplicantOrg | ApplicantSurname     | RespondentOrg | RespondentSurname | SelectStatus | RespondentPostcode | CJASearch | CJA    | OtherLocation | ApplicantCode | AccountReference | TableName                | DisplayDate  | Applicant                  | Respondent                | ApplicationTitle      | Fee | Resulted | Status |
             | user1 | todayiso | timenowhhmm-2h | Applications to review at Test_{SCENARIO_ID} | 1             | 11              | Temporary Courtroom at Town Hall |            |             |       |              | Taylor {SCENARIO_ID} |               |                   | Open         | BS15               | 01        | London |               |               |                  | Application list entries | todaydisplay | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | Appeal to Crown Court | No  | No       | OPEN   |
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1083 @ARCPOC-1343 @ARCPOC-1771
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1083 @ARCPOC-1343 @ARCPOC-1771 @ARCPOC-1971
     Scenario Outline: Verify Validation Error Messages on Application list entry Search Page
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Clicks On The "Search" Button
         Then User Sees Validation Error Banner "There is a problem Invalid search criteria. At least one field must be entered."
@@ -241,10 +248,11 @@ Feature: Applications Search
             | InvalidDate | ValidDate  | InvalidCourt | InvalidCJA | InvalidPostcode | ValidPostcode | OptionText | SearchText | Info             |
             | 31/13/2048  | 12/01/2025 | InvalidCourt | InvalidCJA | ABC123          | AB1 2CD       |            | Cardiff    | No results found |
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1368 @ARCPOC-1769
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-442 @ARCPOC-1368 @ARCPOC-1769 @ARCPOC-1971
     Scenario: Verify Applications List Entry table sorting functionality
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         # Search to get table with data
         Then User Selects "Closed" In The "Select application status" Dropdown
@@ -293,10 +301,11 @@ Feature: Applications Search
         # Status is fixed by the applied filter
         Then User Should See Table "Application list entries" Header "Status" Is Not Sortable
 
-    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868
+    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868 @ARCPOC-1971
     Scenario: Search By Application Title, results found
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Toggles The Accordion "Advanced search"
         Then User Selects "<OptionTextApplicationTitle>" From The Textbox "Application title" Autocomplete By Typing "<SearchTextApptitle>"
@@ -306,10 +315,11 @@ Feature: Applications Search
             | OptionTextApplicationTitle | SearchTextApptitle              |
             | Extract                    | Extract from the Court Register |
 
-    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868
+    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868 @ARCPOC-1971
     Scenario: Search By Application Title, no results found
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Toggles The Accordion "Advanced search"
         Then User Selects "<OptionTextApplicationTitle>" From The Textbox "Application title" Autocomplete By Typing "<SearchTextAppTitle>"

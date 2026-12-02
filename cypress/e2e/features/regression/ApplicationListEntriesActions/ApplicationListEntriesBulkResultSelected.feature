@@ -1,6 +1,6 @@
 Feature: Applications List  - Bulk Result Selected
 
-    @regression @applicationsList @ARCPOC-965 @ARCPOC-1072 @ARCPOC-1267 @ARCPOC-1226 @ARCPOC-1444 @ARCPOC-1360 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1228 @ARCPOC-1957 @tp
+    @regression @applicationsList @ARCPOC-965 @ARCPOC-1072 @ARCPOC-1267 @ARCPOC-1226 @ARCPOC-1444 @ARCPOC-1360 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1228 @ARCPOC-1957 @ARCPOC-1971
     Scenario Outline: Application List - Result Selected - 8 ALEs Mixed Applicant Types
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -336,6 +336,7 @@ Feature: Applications List  - Bulk Result Selected
             | 5               | ACC-E5-{RANDOM} | James Brown {SCENARIO_ID}   | Laura Davis {SCENARIO_ID}           | L1 1AA   | Collection Order - Financial Penalty Account | No  | RTC      |
         Then User Should See The Button "Actions" Is Enabled
         When User Clicks "Actions" Then "Result selected" From Caption Menu In Table "Entries"
+        Then User Sees Title of Page Contains "Result applications"
         Then User See "Result applications" On The Page
         # Verify only 2 and 3 are selected which are un-resulted
         Then User Should See Row In Table "Application(s) to result" With Values:
@@ -422,6 +423,7 @@ Feature: Applications List  - Bulk Result Selected
             | 8               | ACC-E8-{RANDOM} | Daniel Hughes {SCENARIO_ID}        | Claire Hughes {SCENARIO_ID}       | CF10 2AA | Application for order re public health measures (premises) | Yes |          |
         Then User Should See The Button "Actions" Is Enabled
         When User Clicks "Actions" Then "Result selected" From Caption Menu In Table "Entries"
+        Then User Sees Title of Page Contains "Result applications"
         Then User See "Result applications" On The Page
         Then User Should See Row In Table "Application(s) to result" With Values:
             | Sequence number | Applicant                          | Respondent                        | Application title                                          |

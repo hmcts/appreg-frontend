@@ -40,11 +40,12 @@ Feature: Applications result selected help details
       | lodgementDate                                 | todayiso                            |
     Then User Verify Response Status Code Should Be "201"
 
-  @regression @applications @helpDetails @ARCPOC-377
+  @regression @applications @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse applications result selected help details
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Applications"
     Then User Verify The Page URL Contains "/applications"
+    Then User Sees Title of Page Contains "Applications"
     Then User Sees Page Heading "Applications"
     When User Searches Applications With:
       | Date  | CourtSearch | Court | Applicant organisation | Applicant surname    | Respondent organisation | Respondent surname | Select application status | Respondent post code | CJASearch | Criminal justice area | Other location description | Standard applicant code | Account reference | Application title |
@@ -57,6 +58,7 @@ Feature: Applications result selected help details
       | Date         | Applicant                  | Respondent                | Application title          | Fee | Resulted | Status |
       | todaydisplay | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | Condemnation of Unfit Food | Yes | No       | OPEN   |
     When User Clicks "Actions" Then "Result selected" From Caption Menu In Table "Application list entries"
+    Then User Sees Title of Page Contains "Result applications"
     Then User Sees Page Heading "Result applications"
     When User Toggles The Accordion "Help with result wording"
     Then User Should See The Text "Result wording is based on the selected result code and may include fixed text and fields you need to complete." In The Accordion "Help with result wording"

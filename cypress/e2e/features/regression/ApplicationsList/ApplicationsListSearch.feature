@@ -51,9 +51,10 @@ Feature: Applications List Search
     Then User Verify Response Status Code Should Be "201"
     Then User Stores Response Body Property "id" As "entryId"
 
-  @regression @applicationsList @ARCPOC-214 @ARCPOC-452 @ARCPOC-1803
+  @regression @applicationsList @ARCPOC-214 @ARCPOC-452 @ARCPOC-1803 @ARCPOC-1971
   Scenario: Verify components on applications list search page
     When User Signs In With Microsoft SSO As "user1"
+    Then User Sees Title of Page Contains "Applications list"
     Then User Sees Page Heading "Applications list"
     Then User Should See The Date Field "Date"
     Then User Sees Text "For example, 27 3 2007" In "Date" Field

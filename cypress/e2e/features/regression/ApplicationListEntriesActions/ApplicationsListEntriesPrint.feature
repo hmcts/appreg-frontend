@@ -135,6 +135,7 @@ Feature: Application List Entries Print
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date          | Time   | Location | Description   | Entries   | Status   |
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         Then User Should See The Button "Actions" Is Disabled
         # Select all entries

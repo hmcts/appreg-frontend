@@ -1,6 +1,6 @@
 Feature: Application List Entries Details Bulk Action Preview Limit Validation
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-222 @ARCPOC-1513 @ARCPOC-1832 @ARCPOC-1834 @ARCPOC-1848 @ARCPOC-1849
+    @regression @applicationsList @applicationListEntry @ARCPOC-222 @ARCPOC-1513 @ARCPOC-1832 @ARCPOC-1834 @ARCPOC-1848 @ARCPOC-1849 @ARCPOC-1971
     Scenario Outline: Verify Validation Error Message For Application List Entries Details Bulk Action Preview Limit
         # Create applications list
         Given User Authenticates Via API As "user1"
@@ -53,6 +53,7 @@ Feature: Application List Entries Details Bulk Action Preview Limit Validation
             | todaydisplay | timenowhhmm-2h | Leeds Combined Court Centre Set 7 | Test Data List 1051 ALEs {SCENARIO_ID} | 1       | OPEN   |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         When User Uploads The File "bulk-upload-entries-preview-limit-1051.csv"
         When User Clicks On The "Upload file" Button
@@ -71,6 +72,7 @@ Feature: Application List Entries Details Bulk Action Preview Limit Validation
         Then User Sees Success Banner "Success Bulk upload complete" Containing "1050 applications imported successfully."
         Then User Sees Success Banner "Success Bulk upload complete" Containing "Total fees for uploaded applications: £7,074.00"
         Then User See "Applications list" On The Page
+        Then User Sees Title of Page Contains "Applications list details"
         # Different Actions Validations on 1051 ALEs (1 ALE + 1050 ALEs uploaded)
         Then User Clicks On The Breadcrumb Link "Applications list"
         When User Searches Application List With:

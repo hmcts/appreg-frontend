@@ -1,8 +1,9 @@
 Feature: Applications list help details
 
-  @regression @applicationsList @helpDetails @ARCPOC-377
+  @regression @applicationsList @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse application list help details
     When User Signs In With Microsoft SSO As "user1"
+    Then User Sees Title of Page Contains "Applications list"
     Then User Sees Page Heading "Applications list"
     Then User Should See The Accordion "Help with application lists"
     When User Toggles The Accordion "Help with application lists"
