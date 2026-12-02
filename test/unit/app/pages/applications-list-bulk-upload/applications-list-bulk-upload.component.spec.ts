@@ -1129,9 +1129,9 @@ describe('ApplicationsListBulkUpload', () => {
       expect(
         actionsApiMock.bulkUploadApplicationListEntries,
       ).not.toHaveBeenCalled();
-      const buttons = Array.from(
+      const buttons = Array.from<HTMLButtonElement>(
         fixture.nativeElement.querySelectorAll('button'),
-      ) as HTMLButtonElement[];
+      );
       expect(
         buttons.find(
           (button) => button.textContent?.trim() === 'Upload corrected file',
