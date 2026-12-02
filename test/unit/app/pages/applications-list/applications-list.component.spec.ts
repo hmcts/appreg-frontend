@@ -30,6 +30,7 @@ import {
   GetApplicationListsRequestParams,
 } from '@openapi';
 import { recordsState } from '@services/applications-list/application-list-records.service';
+import { ApplicationListSearchFormService } from '@services/applications-list/searchform/application-list-search-form.service';
 import { PdfService } from '@services/pdf.service';
 import { ReferenceDataFacade } from '@services/reference-data.facade';
 import { PlaceFieldsState } from '@util/place-fields.base';
@@ -1057,6 +1058,57 @@ describe('ApplicationsList – search', () => {
       const args = service.getApplicationLists.mock
         .calls[0][0] as GetApplicationListsRequestParams;
       expect(args.filter).toEqual({ status: ApplicationListStatus.OPEN });
+    });
+
+    it('disables conflicting date inputs and restores them on clear', () => {
+      component.form.controls.date.setValue('2026-01-10');
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('#dateFrom-day').disabled,
+      ).toBe(true);
+      component.clearSearch();
+      component.form.controls.dateFrom?.setValue('2026-01-10');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#date-day').disabled).toBe(
+        true,
+      );
+      component.clearSearch();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#date-day').disabled).toBe(
+        false,
+      );
+      expect(
+        fixture.nativeElement.querySelector('#dateFrom-day').disabled,
+      ).toBe(false);
+    });
+
+    it('reports an incomplete range and opens advanced search', () => {
+      const load = jest.spyOn(component, 'loadApplicationsLists');
+      component.form.controls.dateFrom?.setValue('2026-01-10');
+      component.onSubmit(submitEvent('search').e);
+      expect(load).not.toHaveBeenCalled();
+      expect(component.searchFormState().isAdvancedSearch).toBe(true);
+      expect(component.searchSummaryItems()).toContainEqual({
+        id: 'dateTo',
+        href: '#dateTo-day',
+        text: 'Enter a To Date',
+      });
+    });
+
+    it('preserves restored date ranges for pagination', () => {
+      const range = { dateFrom: '2026-01-10', dateTo: '2026-01-01' };
+      TestBed.inject(ApplicationListSearchFormService).patchState(range);
+      component.restoreFormValues();
+      expect(component.form.controls.date.disabled).toBe(true);
+      expect(component.form.getRawValue()).toEqual(
+        expect.objectContaining(range),
+      );
+      patchUIState(component, { appliedFilters: range });
+      const load = jest
+        .spyOn(component, 'loadApplicationsLists')
+        .mockImplementation(() => undefined);
+      component.onPageChange(1);
+      expect(load).toHaveBeenCalledWith(range);
     });
 
     it('collects date/time validation errors and does not run search', () => {

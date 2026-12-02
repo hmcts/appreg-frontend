@@ -88,6 +88,29 @@ describe('loadQuery', () => {
     expect(mockedToStatus).toHaveBeenCalledWith('open');
   });
 
+  it.each([
+    [
+      null,
+      '2026-01-10',
+      '2026-01-01',
+      { dateFrom: '2026-01-10', dateTo: '2026-01-01' },
+    ],
+    [
+      null,
+      '2026-01-01',
+      '2026-01-01',
+      { dateFrom: '2026-01-01', dateTo: '2026-01-01' },
+    ],
+    ['2026-01-01', '2026-01-10', '2026-01-01', { date: '2026-01-01' }],
+  ])(
+    'maps mutually exclusive date criteria',
+    (date, dateFrom, dateTo, expected) => {
+      mockedToTimeString.mockReturnValue(undefined);
+      mockedToStatus.mockReturnValue(undefined);
+      expect(loadQuery(makeForm({ date, dateFrom, dateTo }))).toEqual(expected);
+    },
+  );
+
   it('does not set time/status when helpers return empty string', () => {
     mockedToTimeString.mockReturnValue('');
     mockedToStatus.mockReturnValue(undefined);

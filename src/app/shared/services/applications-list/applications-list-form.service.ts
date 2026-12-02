@@ -15,20 +15,71 @@ type BuildOptions = {
 
 @Injectable({ providedIn: 'root' })
 export class ApplicationsListFormService {
-  createSearchForm(): FormGroup<ApplicationsListFormControls> {
-    return new FormGroup(this.buildControls({ mode: 'search' }), {
-      validators: [
-        atLeastOneRequiredValidator([
-          'date',
-          'time',
-          'description',
-          'status',
-          'court',
-          'location',
-          'cja',
-        ]),
-      ],
-    });
+  private readonly requiredRangeDate = Validators.required.bind(Validators);
+  createSearchForm(
+    includeDateRange = false,
+  ): FormGroup<ApplicationsListFormControls> {
+    return new FormGroup<ApplicationsListFormControls>(
+      {
+        ...this.buildControls({ mode: 'search' }),
+        ...(includeDateRange
+          ? {
+              dateFrom: new FormControl<string | null>(null),
+              dateTo: new FormControl<string | null>(null),
+            }
+          : {}),
+      },
+      {
+        validators: [
+          atLeastOneRequiredValidator([
+            'date',
+            'dateFrom',
+            'dateTo',
+            'time',
+            'description',
+            'status',
+            'court',
+            'location',
+            'cja',
+          ]),
+        ],
+      },
+    );
+  }
+
+  updateSearchDates(form: FormGroup<ApplicationsListFormControls>): void {
+    const { date, dateFrom, dateTo } = form.controls;
+    if (!dateFrom || !dateTo) {
+      return;
+    }
+    const hasInput = (control: FormControl<string | null>) =>
+      !!control.value || control.hasError('dateInvalid');
+    const singleDate = hasInput(date);
+    const rangeDate = hasInput(dateFrom) || hasInput(dateTo);
+    for (const [control, disabled] of [
+      [date, !singleDate && rangeDate],
+      [dateFrom, singleDate],
+      [dateTo, singleDate],
+    ] as const) {
+      if (control.disabled !== disabled) {
+        if (disabled) {
+          control.disable({ emitEvent: false });
+        } else {
+          control.enable({ emitEvent: false });
+        }
+      }
+    }
+    for (const [control, other] of [
+      [dateFrom, dateTo],
+      [dateTo, dateFrom],
+    ]) {
+      if (hasInput(other)) {
+        control.addValidators(this.requiredRangeDate);
+      } else {
+        control.removeValidators(this.requiredRangeDate);
+      }
+      control.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   createCreateForm(): FormGroup<ApplicationsListFormControls> {

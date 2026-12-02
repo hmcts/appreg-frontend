@@ -10,6 +10,8 @@ import { buildFormErrorSummary } from '@util/error-summary';
 
 const APPLICATIONS_LIST_DEFAULT_HREFS = {
   time: '#time-hours',
+  dateFrom: '#dateFrom-day',
+  dateTo: '#dateTo-day',
 } as const;
 
 export function buildApplicationsListErrorSummary<

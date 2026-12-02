@@ -266,7 +266,11 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
       closeDialog();
       this.calendarButton?.focus();
     };
-    this.closeCalendar = () => picker.closeDialog();
+    this.closeCalendar = () => {
+      if (root.querySelector('.moj-datepicker__dialog--open')) {
+        picker.closeDialog();
+      }
+    };
     const prepareCalendar = () => {
       const { day, month, year } = this.dateForm.getRawValue();
       bridge.value =
