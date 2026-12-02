@@ -148,18 +148,20 @@ describe('ApplicationsListBulkUpload', () => {
       ]);
     });
 
-    it('downloads the failed upload CSV when the report API succeeds', () => {
+    it('passes the downloaded CSV response to the save helper', () => {
       const response = new HttpResponse({
         body: new Blob(['error'], { type: 'text/csv' }),
       });
       reportsApiMock.downloadReport.mockReturnValue(of(response));
       (component as unknown as { jobId: string }).jobId = 'job-1';
-      const saveCsvSpy = jest.spyOn(
-        component as unknown as {
-          saveCsv: (value: HttpResponse<Blob>) => void;
-        },
-        'saveCsv',
-      );
+      const saveCsvSpy = jest
+        .spyOn(
+          component as unknown as {
+            saveCsv: (value: HttpResponse<Blob>) => void;
+          },
+          'saveCsv',
+        )
+        .mockImplementation(() => {});
 
       component.onExportErrorFilesClick();
 
@@ -212,29 +214,64 @@ describe('ApplicationsListBulkUpload', () => {
 
   describe('saveCsv', () => {
     it('downloads a CSV response with the bulk-upload error filename', () => {
-      const createObjectURL = jest.fn().mockReturnValue('blob:csv');
-      Object.defineProperty(URL, 'createObjectURL', {
-        configurable: true,
-        value: createObjectURL,
-      });
-      Object.defineProperty(URL, 'revokeObjectURL', {
-        configurable: true,
-        value: jest.fn(),
-      });
-      const saveCsv = (
-        component as unknown as {
-          saveCsv: (response: HttpResponse<Blob>) => void;
-        }
-      ).saveCsv;
-
-      saveCsv.call(
-        component,
-        new HttpResponse({
-          body: new Blob(['error'], { type: 'text/csv' }),
-        }),
+      const originalCreate = Object.getOwnPropertyDescriptor(
+        URL,
+        'createObjectURL',
       );
-
-      expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+      const originalRevoke = Object.getOwnPropertyDescriptor(
+        URL,
+        'revokeObjectURL',
+      );
+      const createObjectURL = jest.fn().mockReturnValue('blob:csv');
+      const revokeObjectURL = jest.fn();
+      let downloadedName = '';
+      const click = jest
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          downloadedName = this.download;
+        });
+      jest.useFakeTimers();
+      try {
+        Object.defineProperty(URL, 'createObjectURL', {
+          configurable: true,
+          value: createObjectURL,
+        });
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          configurable: true,
+          value: revokeObjectURL,
+        });
+        const saveCsv = (
+          component as unknown as {
+            saveCsv: (response: HttpResponse<Blob>) => void;
+          }
+        ).saveCsv;
+        saveCsv.call(
+          component,
+          new HttpResponse({ body: new Blob(['error'], { type: 'text/csv' }) }),
+        );
+        expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+        expect(click).toHaveBeenCalledTimes(1);
+        expect(downloadedName).toMatch(
+          /^bulk-upload-export-error-csv-.+\.csv$/,
+        );
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+        jest.runOnlyPendingTimers();
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:csv');
+      } finally {
+        jest.clearAllTimers();
+        jest.useRealTimers();
+        click.mockRestore();
+        if (originalCreate) {
+          Object.defineProperty(URL, 'createObjectURL', originalCreate);
+        } else {
+          Reflect.deleteProperty(URL, 'createObjectURL');
+        }
+        if (originalRevoke) {
+          Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+        } else {
+          Reflect.deleteProperty(URL, 'revokeObjectURL');
+        }
+      }
     });
 
     it('adds an error when the response has no body', () => {
