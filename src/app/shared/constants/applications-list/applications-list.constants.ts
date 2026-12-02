@@ -48,6 +48,14 @@ export const APPLICATIONS_LIST_ERROR_MESSAGES = {
 } as const;
 
 export const APPLICATIONS_LIST_FORM_ERROR_MESSAGES = {
+  dateFrom: {
+    required: 'Enter a From Date',
+    dateInvalid: 'Enter a valid From Date',
+  },
+  dateTo: {
+    required: 'Enter a To Date',
+    dateInvalid: 'Enter a valid To Date',
+  },
   date: {
     dateInvalid: 'Enter a valid date',
   },

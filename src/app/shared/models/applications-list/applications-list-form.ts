@@ -6,6 +6,8 @@ import { ApplicationListRow } from '@util/types/application-list/types';
 
 export type ApplicationsListFormControls = {
   date: FormControl<string | null>;
+  dateFrom?: FormControl<string | null>;
+  dateTo?: FormControl<string | null>;
   time: FormControl<Duration | null>;
   description: FormControl<string | null>;
   status: FormControl<string | null>;

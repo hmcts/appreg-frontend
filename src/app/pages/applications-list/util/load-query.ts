@@ -19,6 +19,8 @@ import { toTimeString } from '@util/time-helpers';
 export function loadQuery(form: FormGroup): ApplicationListGetFilterDto {
   const raw = form.getRawValue() as {
     date?: string | null;
+    dateFrom?: string | null;
+    dateTo?: string | null;
     time?: Duration | null;
     description?: string | null;
     status?: string | null;
@@ -40,6 +42,10 @@ export function loadQuery(form: FormGroup): ApplicationListGetFilterDto {
   };
 
   set('date', raw.date?.trim() || undefined);
+  if (!raw.date?.trim()) {
+    set('dateFrom', raw.dateFrom?.trim() || undefined);
+    set('dateTo', raw.dateTo?.trim() || undefined);
+  }
   set('time', toTimeString(raw.time));
   set('description', raw.description?.trim() || undefined);
   set('status', toStatus(raw.status));

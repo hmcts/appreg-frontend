@@ -2,6 +2,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   EnvironmentInjector,
   OnInit,
   PLATFORM_ID,
@@ -10,8 +11,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { EMPTY, merge } from 'rxjs';
 import { take } from 'rxjs/operators';
 
 import {
@@ -128,6 +131,7 @@ export class ApplicationsList extends PlaceFieldsBase implements OnInit {
   private readonly pdf = inject(PdfService);
   private readonly searchForm = inject(ApplicationListSearchFormService);
   private readonly formSvc = inject(ApplicationsListFormService);
+  private readonly searchDestroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -154,7 +158,7 @@ export class ApplicationsList extends PlaceFieldsBase implements OnInit {
   onCreateErrorClick = onCreateErrorClickFn; // Clickable error summary hints
 
   // Create form
-  override form = this.formSvc.createSearchForm();
+  override form = this.formSvc.createSearchForm(true);
 
   suggestionsFacade = buildSuggestionsFacade(this);
 
@@ -189,6 +193,15 @@ export class ApplicationsList extends PlaceFieldsBase implements OnInit {
 
   ngOnInit(): void {
     this.restoreFormValues();
+    merge(
+      this.form.controls.date.events,
+      this.form.controls.dateFrom?.events ?? EMPTY,
+      this.form.controls.dateTo?.events ?? EMPTY,
+    )
+      .pipe(takeUntilDestroyed(this.searchDestroyRef))
+      .subscribe(() => {
+        this.formSvc.updateSearchDates(this.form);
+      });
     this.initPlaceFields(this.form, this.refFacade);
 
     //Attach validators
@@ -233,6 +246,7 @@ export class ApplicationsList extends PlaceFieldsBase implements OnInit {
 
   restoreFormValues(): void {
     this.form.patchValue(this.searchForm.state(), { emitEvent: false });
+    this.formSvc.updateSearchDates(this.form);
   }
 
   clearSearch(): void {
@@ -406,6 +420,13 @@ export class ApplicationsList extends PlaceFieldsBase implements OnInit {
     const validationErrors = buildErrorSummary(this.form, this.errorMap);
     this.submittedFieldErrors.capture(validationErrors, this.form);
     if (validationErrors.length) {
+      if (
+        validationErrors.some(
+          (error) => error.id === 'dateFrom' || error.id === 'dateTo',
+        )
+      ) {
+        this.searchForm.patchState({ isAdvancedSearch: true });
+      }
       this.storedRecordsState.patch({ submitted: true });
       return;
     }

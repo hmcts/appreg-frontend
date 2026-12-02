@@ -4,6 +4,8 @@ import { Duration } from '@components/duration-input/duration-input.component';
 
 export type SearchFormValue = {
   date: string | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
   time: Duration | null;
   description: string;
   status: string | null;
@@ -16,6 +18,8 @@ export type SearchFormValue = {
 
 export const DEFAULT_STATE: SearchFormValue = {
   date: null,
+  dateFrom: null,
+  dateTo: null,
   time: null,
   description: '',
   status: null,

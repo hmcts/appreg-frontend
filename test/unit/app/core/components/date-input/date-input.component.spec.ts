@@ -250,6 +250,15 @@ describe('DateInputComponent', () => {
     },
   );
 
+  it('keeps focus on another field when disabling a closed calendar', async () => {
+    await fixture.whenStable();
+    const other = document.createElement('input');
+    (fixture.nativeElement as HTMLElement).append(other);
+    other.focus();
+    component.setDisabledState(true);
+    expect(document.activeElement).toBe(other);
+  });
+
   it('disables the trigger before and after initialisation and closes any open calendar', async () => {
     component.setDisabledState(true);
     await fixture.whenStable();
