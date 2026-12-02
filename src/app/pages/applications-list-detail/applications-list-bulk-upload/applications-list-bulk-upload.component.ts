@@ -31,7 +31,10 @@ import {
 } from './util/bulk-upload-csv';
 
 import { AsyncJobProgressComponent } from '@components/async-job-progress/async-job-progress.component';
-import { BreadcrumbsComponent } from '@components/breadcrumbs/breadcrumbs.component';
+import {
+  BreadcrumbItem,
+  BreadcrumbsComponent,
+} from '@components/breadcrumbs/breadcrumbs.component';
 import { ErrorSummaryComponent } from '@components/error-summary/error-summary.component';
 import { HelpDetailsComponent } from '@components/help-details/help-details.component';
 import { NavigationWarningComponent } from '@components/navigation-warning/navigation-warning.component';
@@ -176,18 +179,54 @@ export class ApplicationsListBulkUpload implements OnInit {
 
   readonly corrections = inject(BulkUploadCorrections);
   readonly editingRow = signal<number | null>(null);
+  readonly breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+    { label: 'Applications list', link: '/applications-list' },
+    {
+      label: 'Applications list details',
+      link: `/applications-list/${this.vm().listId}`,
+    },
+    ...(this.editingRow() === null
+      ? []
+      : [
+          {
+            label: 'Bulk upload',
+            link: `/applications-list/${this.vm().listId}/bulk-upload`,
+            action: true,
+          },
+        ]),
+  ]);
   readonly editorDirty = signal(false);
   readonly returningFromEditor = signal(false);
   readonly isReadingFile = signal(false);
   readonly correctionPage = signal(0);
   readonly correctionNotice = signal('');
+  readonly correctionColumns: TableColumn[] = [
+    { header: 'CSV row', field: 'rowNumber' },
+    { header: 'Applicant code', field: 'applicantCode' },
+    { header: 'Errors', field: 'errors', sortable: false, minWidth: '16rem' },
+    { header: 'Status', field: 'status' },
+    { header: 'Action', field: 'actions', sortable: false },
+  ];
+  readonly correctionSort = signal<{ key: string; direction: 'asc' | 'desc' }>({
+    key: 'rowNumber',
+    direction: 'asc',
+  });
+  readonly sortedCorrectionRows = computed(() =>
+    sortRows(
+      this.corrections.records().map((record) => ({
+        ...record,
+        status: record.changed
+          ? 'Changes saved — awaiting validation'
+          : 'Needs correction',
+      })),
+      this.correctionSort(),
+    ),
+  );
   readonly correctionRows = computed(() =>
-    this.corrections
-      .records()
-      .slice(
-        this.correctionPage() * this.pageSize,
-        (this.correctionPage() + 1) * this.pageSize,
-      ),
+    this.sortedCorrectionRows().slice(
+      this.correctionPage() * this.pageSize,
+      (this.correctionPage() + 1) * this.pageSize,
+    ),
   );
   readonly correctionPages = computed(() =>
     Math.ceil(this.corrections.records().length / this.pageSize),
@@ -602,6 +641,14 @@ export class ApplicationsListBulkUpload implements OnInit {
       return;
     }
     this.corrections.save(row, values);
+    // Saving can move a row when sorting by status or applicant code. Keep the
+    // edited record visible so keyboard focus can return to its action.
+    const index = this.sortedCorrectionRows().findIndex(
+      (record) => record.rowNumber === row,
+    );
+    if (index >= 0) {
+      this.correctionPage.set(Math.floor(index / this.pageSize));
+    }
     this.closeEditor(row);
   }
 
@@ -751,6 +798,14 @@ export class ApplicationsListBulkUpload implements OnInit {
           this.disableExportErrButton.set(false);
         },
       });
+  }
+
+  onCorrectionSortChange(sort: {
+    key: string;
+    direction: 'asc' | 'desc';
+  }): void {
+    this.correctionSort.set(sort);
+    this.correctionPage.set(0);
   }
 
   onPageChange(page: number): void {

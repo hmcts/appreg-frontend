@@ -1040,6 +1040,73 @@ describe('ApplicationsListBulkUpload', () => {
       fixture.detectChanges();
     };
 
+    it('renders a shared sortable table with singular record wording and non-sortable errors/actions', () => {
+      prepareCorrection();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('#error-table')?.textContent).toMatch(
+        /1\s+record\./,
+      );
+      expect(
+        element.querySelector('#error-table app-sortable-table'),
+      ).not.toBeNull();
+      const headers = Array.from(
+        element.querySelectorAll('#error-table thead th'),
+      );
+      expect(headers[0].getAttribute('aria-sort')).toBe('ascending');
+      expect(headers[2].querySelector('button')).toBeNull();
+      expect(headers[4].querySelector('button')).toBeNull();
+      expect(
+        element.querySelector('#error-table tbody ul')?.textContent,
+      ).toContain('Check the code');
+    });
+
+    it('sorts all correction records numerically before pagination and edits the original CSV record', () => {
+      const csv =
+        'APPLICANT_CODE|APPLICATION_CODE\n' +
+        Array.from({ length: 12 }, (_, index) => `CODE${index}|BAD`).join('\n');
+      component.corrections.reset(parseUploadCsv(csv));
+      component.corrections.setErrors(
+        Array.from({ length: 12 }, (_, index) => ({
+          ...validationErrors[0],
+          rowNumber: index + 2,
+        })),
+      );
+      component.correctionPage.set(1);
+      component.onCorrectionSortChange({ key: 'rowNumber', direction: 'desc' });
+      expect(component.correctionPage()).toBe(0);
+      expect(
+        component.correctionRows().map((record) => record.rowNumber),
+      ).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4]);
+      component.editRecord(13);
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      expect(component.corrections.fields(13)[1].value).toBe('FIXED');
+      expect(component.corrections.fields(2)[1].value).toBe('BAD');
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('#error-table')
+          ?.textContent,
+      ).toMatch(/12\s+records\./);
+    });
+
+    it('keeps the edited record visible when its changed status moves it to another page', () => {
+      const csv =
+        'APPLICANT_CODE|APPLICATION_CODE\n' +
+        Array.from({ length: 12 }, (_, index) => `CODE${index}|BAD`).join('\n');
+      component.corrections.reset(parseUploadCsv(csv));
+      component.corrections.setErrors(
+        Array.from({ length: 12 }, (_, index) => ({
+          ...validationErrors[0],
+          rowNumber: index + 2,
+        })),
+      );
+      component.onCorrectionSortChange({ key: 'status', direction: 'asc' });
+      component.correctionPage.set(1);
+      component.editRecord(13);
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      expect(component.correctionPage()).toBe(0);
+      expect(component.correctionRows()[0].rowNumber).toBe(13);
+    });
+
     it('opens a focused editor, saves corrections and submits the full corrected dataset', async () => {
       prepareCorrection();
       const corrected = new File(['corrected content'], 'corrected.csv', {
@@ -1054,7 +1121,7 @@ describe('ApplicationsListBulkUpload', () => {
       expect(
         fixture.nativeElement.querySelector('#correct-record-heading')
           .textContent,
-      ).toContain('CSV row 2');
+      ).toContain('Correct errors in CSV row 2');
       component.saveRecord(new Map([[1, 'FIXED']]));
       await flushSignalEffects(fixture);
       expect(component.editingRow()).toBeNull();
@@ -1137,6 +1204,48 @@ describe('ApplicationsListBulkUpload', () => {
           (button) => button.textContent?.trim() === 'Upload corrected file',
         )?.disabled,
       ).toBe(true);
+    });
+
+    it('returns from the editor through the bulk-upload breadcrumb without losing saved corrections', async () => {
+      prepareCorrection();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      component.editRecord(2);
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('.govuk-back-link')).toBeNull();
+      const links = Array.from(
+        element.querySelectorAll<HTMLAnchorElement>('app-breadcrumbs a'),
+      );
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        'Applications list',
+        'Applications list details',
+        'Bulk upload',
+      ]);
+      links[2].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(component.editingRow()).toBeNull();
+      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+      expect(element.querySelectorAll('app-breadcrumbs a')).toHaveLength(2);
+    });
+
+    it('keeps unsaved edits when leaving via the breadcrumb is declined', async () => {
+      prepareCorrection();
+      component.editRecord(2);
+      component.editorDirty.set(true);
+      fixture.detectChanges();
+      const dialog = fixture.debugElement.query(
+        By.directive(ConfirmationDialogComponent),
+      ).componentInstance as ConfirmationDialogComponent;
+      const confirm = jest.spyOn(dialog, 'confirm').mockReturnValue(of(false));
+      const links = (
+        fixture.nativeElement as HTMLElement
+      ).querySelectorAll<HTMLAnchorElement>('app-breadcrumbs a');
+      links[2].click();
+      await fixture.whenStable();
+      expect(confirm).toHaveBeenCalled();
+      expect(component.editingRow()).toBe(2);
+      expect(component.editorDirty()).toBe(true);
     });
 
     it('keeps an unsaved editor open when discard is declined', async () => {

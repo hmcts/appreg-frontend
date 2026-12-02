@@ -30,6 +30,17 @@ describe('CorrectRecordComponent', () => {
     fixture.detectChanges();
   });
 
+  it('places the linked error summary before the page heading', () => {
+    const element: HTMLElement = fixture.nativeElement;
+    const summary = element.querySelector('app-error-summary')!;
+    const heading = element.querySelector('#correct-record-heading')!;
+    expect(
+      summary.compareDocumentPosition(heading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(summary.querySelector('a[href="#csv-field-0"]')).not.toBeNull();
+  });
+
   it('saves a draft without altering readonly fields or submitting an upload', () => {
     const saved = jest.fn();
     fixture.componentInstance.saveRecord.subscribe(saved);

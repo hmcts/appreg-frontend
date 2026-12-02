@@ -1,13 +1,3 @@
-<button class="govuk-back-link" type="button" (click)="cancelEdit.emit()">
-  Back to upload errors
-</button>
-<h1 class="govuk-heading-l" id="correct-record-heading" tabindex="-1">
-  Correct record — CSV row {{ rowNumber() }}
-</h1>
-<p class="govuk-body">
-  Saving changes does not upload any applications. Return to the error list and
-  upload the corrected file to validate all records again.
-</p>
 <app-error-summary
   [title]="
     localErrors().length ? 'There is a problem' : 'Errors from the last upload'
@@ -15,6 +5,17 @@
   [items]="localErrors().length ? localErrors() : errorItems()"
   [focusKey]="submitAttempt()"
 />
+<h1
+  class="govuk-heading-l govuk-!-margin-top-4"
+  id="correct-record-heading"
+  tabindex="-1"
+>
+  Correct errors in CSV row {{ rowNumber() }}
+</h1>
+<p class="govuk-body">
+  Saving changes does not upload any applications. Return to the error list and
+  upload the corrected file to validate all records again.
+</p>
 <form (submit)="$event.preventDefault(); save()">
   @for (field of fields(); track field.column) {
     @if (field.messages.length) {

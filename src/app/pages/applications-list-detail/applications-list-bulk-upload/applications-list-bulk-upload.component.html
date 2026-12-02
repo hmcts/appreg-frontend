@@ -1,12 +1,4 @@
-<app-breadcrumbs
-  [items]="[
-    { label: 'Applications list', link: '/applications-list' },
-    {
-      label: 'Applications list details',
-      link: '/applications-list/' + vm().listId,
-    },
-  ]"
-/>
+<app-breadcrumbs [items]="breadcrumbItems()" (itemSelect)="cancelEdit()" />
 
 @if (editingRow(); as rowNumber) {
   <app-bulk-upload-correct-record
@@ -183,7 +175,8 @@
         No applications were uploaded
       </h2>
       <p class="govuk-body">
-        Errors were found in {{ corrections.records().length }} records. Edit
+        Errors were found in {{ corrections.records().length }}
+        {{ corrections.records().length === 1 ? 'record' : 'records' }}. Edit
         the records below, then upload the complete corrected file. Further
         errors may be found when the file is validated again.
       </p>
@@ -191,66 +184,46 @@
         Changes are kept only while you remain on this page. Download the
         corrected CSV to keep a copy.
       </p>
-      <table class="govuk-table">
-        <caption class="govuk-table__caption govuk-table__caption--m">
-          Errors found in this upload
-        </caption>
-        <thead class="govuk-table__head">
-          <tr class="govuk-table__row">
-            <th scope="col" class="govuk-table__header">CSV row</th>
-            <th scope="col" class="govuk-table__header">Applicant code</th>
-            <th scope="col" class="govuk-table__header">Errors</th>
-            <th scope="col" class="govuk-table__header">Status</th>
-            <th scope="col" class="govuk-table__header">Action</th>
-          </tr>
-        </thead>
-        <tbody class="govuk-table__body">
-          @for (record of correctionRows(); track record.rowNumber) {
-            <tr class="govuk-table__row">
-              <th scope="row" class="govuk-table__header">
-                {{ record.rowNumber }}
-              </th>
-              <td class="govuk-table__cell">{{ record.applicantCode }}</td>
-              <td class="govuk-table__cell">
-                <ul class="govuk-list">
-                  @for (message of record.messages; track message) {
-                    <li>{{ message }}</li>
-                  }
-                </ul>
-                @if (record.hasUnmappedErrors) {
-                  <p class="govuk-body">
-                    Some errors require correction in the source CSV. Download
-                    your corrected file to keep any changes already made.
-                  </p>
-                }
-              </td>
-              <td class="govuk-table__cell">
-                {{
-                  record.changed
-                    ? 'Changes saved — awaiting validation'
-                    : 'Needs correction'
-                }}
-              </td>
-              <td class="govuk-table__cell">
-                @if (record.editable) {
-                  <button
-                    type="button"
-                    class="govuk-button govuk-button--secondary"
-                    [id]="'edit-csv-row-' + record.rowNumber"
-                    (click)="editRecord(record.rowNumber)"
-                  >
-                    Edit record<span class="govuk-visually-hidden">
-                      in CSV row {{ record.rowNumber }}</span
-                    >
-                  </button>
-                } @else {
-                  Correct the source CSV
-                }
-              </td>
-            </tr>
+      <ng-template #correctionErrors let-record>
+        <ul class="govuk-list govuk-!-margin-bottom-0">
+          @for (message of record.messages; track message) {
+            <li>{{ message }}</li>
           }
-        </tbody>
-      </table>
+        </ul>
+        @if (record.hasUnmappedErrors) {
+          <p class="govuk-body govuk-!-margin-top-2 govuk-!-margin-bottom-0">
+            Some errors require correction in the source CSV. Download your
+            corrected file to keep any changes already made.
+          </p>
+        }
+      </ng-template>
+      <app-sortable-table
+        caption="Errors found in this upload"
+        [columns]="correctionColumns"
+        [data]="correctionRows()"
+        [cellTemplates]="{ errors: correctionErrors }"
+        clientOrServerSort="server"
+        [sortState]="correctionSort()"
+        (sortChange)="onCorrectionSortChange($event)"
+        idField="rowNumber"
+      >
+        <ng-template #actionsTemplate let-record>
+          @if (record.editable) {
+            <button
+              type="button"
+              class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+              [id]="'edit-csv-row-' + record.rowNumber"
+              (click)="editRecord(record.rowNumber)"
+            >
+              Edit record<span class="govuk-visually-hidden">
+                in CSV row {{ record.rowNumber }}</span
+              >
+            </button>
+          } @else {
+            Correct the source CSV
+          }
+        </ng-template>
+      </app-sortable-table>
       @if (correctionPages() > 1) {
         <app-pagination
           [currentPage]="correctionPage()"

@@ -67,4 +67,30 @@ describe('BreadcrumbsComponent', () => {
     );
     expect(items).toHaveLength(0);
   });
+  it('emits in-page navigation without following the link', () => {
+    const item = { label: 'Bulk upload', link: '/bulk-upload', action: true };
+    fixture.componentRef.setInput('items', [item]);
+    fixture.detectChanges();
+    const selected = jest.fn();
+    component.itemSelect.subscribe(selected);
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(link.getAttribute('href')).toBe('/bulk-upload');
+    expect(selected).toHaveBeenCalledWith(item);
+  });
+
+  it('preserves modified clicks for opening a breadcrumb in a new tab', () => {
+    const selected = jest.fn();
+    component.itemSelect.subscribe(selected);
+    const event = new MouseEvent('click', { ctrlKey: true, cancelable: true });
+    component.onActionClick(event, {
+      label: 'Bulk upload',
+      link: '/bulk-upload',
+      action: true,
+    });
+    expect(event.defaultPrevented).toBe(false);
+    expect(selected).not.toHaveBeenCalled();
+  });
 });
