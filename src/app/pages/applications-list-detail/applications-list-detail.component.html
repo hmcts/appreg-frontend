@@ -293,16 +293,15 @@
                   Print continuous
                 </button>
 
-                <a
+                <button
+                  type="button"
                   class="govuk-button moj-button-menu__item govuk-button--secondary"
-                  [href]="previewPrintUrl()"
-                  target="_blank"
-                  (click)="onPreviewPrintContinuous($event)"
+                  (click)="onPreviewPrintContinuous()"
                 >
                   Preview print cont<span class="govuk-visually-hidden">
                     (opens in a new window)</span
                   >
-                </a>
+                </button>
 
                 <button
                   type="button"

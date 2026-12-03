@@ -1300,7 +1300,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  previewPrintUrl(listId = this.id, requestId = ''): string {
+  private previewPrintUrl(listId: string, requestId: string): string {
     return this.router.serializeUrl(
       this.router.createUrlTree(['/applications-list', listId, 'preview'], {
         queryParams: { requestId },
@@ -1308,11 +1308,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     );
   }
 
-  async onPreviewPrintContinuous(event: MouseEvent): Promise<void> {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  async onPreviewPrintContinuous(): Promise<void> {
     const listId = this.id;
 
     if (

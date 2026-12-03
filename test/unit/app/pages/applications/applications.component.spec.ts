@@ -1624,11 +1624,26 @@ describe('ApplicationsComponent', () => {
     afterEach(() => open.mockRestore());
 
     function clickPreview(): Promise<void> {
-      return component.onPreviewPrintContinuous(new MouseEvent('click'));
+      return component.onPreviewPrintContinuous();
     }
 
     it('opens a fresh popup and writes cross-page IDs before navigation', async () => {
-      const click = clickPreview();
+      appStateSignal(component).update((state) => ({
+        ...state,
+        rows: [makeEntry({ id: 'entry-1', listId: 'list-a' })],
+      }));
+      fixture.detectChanges();
+      const previewButton = [
+        ...(
+          fixture.nativeElement as HTMLElement
+        ).querySelectorAll<HTMLButtonElement>('button[type="button"]'),
+      ].find((button) => button.textContent?.includes('Preview print cont'));
+      expect(previewButton?.textContent).toMatch(
+        /Preview print cont\s*\(opens in a new window\)/,
+      );
+      const preview = jest.spyOn(component, 'onPreviewPrintContinuous');
+
+      previewButton?.click();
       expect(open).toHaveBeenCalledWith(
         '',
         '_blank',
@@ -1637,7 +1652,7 @@ describe('ApplicationsComponent', () => {
       expect(focus).toHaveBeenCalledTimes(1);
       expect(replace).not.toHaveBeenCalled();
       await clickPreview();
-      await click;
+      await preview.mock.results[0]?.value;
       expect(open).toHaveBeenCalledTimes(1);
       expect(bulkActionPreviewMock).toHaveBeenCalledTimes(1);
       expect(bulkActionPreviewMock).toHaveBeenCalledWith({

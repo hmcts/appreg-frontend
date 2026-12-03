@@ -467,8 +467,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     this.printRequest.set(request);
   }
 
-  async onPreviewPrintContinuous(event: MouseEvent): Promise<void> {
-    event.preventDefault();
+  async onPreviewPrintContinuous(): Promise<void> {
     if (
       !isPlatformBrowser(this.platformId) ||
       !this.canUseBulkActions ||

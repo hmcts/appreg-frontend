@@ -668,11 +668,12 @@ describe('ApplicationsListDetail', () => {
       }
       expect(text).toContain('Print continuous');
       expect(text).toContain('Print page');
-      const previewLink = root.querySelector('a[href$="/preview?requestId="]');
-      expect(previewLink?.textContent).toMatch(
+      const previewButton = [
+        ...root.querySelectorAll('button[type="button"]'),
+      ].find((button) => button.textContent?.includes('Preview print cont'));
+      expect(previewButton?.textContent).toMatch(
         /Preview print cont\s*\(opens in a new window\)/,
       );
-      expect(previewLink?.getAttribute('target')).toBe('_blank');
       expect(root.querySelector('input[type="checkbox"]')).not.toBeNull();
       expect(root.querySelector('button[type="submit"]')).toBeNull();
       expect(root.querySelector('a[href$="create-entry"]')).toBeNull();
@@ -1314,9 +1315,7 @@ describe('ApplicationsListDetail', () => {
     }
 
     function clickPreview(): Promise<void> {
-      return component.onPreviewPrintContinuous(
-        new MouseEvent('click', { cancelable: true }),
-      );
+      return component.onPreviewPrintContinuous();
     }
 
     beforeEach(() => {
@@ -1333,8 +1332,16 @@ describe('ApplicationsListDetail', () => {
 
     it('opens the popup before resolving the selection and passes selected IDs from across pages', async () => {
       setResolvedIds(['entry-1', 'other-page-entry', 'entry-1']);
+      patchDetailState({ rows: [{ id: 'entry-1' }] });
+      fixture.detectChanges();
+      const previewButton = [
+        ...(
+          fixture.nativeElement as HTMLElement
+        ).querySelectorAll<HTMLButtonElement>('button[type="button"]'),
+      ].find((button) => button.textContent?.includes('Preview print cont'));
+      const preview = jest.spyOn(component, 'onPreviewPrintContinuous');
 
-      const preview = clickPreview();
+      previewButton?.click();
       expect(open).toHaveBeenCalledWith(
         '',
         '_blank',
@@ -1342,7 +1349,7 @@ describe('ApplicationsListDetail', () => {
       );
       expect(focus).toHaveBeenCalledTimes(1);
       expect(replace).not.toHaveBeenCalled();
-      await preview;
+      await preview.mock.results[0]?.value;
 
       expect(bulkPreview).toHaveBeenCalledTimes(1);
       expect(bulkPreview).toHaveBeenCalledWith({
