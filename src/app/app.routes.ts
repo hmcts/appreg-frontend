@@ -280,6 +280,16 @@ export const routes: Routes = [
     canActivate: [sessionGuard],
   },
   {
+    path: 'applications/preview',
+    title: 'Preview print cont - HMCTS Applications register - GOV.UK',
+    data: { preview: true },
+    canActivate: [sessionGuard],
+    loadComponent: () =>
+      import('@components/applications/applications-preview/applications-preview.component').then(
+        (m) => m.ApplicationsPreview,
+      ),
+  },
+  {
     path: 'applications',
     title: 'Applications - HMCTS Applications register - GOV.UK',
     loadComponent: () =>

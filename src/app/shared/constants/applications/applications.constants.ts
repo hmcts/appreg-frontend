@@ -1,3 +1,5 @@
+export const APPLICATIONS_PREVIEW_STORAGE = 'appreg.applications.print-preview';
+
 export const ApplicationsColumns = [
   { header: 'Date', field: 'date', wrap: false },
   { header: 'Applicant', field: 'applicant' },

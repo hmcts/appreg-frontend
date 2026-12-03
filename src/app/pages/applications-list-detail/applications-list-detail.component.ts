@@ -7,6 +7,7 @@ import {
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   EnvironmentInjector,
   NgZone,
   OnInit,
@@ -69,7 +70,10 @@ import {
   appListDetailColumns,
   appListDetailStatusOptions,
 } from '@constants/application-list-detail-update/form-table-structure';
-import { APPLICATIONS_LIST_ERROR_MESSAGES } from '@constants/applications-list/applications-list.constants';
+import {
+  APPLICATIONS_LIST_ERROR_MESSAGES,
+  APPLICATIONS_LIST_PREVIEW_STORAGE,
+} from '@constants/applications-list/applications-list.constants';
 import { IF_MATCH } from '@context/concurrency-context';
 import { PdfService } from '@core/services/pdf.service';
 import { Row } from '@core-types/table/row.types';
@@ -211,6 +215,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
   private readonly envInjector = inject(EnvironmentInjector);
   private readonly appListFormService = inject(ApplicationsListFormService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly previewDestroyRef = inject(DestroyRef);
   private readonly refField = inject(ReferenceDataFacade);
   readonly currentCourtLocations = this.refField.courtLocations;
   readonly courtLocationsLoaded = this.refField.courtLocationsLoaded;
@@ -259,6 +264,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
   private readonly updateRequest = signal<UpdateReq | null>(null);
   readonly updatePending = computed(() => this.updateRequest() !== null);
   private readonly printRequest = signal<BulkPrintRequest | null>(null);
+  private openingPreview?: { popup: Window };
 
   private readonly loadFailed = signal(false);
   readonly listStatus = signal<ApplicationListStatus | undefined>(undefined);
@@ -414,6 +420,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
 
   constructor() {
     super();
+    this.previewDestroyRef.onDestroy(() => this.openingPreview?.popup.close());
     afterNextRender(() => {
       if (this.referenceDataErrorItems().length) {
         this.refField.refresh();
@@ -1293,6 +1300,97 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
+  private previewPrintUrl(listId: string, requestId: string): string {
+    return this.router.serializeUrl(
+      this.router.createUrlTree(['/applications-list', listId, 'preview'], {
+        queryParams: { requestId },
+      }),
+    );
+  }
+
+  async onPreviewPrintContinuous(): Promise<void> {
+    const listId = this.id;
+
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      !listId ||
+      !this.canUseBulkActions ||
+      this.vm().pdfLoading
+    ) {
+      return;
+    }
+
+    this.detailSignalState.patch(clearUpdateNotificationsPatch());
+    const pendingPopup = this.openingPreview?.popup;
+    const popup =
+      pendingPopup && !pendingPopup.closed
+        ? pendingPopup
+        : window.open(
+            '',
+            '_blank',
+            'popup,width=1000,height=800,resizable=yes,scrollbars=yes',
+          );
+
+    if (!popup) {
+      this.patchPrintError('Allow popups for this site to preview print cont.');
+      return;
+    }
+
+    const pendingPreview = { popup };
+    this.openingPreview = pendingPreview;
+
+    // Current requests take precedent
+    const isCurrent = (): boolean =>
+      this.openingPreview === pendingPreview &&
+      !popup.closed &&
+      !this.previewDestroyRef.destroyed;
+
+    popup.focus();
+
+    try {
+      const preview = await this.getBulkPreview(
+        BulkActionType.PRINT_CONTINUOUS,
+        undefined,
+        false,
+        true,
+        isCurrent,
+      );
+
+      if (!isCurrent()) {
+        return;
+      }
+
+      if (this.id !== listId || !preview) {
+        popup.close();
+        return;
+      }
+
+      const entryIds = [...new Set(preview.entryIds)];
+
+      if (!entryIds.length) {
+        popup.close();
+        this.patchPrintError(APPLICATIONS_LIST_ERROR_MESSAGES.noEntriesToPrint);
+        return;
+      }
+
+      const requestId = window.crypto.randomUUID();
+      popup.sessionStorage.setItem(
+        APPLICATIONS_LIST_PREVIEW_STORAGE,
+        JSON.stringify({ requestId, listId, entryIds }),
+      );
+      popup.location.replace(this.previewPrintUrl(listId, requestId));
+    } catch {
+      if (isCurrent()) {
+        popup.close();
+        this.patchPrintError('Unable to load preview. Please try again.');
+      }
+    } finally {
+      if (this.openingPreview === pendingPreview) {
+        this.openingPreview = undefined;
+      }
+    }
+  }
+
   async onPrintPageClick(): Promise<void> {
     // clear any prior messages
     this.detailSignalState.patch(clearUpdateNotificationsPatch());
@@ -1603,6 +1701,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
    * @param entryIds - Explicit IDs, defaulting to the current selected IDs.
    * @param forceIds - Use explicit IDs even when filter selection is active.
    * @param showError - Whether to show API failures in the error summary.
+   * @param isCurrent - Whether the caller still expects the response.
    * @returns Preview response, or `null` if the request fails.
    */
   private async getBulkPreview(
@@ -1610,6 +1709,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     entryIds?: Set<string>,
     forceIds = false,
     showError = true,
+    isCurrent?: () => boolean,
   ): Promise<BulkActionPreviewResponseDto | null> {
     const vm = this.vm();
     const listId = this.id;
@@ -1643,9 +1743,18 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
           applicationListEntryBulkActionPreviewRequestDto: params,
         }),
       );
+
+      if (isCurrent && !isCurrent()) {
+        return null;
+      }
+
       this.detailSignalState.patch({ previewRows: response });
       return response;
     } catch (err) {
+      if (isCurrent && !isCurrent()) {
+        return null;
+      }
+
       const code = getHttpStatus(err);
       let msg: string;
 
