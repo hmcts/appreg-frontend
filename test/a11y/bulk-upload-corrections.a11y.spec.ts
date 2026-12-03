@@ -112,9 +112,23 @@ test('corrects a record by keyboard, restores focus and retains corrections acro
     expect(uploadResponse.status()).toBe(202);
     expect(new URL(page.url()).pathname).toBe(scenario.path);
     await page.waitForSelector('#edit-csv-row-2');
+    const originalFileInput = await page.$(
+      'app-applications-list-bulk-upload input[type="file"]',
+    );
+    expect(originalFileInput).not.toBeNull();
+    await page.waitForSelector(
+      'app-applications-list-bulk-upload .govuk-file-upload-button',
+      { visible: true },
+    );
     await page.focus('#edit-csv-row-2');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#correct-record-heading');
+    expect(
+      await page.$eval(
+        '#bulk-upload-review',
+        (element) => (element as HTMLElement).hidden,
+      ),
+    ).toBe(true);
     await page.focus('a[href="#csv-field-1"]');
     await page.keyboard.press('Enter');
     await page.waitForFunction(
@@ -132,6 +146,29 @@ test('corrects a record by keyboard, restores focus and retains corrections acro
     expect(
       await page.$eval('#error-table', (element) => element.textContent),
     ).toContain('Changes saved');
+
+    expect(
+      await originalFileInput!.evaluate(
+        (input) =>
+          input ===
+          document.querySelector(
+            'app-applications-list-bulk-upload input[type="file"]',
+          ),
+      ),
+    ).toBe(true);
+    expect(
+      await originalFileInput!.evaluate((input) => {
+        if (!(input instanceof HTMLInputElement)) {
+          throw new Error('Expected the original file input');
+        }
+        return input.files?.[0]?.name;
+      }),
+    ).toBe('test.csv');
+    await page.waitForSelector(
+      'app-applications-list-bulk-upload .govuk-file-upload-button',
+      { visible: true },
+    );
+    await originalFileInput!.dispose();
 
     // Leaving the journey protects saved corrections even though no job is active.
     await page.click('app-breadcrumbs a[href="/applications-list"]');

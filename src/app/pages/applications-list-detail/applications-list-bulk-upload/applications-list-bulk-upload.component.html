@@ -8,72 +8,79 @@
     (cancelEdit)="cancelEdit()"
     (draftChanged)="editorDirty.set($event)"
   />
-} @else {
-  @if (vm().fileUploadStatus === 'error') {
-    <app-error-summary
-      [autoFocus]="!returningFromEditor()"
-      [title]="'There is a problem'"
-      [items]="vm().errorSummary"
-      [focusKey]="submitAttempt()"
-    />
-  }
+}
 
-  @if (vm().isValidCSV === false) {
-    <app-error-summary
-      [autoFocus]="!returningFromEditor()"
-      [title]="'There is a problem'"
-      [items]="[{ text: 'Please upload a valid CSV file.' }]"
-      [focusKey]="submitAttempt()"
-      targetId="file-upload-1"
-    />
-  }
+<!-- Keep the enhanced file input and its native selection alive while editing. -->
+<div [hidden]="editingRow() !== null" id="bulk-upload-review">
+  @if (editingRow() === null) {
+    @if (vm().fileUploadStatus === 'error') {
+      <app-error-summary
+        [autoFocus]="!returningFromEditor()"
+        [title]="'There is a problem'"
+        [items]="vm().errorSummary"
+        [focusKey]="submitAttempt()"
+      />
+    }
 
-  @if (
-    vm().bulkUploadFeedback?.kind === 'progress' || vm().isUploadInProgress
-  ) {
-    <app-async-job-progress
-      [heading]="vm().bulkUploadFeedback?.heading ?? 'Upload in progress'"
-      [body]="vm().bulkUploadFeedback?.body ?? 'Uploading file, please wait...'"
-    />
-  }
+    @if (vm().isValidCSV === false) {
+      <app-error-summary
+        [autoFocus]="!returningFromEditor()"
+        [title]="'There is a problem'"
+        [items]="[{ text: 'Please upload a valid CSV file.' }]"
+        [focusKey]="submitAttempt()"
+        targetId="file-upload-1"
+      />
+    }
 
-  @if (vm().bulkUploadFeedback?.kind === 'warning') {
-    <app-notification-banner
-      variant="warning"
-      [title]="vm().bulkUploadFeedback?.title ?? 'Warning'"
-      [heading]="vm().bulkUploadFeedback?.heading ?? ''"
-      [body]="vm().bulkUploadFeedback?.body ?? ''"
-      [autoFocus]="true"
-    />
-  }
+    @if (
+      vm().bulkUploadFeedback?.kind === 'progress' || vm().isUploadInProgress
+    ) {
+      <app-async-job-progress
+        [heading]="vm().bulkUploadFeedback?.heading ?? 'Upload in progress'"
+        [body]="
+          vm().bulkUploadFeedback?.body ?? 'Uploading file, please wait...'
+        "
+      />
+    }
 
-  @if (vm().bulkUploadFeedback?.kind === 'error') {
-    <app-error-summary
-      [autoFocus]="!returningFromEditor()"
-      [title]="vm().bulkUploadFeedback?.heading ?? 'There is a problem'"
-      [items]="
-        [
-          {
-            text: vm().bulkUploadFeedback?.body ?? '',
-            href: errorRows().length > 0 ? '#error-table' : undefined,
-          },
-        ].concat(
-          pendingJobId()
-            ? [
-                {
-                  text: 'Click here to check status',
-                  href: '#retry-upload-status',
-                },
-              ]
-            : []
-        )
-      "
-      [focusKey]="submitAttempt()"
-      (itemSelect)="
-        $event.href === '#retry-upload-status' && onRetryUploadStatus()
-      "
-      id="retry-upload-status"
-    />
+    @if (vm().bulkUploadFeedback?.kind === 'warning') {
+      <app-notification-banner
+        variant="warning"
+        [title]="vm().bulkUploadFeedback?.title ?? 'Warning'"
+        [heading]="vm().bulkUploadFeedback?.heading ?? ''"
+        [body]="vm().bulkUploadFeedback?.body ?? ''"
+        [autoFocus]="true"
+      />
+    }
+
+    @if (vm().bulkUploadFeedback?.kind === 'error') {
+      <app-error-summary
+        [autoFocus]="!returningFromEditor()"
+        [title]="vm().bulkUploadFeedback?.heading ?? 'There is a problem'"
+        [items]="
+          [
+            {
+              text: vm().bulkUploadFeedback?.body ?? '',
+              href: errorRows().length > 0 ? '#error-table' : undefined,
+            },
+          ].concat(
+            pendingJobId()
+              ? [
+                  {
+                    text: 'Click here to check status',
+                    href: '#retry-upload-status',
+                  },
+                ]
+              : []
+          )
+        "
+        [focusKey]="submitAttempt()"
+        (itemSelect)="
+          $event.href === '#retry-upload-status' && onRetryUploadStatus()
+        "
+        id="retry-upload-status"
+      />
+    }
   }
 
   <app-page-header title="Bulk upload applications" />
@@ -271,6 +278,11 @@
       Upload corrected file sends all records for validation. Saving or
       downloading changes does not create applications.
     </p>
+    @if (!corrections.hasChanges()) {
+      <p class="govuk-hint" id="corrected-download-hint">
+        Save a correction to download an updated CSV.
+      </p>
+    }
     <div class="govuk-button-group">
       <button
         type="button"
@@ -289,12 +301,16 @@
         type="button"
         class="govuk-button govuk-button--secondary"
         (click)="downloadCorrectedFile()"
+        [disabled]="!corrections.hasChanges()"
+        [attr.aria-describedby]="
+          !corrections.hasChanges() ? 'corrected-download-hint' : null
+        "
       >
         Download corrected CSV
       </button>
     </div>
   }
-}
+</div>
 
 <app-navigation-warning
   [active]="hasPendingWork()"

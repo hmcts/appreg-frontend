@@ -676,6 +676,9 @@ export class ApplicationsListBulkUpload implements OnInit {
   }
 
   downloadCorrectedFile(): void {
+    if (!this.corrections.hasChanges()) {
+      return;
+    }
     const file = this.corrections.file();
     if (file) {
       saveCsvFile(

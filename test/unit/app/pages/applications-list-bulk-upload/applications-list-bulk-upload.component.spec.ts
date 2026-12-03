@@ -1077,6 +1077,68 @@ describe('ApplicationsListBulkUpload', () => {
       fixture.detectChanges();
     };
 
+    it('preserves the native file input and its selection across editing and saving', () => {
+      prepareCorrection();
+      const element: HTMLElement = fixture.nativeElement;
+      const input =
+        element.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, 'files', {
+        configurable: true,
+        value: [file],
+      });
+      patchState(component, {
+        bulkUploadFeedback: {
+          kind: 'error',
+          heading: 'Bulk upload failed',
+          body: 'Check the record',
+        },
+      });
+      fixture.detectChanges();
+      component.editRecord(2);
+      fixture.detectChanges();
+      expect(
+        element.querySelector<HTMLElement>('#bulk-upload-review')?.hidden,
+      ).toBe(true);
+      expect(element.querySelector('input[type="file"]')).toBe(input);
+      // Only the editor summary remains, avoiding duplicate description IDs.
+      expect(element.querySelectorAll('#error-summary-body')).toHaveLength(1);
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      expect(
+        element.querySelector<HTMLElement>('#bulk-upload-review')?.hidden,
+      ).toBe(false);
+      expect(element.querySelector('input[type="file"]')).toBe(input);
+      expect(input.files?.[0]).toBe(file);
+    });
+
+    it('enables corrected downloads only for saved changes, including after revalidation', () => {
+      prepareCorrection();
+      const element: HTMLElement = fixture.nativeElement;
+      const download = () =>
+        Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
+          (button) => button.textContent?.trim() === 'Download corrected CSV',
+        )!;
+      const createFile = jest
+        .spyOn(component.corrections, 'file')
+        .mockReturnValue(null);
+      expect(download().disabled).toBe(true);
+      component.downloadCorrectedFile();
+      expect(createFile).not.toHaveBeenCalled();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      expect(download().disabled).toBe(false);
+      component.downloadCorrectedFile();
+      expect(createFile).toHaveBeenCalledTimes(1);
+      component.corrections.setErrors(validationErrors);
+      fixture.detectChanges();
+      expect(component.corrections.hasChangesSinceValidation()).toBe(false);
+      expect(download().disabled).toBe(false);
+      component.corrections.save(2, new Map([[1, 'BAD']]));
+      fixture.detectChanges();
+      expect(download().disabled).toBe(true);
+      createFile.mockRestore();
+    });
+
     it('renders a shared sortable table with singular record wording and non-sortable errors/actions', () => {
       prepareCorrection();
       const element: HTMLElement = fixture.nativeElement;
