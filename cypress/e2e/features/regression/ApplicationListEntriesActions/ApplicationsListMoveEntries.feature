@@ -1,6 +1,6 @@
 Feature: Application List Entries - Move
 
-    @regression @applicationsList @ARCPOC-446 @ARCPOC-1741
+    @regression @applicationsList @ARCPOC-446 @ARCPOC-1741 @ARCPOC-1971
     Scenario Outline: Application List - Move Selected Entries to Another Existing List
         Given User Authenticates Via API As "<User>"
         # ── Source list ─────────────────────────────────────────────────────────
@@ -109,12 +109,14 @@ Feature: Application List Entries - Move
         Then User Stores Response Body Property "id" As "targetListId"
         # ── UI flow ─────────────────────────────────────────────────────────────
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | Description | CourtSearch         | Court   | Status | Other location | CJA | CJASearch |
             | <SearchDate> |      |             | <courtLocationCode> | <Court> |        |                |     |           |
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date          | Time   | Location | Description         | Entries   | Status   |
             | <DisplayDate> | <Time> | <Court>  | <SourceDescription> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         Then User Should See The Button "Actions" Is Disabled
         # Select entries 1 and 2 to move
@@ -124,6 +126,7 @@ Feature: Application List Entries - Move
             | 2               | ACC-E2-{RANDOM} | Sarah Johnson {SCENARIO_ID} | Greenfield Consulting {SCENARIO_ID} | B1 1AA   | Collection Order - Financial Penalty Account | No  |          |
         Then User Should See The Button "Actions" Is Enabled
         When User Clicks "Actions" Then "Move entries" From Caption Menu In Table "Entries"
+        Then User Sees Title of Page Contains "Move applications"
         Then User See "Move applications" On The Page
         Then User Should See Row In Table "You are moving the following application(s)" With Values:
             | Applicant                   | Respondent                          | Application title                            | Fee required | Resulted |
@@ -136,6 +139,7 @@ Feature: Application List Entries - Move
             | Date          | Time         | Location | Description         | Entries | Status   |
             | <DisplayDate> | <TargetTime> | <Court>  | <TargetDescription> | 0       | <Status> |
         # ── Move confirm page ───────────────────────────────────────────────────
+        Then User Sees Title of Page Contains "Move applications confirmation"
         Then User See "Are you sure you want to move these applications to this application list?" On The Page
         Then User Should See Row In Table "You are moving the following application(s)" With Values:
             | Applicant                   | Respondent                          | Application title                            | Fee required | Resulted |
@@ -174,7 +178,7 @@ Feature: Application List Entries - Move
             | User  | APIDate  | Time           | TargetTime     | Status | SourceDescription                         | TargetDescription                          | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                     |
             | user2 | todayiso | timenowhhmm-3h | timenowhhmm-4h | OPEN   | Source list to move at Test_{SCENARIO_ID} | Target list for move at Test_{SCENARIO_ID} | BCC026            | today      | todayDisplay | 3       | Bristol Crown Court Set 3 |
 
-    @regression @applicationsList @ARCPOC-446 @ARCPOC-1741
+    @regression @applicationsList @ARCPOC-446 @ARCPOC-1741 @ARCPOC-1971
     Scenario Outline: Application List - Move Selected Entries to a New List with Validation
         Given User Authenticates Via API As "<User>"
         # ── API setup: source list + entries ────────────────────────────────────
@@ -277,12 +281,14 @@ Feature: Application List Entries - Move
         Then User Stores Response Body Property "id" As "entryId3"
         # ── UI flow ─────────────────────────────────────────────────────────────
         When User Signs In With Microsoft SSO As "<User>"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | Description | CourtSearch         | Court   | Status | Other location | CJA | CJASearch |
             | <SearchDate> |      |             | <courtLocationCode> | <Court> |        |                |     |           |
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date          | Time         | Location | Description         | Entries   | Status   |
             | <DisplayDate> | <SourceTime> | <Court>  | <SourceDescription> | <Entries> | <Status> |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         Then User Should See The Button "Actions" Is Disabled
         # Select entries 1 and 2 to move
@@ -292,6 +298,7 @@ Feature: Application List Entries - Move
             | 2               | ACC-E2-{RANDOM} | Sarah Johnson {SCENARIO_ID} | Greenfield Consulting {SCENARIO_ID} | B1 1AA   | Collection Order - Financial Penalty Account | No  |          |
         Then User Should See The Button "Actions" Is Enabled
         When User Clicks "Actions" Then "Move entries" From Caption Menu In Table "Entries"
+        Then User Sees Title of Page Contains "Move applications"
         Then User See "Move applications" On The Page
         # Verify selected entries shown on Move page
         Then User Should See Row In Table "You are moving the following application(s)" With Values:
@@ -300,6 +307,8 @@ Feature: Application List Entries - Move
             | Sarah Johnson {SCENARIO_ID} | Greenfield Consulting {SCENARIO_ID} | Collection Order - Financial Penalty Account | No           |          |
         # Navigate to Create new list form from Move page
         Then User Clicks On The Link "Create new list"
+        Then User Sees Title of Page Contains "Create new applications list"
+        Then User See "Create new applications list" On The Page
         # ── Validation checks on Create form ────────────────────────────────────
         When User Clicks On The "Create" Button
         Then User Sees Validation Error Banner "There is a problem Enter day, month and year Enter valid hours and minutes Description is required Enter a court, or an other location and criminal justice area"
@@ -327,6 +336,7 @@ Feature: Application List Entries - Move
         Then User Selects "<CJA>" From The Textbox "Criminal justice area" Autocomplete By Typing "<CJASearch>"
         When User Clicks On The "Create" Button
         # ── Move confirm page ────────────────────────────────────────────────────
+        Then User Sees Title of Page Contains "Move applications confirmation"
         Then User See "Are you sure you want to move these applications to this application list?" On The Page
         Then User Should See Row In Table "You are moving the following application(s)" With Values:
             | Applicant                   | Respondent                          | Application title                            | Fee required | Resulted |

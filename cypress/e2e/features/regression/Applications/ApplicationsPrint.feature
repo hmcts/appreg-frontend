@@ -1,6 +1,6 @@
 Feature: Applications Print
 
-    @regression @ARCPOC-214 @ARCPOC-1330 @ARCPOC-1329 @ARCPOC-1351 @ARCPOC-1512
+    @regression @ARCPOC-214 @ARCPOC-1330 @ARCPOC-1329 @ARCPOC-1351 @ARCPOC-1512 @ARCPOC-1971
     Scenario Outline: Print selected applications from Applications search page
         # Setup: Create Application List and Entry via API
         Given User Authenticates Via API As "<User>"
@@ -278,6 +278,7 @@ Feature: Applications Print
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Searches Applications With:
             | Date | CourtSearch | Court | Applicant organisation | Applicant surname | Respondent organisation | Respondent surname | Select application status | Respondent post code | CJASearch | Criminal justice area | Other location description | Standard applicant code | Account reference | Application title |

@@ -296,6 +296,7 @@ export class ApplicationsListEntryDetail implements OnInit {
     message: SuccessBanner;
   } | null>(null);
   readonly sectionSaveStatus = signal('');
+  readonly feeSaveDescription = signal('');
   private sectionSaveTrigger: HTMLElement | null = null;
   readonly savedApplicationCodeLoaded = signal(false);
   readonly newerApplicationCodeVersionExists = signal(false);
@@ -1015,6 +1016,7 @@ export class ApplicationsListEntryDetail implements OnInit {
 
   onAddFeeDetails(payload: AddFeeDetailsPayload): void {
     this.sectionSaveStatus.set('');
+    this.feeSaveDescription.set('');
     if (this.blockSaveWithoutApplicationCode()) {
       return;
     }
@@ -1086,6 +1088,9 @@ export class ApplicationsListEntryDetail implements OnInit {
         ? { ...bannerText, body: 'Fee details saved.' }
         : bannerText,
       returningFromPaymentReference,
+      isFeeAddition
+        ? `${feeStatuses.length} ${feeStatuses.length === 1 ? 'fee status' : 'fee statuses'} in the table.`
+        : undefined,
     );
     const { entryUpdateDto, response } = this.feeSaveFacade.save(
       this.appListEntryDetailState().appListId,
@@ -1667,6 +1672,7 @@ export class ApplicationsListEntryDetail implements OnInit {
     section: ConfirmationSection,
     message: SuccessBanner,
     returningFromPaymentReference = false,
+    feeDescription?: string,
   ): () => void {
     const trigger = isPlatformBrowser(this.platformId)
       ? document.activeElement
@@ -1684,6 +1690,9 @@ export class ApplicationsListEntryDetail implements OnInit {
           ? trigger
           : null;
       this.sectionConfirmation.set(confirmation);
+      if (feeDescription) {
+        this.feeSaveDescription.set(feeDescription);
+      }
       focusLocalBanner(this.platformId, `#${section}-save-banner`, () => {
         if (
           this.destroyRef.destroyed ||
@@ -1713,7 +1722,11 @@ export class ApplicationsListEntryDetail implements OnInit {
           return true;
         }
         // The user has moved on: announce completion without reopening a section.
-        this.sectionSaveStatus.set(`${message.heading}. ${message.body}`);
+        this.sectionSaveStatus.set(
+          feeDescription
+            ? `${message.body} ${feeDescription}`
+            : `${message.heading}. ${message.body}`,
+        );
         return false;
       });
     };
@@ -1754,12 +1767,14 @@ export class ApplicationsListEntryDetail implements OnInit {
     this.sectionSaveTrigger = null;
     this.sectionConfirmation.set(null);
     this.sectionSaveStatus.set('');
+    this.feeSaveDescription.set('');
   }
 
   resetSuccessBanner(): void {
     this.sectionSaveTrigger = null;
     this.sectionConfirmation.set(null);
     this.sectionSaveStatus.set('');
+    this.feeSaveDescription.set('');
     this.appListEntryDetailPatch({ successBanner: null });
   }
 

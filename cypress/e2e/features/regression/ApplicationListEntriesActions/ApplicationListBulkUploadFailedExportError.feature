@@ -1,6 +1,6 @@
 Feature: Application List - Export Failed Bulk Upload With Original Data And Validation Errors
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1506
+    @regression @applicationsList @applicationListEntry @ARCPOC-1506 @ARCPOC-1971
     Scenario Outline: Application List - Export Multiple Bulk Upload Validation Errors For Modernised Respondent Data Row Values
         # Application List Setup
         Given User Authenticates Via API As "<User>"
@@ -20,6 +20,7 @@ Feature: Application List - Export Failed Bulk Upload With Original Data And Val
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         # Export is unavailable before validation errors exist
         Then User Should Not See The Button "Export the file with errors shown"

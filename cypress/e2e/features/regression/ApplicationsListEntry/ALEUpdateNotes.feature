@@ -1,6 +1,6 @@
 Feature: Applications List Entry Notes Update
 
-    @regression @applicationListEntry @ARCPOC-1333 @ARCPOC-1567
+    @regression @applicationListEntry @ARCPOC-1333 @ARCPOC-1567 @ARCPOC-1971
     Scenario: Validate Update Notes Screen and process for Application with Existing Application Notes
         Given User Authenticates Via API As "user1"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -68,6 +68,7 @@ Feature: Applications List Entry Notes Update
         Then User Verify The Page URL Contains "#list-details"
         Then User Verifies The "List description" Textarea Has Value "Entry update Notes {SCENARIO_ID}"
         When User Clicks "Actions" Then "Close list" From The Page Header Menu
+        Then User Sees Title of Page Contains "Applications list close"
         Then User Sees Warning Alert "This action will close the list, and no further updates to the applications will be allowed"
         Then User See "Are you sure you want to close this application list?" On The Page
         When User Clicks On The "Continue" Button
@@ -81,6 +82,7 @@ Feature: Applications List Entry Notes Update
         When User Clicks "Update notes" Button In Row Of Table "Application list entries" With:
             | Applicant                  | Respondent                |
             | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} |
+        Then User Sees Title of Page Contains "Update application notes"
         Then User Verifies The "Application notes" Textbox Has Value "Original Note with ref {SCENARIO_ID}"
         Then User Verifies The "Additional notes" Textbox Is Empty
         Then User Should See The Textbox "Additional notes" Is Enabled
@@ -102,7 +104,7 @@ Feature: Applications List Entry Notes Update
         Then User Verifies The "Application notes" Textbox Has Value "Original Note with ref {SCENARIO_ID} Some value"
         Then User Verifies The "Additional notes" Textbox Is Empty
 
-    @regression @applicationListEntry @ARCPOC-1747
+    @regression @applicationListEntry @ARCPOC-1747 @ARCPOC-1971
     Scenario: Validate Update Notes Screen and process for Application with No Existing Application Notes
         Given User Authenticates Via API As "user1"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -170,6 +172,7 @@ Feature: Applications List Entry Notes Update
         Then User Verify The Page URL Contains "#list-details"
         Then User Verifies The "List description" Textarea Has Value "Entry update Notes {SCENARIO_ID}"
         When User Clicks "Actions" Then "Close list" From The Page Header Menu
+        Then User Sees Title of Page Contains "Applications list close"
         Then User Sees Warning Alert "This action will close the list, and no further updates to the applications will be allowed"
         Then User See "Are you sure you want to close this application list?" On The Page
         When User Clicks On The "Continue" Button
@@ -182,6 +185,7 @@ Feature: Applications List Entry Notes Update
         When User Clicks "Update notes" Button In Row Of Table "Application list entries" With:
             | Applicant                  | Respondent                |
             | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} |
+        Then User Sees Title of Page Contains "Update application notes"
         Then User Should Not See The Textbox "Application notes"
         Then User See "There are no existing application notes." On The Page
         Then User Verifies The "Additional notes" Textbox Is Empty

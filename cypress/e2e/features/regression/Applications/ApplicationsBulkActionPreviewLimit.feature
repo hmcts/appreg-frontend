@@ -1,6 +1,6 @@
 Feature: Applications Details Bulk Action Preview Limit Validation
 
-    @ignore @applicationsList @applicationListEntry @ARCPOC-222 @ARCPOC-1513 @ARCPOC-1832
+    @ignore @applicationsList @applicationListEntry @ARCPOC-222 @ARCPOC-1513 @ARCPOC-1832 @ARCPOC-1971
     Scenario Outline: Verify Validation Error Message For Application List Entries Details Bulk Action Preview Limit
         Given User Authenticates Via API As "user1"
         When User Makes POST API Request To "/application-lists" With Object Builder:
@@ -18,8 +18,10 @@ Feature: Applications Details Bulk Action Preview Limit Validation
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Lists" With:
             | Date         | Time           | Location                          | Description                            | Entries | Status |
             | todaydisplay | timenowhhmm-2h | Leeds Combined Court Centre Set 7 | Test Data List 1051 ALEs {SCENARIO_ID} | 0       | OPEN   |
+        Then User Sees Title of Page Contains "Applications list details"
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         When User Uploads The File "bulk-upload-entries-preview-limit.csv"
         When User Clicks On The "Upload file" Button

@@ -3742,9 +3742,12 @@ describe('ApplicationsListEntryDetail', () => {
     spy.mockRestore();
   });
 
-  it.each([false, true])(
-    'onAddFeeDetails saves isolated fee changes and respects moved focus: %s',
-    fakeAsync((movedFocus: boolean) => {
+  it.each([
+    [false, 1],
+    [true, 2],
+  ] as const)(
+    'onAddFeeDetails respects moved focus %s and announces %s saved statuses',
+    fakeAsync((movedFocus: boolean, count: number) => {
       const next: FeeStatus[] = [
         {
           paymentStatus: 'Paid',
@@ -3753,6 +3756,10 @@ describe('ApplicationsListEntryDetail', () => {
         } as unknown as FeeStatus,
       ];
 
+      if (count === 2) {
+        next.push({ ...next[0] });
+      }
+      const announcement = `Fee details saved. ${count} ${count === 1 ? 'fee status' : 'fee statuses'} in the table.`;
       const spy = jest
         .spyOn(civilFeeUtils, 'updateFeeStatusesControl')
         .mockReturnValue({ next, changed: true });
@@ -3798,6 +3805,7 @@ describe('ApplicationsListEntryDetail', () => {
       try {
         component.onAddFeeDetails(payload);
         expect(component.sectionConfirmation()).toBeNull();
+        expect(component.feeSaveDescription()).toBe('');
         if (movedFocus) {
           otherControl.focus();
         }
@@ -3809,15 +3817,23 @@ describe('ApplicationsListEntryDetail', () => {
         globalThis.structuredClone = originalClone;
       }
 
-      if (movedFocus) {
-        expect(component.sectionSaveStatus()).toContain('Fee details saved.');
-      } else {
-        expect(component.sectionSaveStatus()).toBe('');
-      }
+      expect(component.sectionSaveStatus()).toBe(
+        movedFocus ? announcement : '',
+      );
+      expect(component.feeSaveDescription()).toBe(
+        `${count} ${count === 1 ? 'fee status' : 'fee statuses'} in the table.`,
+      );
+      expect(
+        fixture.nativeElement.querySelector(
+          'app-civil-fee-section [role="status"]',
+        ),
+      ).toBeNull();
       expect(component.vm().successBanner).toBeNull();
       const banner = fixture.nativeElement.querySelector('#fees-save-banner');
       expect(banner.textContent).toContain('Fee details saved.');
       expect(banner.querySelector('.moj-alert__heading')).toBeNull();
+      expect(banner.getAttribute('aria-label')).toBe(announcement);
+      expect(banner.textContent).not.toContain('in the table.');
       expect(document.activeElement).toBe(movedFocus ? otherControl : banner);
       const dismiss = banner.querySelector('.moj-alert__dismiss');
       dismiss.focus();
@@ -3883,9 +3899,13 @@ describe('ApplicationsListEntryDetail', () => {
       paymentReference: 'NEW',
     };
 
+    component.feeSaveDescription.set(
+      'Fee details saved. 1 fee status in the table.',
+    );
     component.sectionSaveStatus.set('Fee details saved.');
     component.onAddFeeDetails(payload);
     expect(component.sectionSaveStatus()).toBe('');
+    expect(component.feeSaveDescription()).toBe('');
     expect(component.sectionConfirmation()).toBeNull();
 
     expect(component.form.controls.feeStatuses.value).toEqual(previous);

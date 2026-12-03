@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "sideEffects": false,
   "engines": {
-    "node": ">=24.22.1"
+    "node": ">=24.22.2"
   },
   "scripts": {
     "ng": "ng",
@@ -212,7 +212,7 @@
     "@opentelemetry/core": "2.8.0",
     "dompurify": "3.4.18",
     "form-data": "4.0.6",
-    "tar": "7.5.24",
+    "tar": "8.0.2",
     "serialize-javascript": "^7.0.5",
     "undici": "^6.27.0",
     "@hono/node-server": "^2.0.0",
@@ -230,7 +230,8 @@
     "zod": "^4.6.6",
     "@azure/msal-node": "^7.1.0",
     "minimatch": "^11.0.1",
-    "@opentelemetry/instrumentation-http": "^0.222.0"
+    "@opentelemetry/instrumentation-http": "^0.222.0",
+    "node-gyp@npm:latest": "patch:node-gyp@npm%3A12.2.0#~/.yarn/patches/node-gyp-npm-12.2.0-11f8fe84f1.patch"
   },
   "packageManager": "yarn@4.10.3"
 }
