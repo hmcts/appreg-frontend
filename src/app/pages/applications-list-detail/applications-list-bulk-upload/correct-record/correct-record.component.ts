@@ -1,4 +1,4 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -17,7 +17,7 @@ import { ErrorSummaryComponent } from '@components/error-summary/error-summary.c
 
 @Component({
   selector: 'app-bulk-upload-correct-record',
-  imports: [ErrorSummaryComponent],
+  imports: [ErrorSummaryComponent, NgTemplateOutlet],
   templateUrl: './correct-record.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
@@ -30,14 +30,24 @@ export class CorrectRecordComponent implements AfterViewInit {
   readonly draft = signal<ReadonlyMap<number, string>>(new Map());
   readonly submitAttempt = signal(0);
   readonly localErrors = signal<{ text: string; href: string }[]>([]);
-  readonly errorItems = computed(() =>
-    this.fields()
+  readonly respondentFields = computed(() =>
+    this.fields().filter((field) => field.header.startsWith('RESP_')),
+  );
+  readonly respondentErrors = computed(() => [
+    ...new Set(this.fields().flatMap((field) => field.groupMessages)),
+  ]);
+  readonly errorItems = computed(() => [
+    ...this.respondentErrors().map((text) => ({
+      text,
+      href: '#csv-respondent-details',
+    })),
+    ...this.fields()
       .filter((field) => field.messages.length)
       .map((field) => ({
         text: `${field.label}: ${field.messages.join(' ')}`,
         href: `#csv-field-${field.column}`,
       })),
-  );
+  ]);
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
 
@@ -66,10 +76,7 @@ export class CorrectRecordComponent implements AfterViewInit {
   save(): void {
     this.submitAttempt.update((value) => value + 1);
     const errors = this.fields()
-      .filter(
-        (field) =>
-          field.messages.length && this.value(field).includes('\u0000'),
-      )
+      .filter((field) => field.editable && this.value(field).includes('\u0000'))
       .map((field) => ({
         text: `${field.label} contains an unsupported character.`,
         href: `#csv-field-${field.column}`,

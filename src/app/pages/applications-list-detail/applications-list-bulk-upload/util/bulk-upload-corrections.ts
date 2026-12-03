@@ -15,6 +15,8 @@ export interface CorrectionField {
   label: string;
   value: string;
   messages: string[];
+  groupMessages: string[];
+  editable: boolean;
 }
 
 const FIELD_HEADERS: Record<string, string[]> = {
@@ -71,13 +73,17 @@ export function csvFieldLabel(header: string): string {
   );
 }
 
+function isRespondentError(location: string | null): boolean {
+  const field = location?.split('.').pop() ?? '';
+  return field === 'RESPONDENT' || field.startsWith('RESP_NAME_ORG/');
+}
+
 export function columnsForError(
   location: string | null,
   headers: string[],
 ): number[] {
   const field = location?.split('.').pop() ?? '';
-  const respondentGroup =
-    field === 'RESPONDENT' || field.startsWith('RESP_NAME_ORG/');
+  const respondentGroup = isRespondentError(location);
   const names = FIELD_HEADERS[field];
   return headers.flatMap((header, column) => {
     const matches = respondentGroup
@@ -137,9 +143,7 @@ export class BulkUploadCorrections {
             .map((error) => error.message ?? 'Check this record.'),
         ),
       ],
-      editable: this.fields(rowNumber).some(
-        (field) => field.messages.length > 0,
-      ),
+      editable: this.fields(rowNumber).some((field) => field.editable),
       changed: this.changedRows().has(rowNumber),
       hasUnmappedErrors: this.errors().some(
         (error) =>
@@ -167,7 +171,22 @@ export class BulkUploadCorrections {
     if (!csv || !row) {
       return [];
     }
+    const rowErrors = this.errors().filter(
+      (error) => error.rowNumber === rowNumber,
+    );
     return csv.headers.map((header, column) => ({
+      editable: rowErrors.some((error) =>
+        columnsForError(error.location, csv.headers).includes(column),
+      ),
+      groupMessages: header.startsWith('RESP_')
+        ? [
+            ...new Set(
+              rowErrors
+                .filter((error) => isRespondentError(error.location))
+                .map((error) => error.message ?? 'Check respondent details.'),
+            ),
+          ]
+        : [],
       header,
       column,
       label: csvFieldLabel(header),
@@ -181,6 +200,7 @@ export class BulkUploadCorrections {
             .filter(
               (error) =>
                 error.rowNumber === rowNumber &&
+                !isRespondentError(error.location) &&
                 columnsForError(error.location, csv.headers).includes(column),
             )
             .map((error) => error.message ?? 'Check this field.'),
@@ -197,7 +217,7 @@ export class BulkUploadCorrections {
     const edits = new Map(this.edits());
     const rowEdits = new Map(edits.get(rowNumber - 2));
     let changed = false;
-    for (const field of fields.filter((item) => item.messages.length)) {
+    for (const field of fields.filter((item) => item.editable)) {
       const value = values.get(field.column);
       if (value === undefined || value === field.value) {
         continue;

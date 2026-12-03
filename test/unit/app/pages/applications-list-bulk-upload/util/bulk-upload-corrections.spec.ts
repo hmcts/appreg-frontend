@@ -114,6 +114,68 @@ describe('bulk upload corrections', () => {
     ).toEqual([0, 1]);
   });
 
+  it.each([
+    ['RESP_FORENAME1', 'RESP_SURNAME', 'RESPONDENT'],
+    [
+      'RESP_FIRST_NAME',
+      'RESP_LAST_NAME',
+      'RESP_NAME_ORG/RESP_FORENAME1/RESP_SURNAME',
+    ],
+  ])(
+    'separates group errors from field errors and saves name corrections for %s',
+    (firstName, lastName, location) => {
+      state.reset(
+        parseUploadCsv(
+          `RESP_NAME_ORG|${firstName}|${lastName}|RESP_POSTCODE|EXTRA\nExample organisation|Example|Person|invalid|keep`,
+        ),
+      );
+      state.setErrors([
+        {
+          ...error(2, location),
+          message: 'Respondent cannot be both organisation and person',
+        },
+        { ...error(2, 'postcode'), message: 'Invalid postcode' },
+      ]);
+      const fields = state.fields(2);
+      expect(fields[0]).toMatchObject({
+        editable: true,
+        messages: [],
+        groupMessages: ['Respondent cannot be both organisation and person'],
+      });
+      expect(fields[3].messages).toEqual(['Invalid postcode']);
+      expect(state.records()[0].editable).toBe(true);
+      state.save(
+        2,
+        new Map([
+          [0, ''],
+          [4, 'ignored'],
+        ]),
+      );
+      expect(state.fields(2)[0].value).toBe('');
+      expect(state.fields(2)[1].value).toBe('Example');
+      expect(state.fields(2)[4].value).toBe('keep');
+      const corrected = parseUploadCsv(
+        writeUploadCsv(state.csv()!, state.edits()),
+      );
+      expect(corrected.records[0].map((cell) => cell.value)).toEqual([
+        '',
+        'Example',
+        'Person',
+        'invalid',
+        'keep',
+      ]);
+      state.setErrors([
+        { ...error(2, location), message: 'Respondent details are missing' },
+      ]);
+      expect(state.fields(2)[3].messages).toEqual([]);
+      expect(state.fields(2)[0].groupMessages).toEqual([
+        'Respondent details are missing',
+      ]);
+      state.save(2, new Map([[0, 'Corrected organisation']]));
+      expect(state.fields(2)[0].value).toBe('Corrected organisation');
+    },
+  );
+
   it('clears contents and edits when replacing or completing an upload', () => {
     state.setErrors([error(2, 'applicationCode')]);
     state.save(2, new Map([[1, 'FIXED']]));

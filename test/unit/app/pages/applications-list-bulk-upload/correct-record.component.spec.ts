@@ -18,6 +18,8 @@ describe('CorrectRecordComponent', () => {
         label: 'Application code',
         value: 'BAD',
         messages: ['Check the code'],
+        groupMessages: [],
+        editable: true,
       },
       {
         column: 1,
@@ -25,6 +27,8 @@ describe('CorrectRecordComponent', () => {
         label: 'Extra',
         value: 'Unchanged',
         messages: [],
+        groupMessages: [],
+        editable: false,
       },
     ]);
     fixture.detectChanges();
@@ -55,6 +59,72 @@ describe('CorrectRecordComponent', () => {
     expect(saved).toHaveBeenCalledWith(new Map([[0, 'FIXED']]));
     expect(fixture.nativeElement.querySelectorAll('textarea')).toHaveLength(1);
     expect(fixture.componentInstance.fields()[0].value).toBe('BAD');
+  });
+
+  it('retains error styling and its message while a correction awaits revalidation', () => {
+    const element: HTMLElement = fixture.nativeElement;
+    const textarea = element.querySelector('textarea')!;
+    textarea.value = 'CHANGED';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(textarea.classList.contains('govuk-textarea--error')).toBe(true);
+    expect(textarea.closest('.govuk-form-group--error')).not.toBeNull();
+    expect(element.querySelector('#csv-error-0')?.textContent).toContain(
+      'Check the code',
+    );
+    expect(element.querySelector('a[href="#csv-field-0"]')).not.toBeNull();
+  });
+
+  it('presents respondent errors once per group, retaining specific contact errors and accessible editing', async () => {
+    fixture.componentRef.setInput('fields', [
+      {
+        column: 0,
+        header: 'RESP_NAME_ORG',
+        label: 'Respondent organisation name',
+        value: '',
+        editable: true,
+        messages: [],
+        groupMessages: ['Check respondent identity'],
+      },
+      {
+        column: 1,
+        header: 'RESP_FIRST_NAME',
+        label: 'Respondent first name',
+        value: '',
+        editable: true,
+        messages: [],
+        groupMessages: ['Check respondent identity'],
+      },
+      {
+        column: 2,
+        header: 'RESP_POSTCODE',
+        label: 'Respondent postcode',
+        value: 'invalid',
+        editable: true,
+        messages: ['Invalid postcode'],
+        groupMessages: ['Check respondent identity'],
+      },
+    ]);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelectorAll('app-error-summary a')).toHaveLength(2);
+    expect(
+      element.querySelector('a[href="#csv-respondent-details"]'),
+    ).not.toBeNull();
+    expect(element.querySelectorAll('#csv-respondent-error')).toHaveLength(1);
+    expect(element.querySelector('#csv-error-0')).toBeNull();
+    expect(element.querySelector('#csv-error-2')?.textContent).toContain(
+      'Invalid postcode',
+    );
+    expect(element.querySelectorAll('textarea')).toHaveLength(3);
+    const saved = jest.fn();
+    fixture.componentInstance.saveRecord.subscribe(saved);
+    const textarea = element.querySelector('textarea')!;
+    textarea.value = 'Example organisation';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenCalledWith(new Map([[0, 'Example organisation']]));
+    expect((await axe(element)).violations).toEqual([]);
   });
 
   it('Cancel requests cancellation without saving the draft', () => {
