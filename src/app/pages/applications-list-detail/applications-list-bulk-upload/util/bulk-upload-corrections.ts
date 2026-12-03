@@ -103,6 +103,7 @@ export class BulkUploadCorrections {
   readonly csv = signal<UploadCsv | null>(null);
   readonly errors = signal<UploadRowError[]>([]);
   readonly edits = signal<CsvEdits>(new Map());
+  private validationEdits: CsvEdits = new Map();
   readonly changedRows = signal<ReadonlySet<number>>(new Set());
   readonly hasChanges = computed(() => this.edits().size > 0);
   readonly hasChangesSinceValidation = computed(
@@ -153,7 +154,25 @@ export class BulkUploadCorrections {
     }));
   });
 
+  readonly remainingCorrections = computed(
+    () =>
+      this.records().filter((record) => record.editable && !record.changed)
+        .length,
+  );
+  readonly requiresExternalCorrection = computed(
+    () =>
+      !this.canMapRows() ||
+      this.records().some((record) => record.hasUnmappedErrors),
+  );
+  readonly canUploadCorrections = computed(
+    () =>
+      this.records().length > 0 &&
+      !this.requiresExternalCorrection() &&
+      this.remainingCorrections() === 0,
+  );
+
   reset(csv: UploadCsv | null = null): void {
+    this.validationEdits = new Map();
     this.csv.set(csv);
     this.errors.set([]);
     this.edits.set(new Map());
@@ -161,6 +180,7 @@ export class BulkUploadCorrections {
   }
 
   setErrors(errors: UploadRowError[]): void {
+    this.validationEdits = this.edits();
     this.errors.set(errors);
     this.changedRows.set(new Set());
   }
@@ -238,7 +258,22 @@ export class BulkUploadCorrections {
       edits.delete(rowNumber - 2);
     }
     this.edits.set(edits);
-    this.changedRows.update((rows) => new Set([...rows, rowNumber]));
+    const validatedEdits =
+      this.validationEdits.get(rowNumber - 2) ?? new Map<number, string>();
+    const differsFromValidation =
+      rowEdits.size !== validatedEdits.size ||
+      [...rowEdits].some(
+        ([column, value]) => validatedEdits.get(column) !== value,
+      );
+    this.changedRows.update((rows) => {
+      const updated = new Set(rows);
+      if (differsFromValidation) {
+        updated.add(rowNumber);
+      } else {
+        updated.delete(rowNumber);
+      }
+      return updated;
+    });
   }
 
   file(): File | null {

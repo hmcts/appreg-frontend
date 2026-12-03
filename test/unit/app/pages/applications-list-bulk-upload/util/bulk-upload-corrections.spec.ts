@@ -176,6 +176,36 @@ describe('bulk upload corrections', () => {
     },
   );
 
+  it('requires an amendment to every flagged record since the latest validation', () => {
+    state.setErrors([error(2, 'applicationCode'), error(3, 'applicationCode')]);
+    expect(state.remainingCorrections()).toBe(2);
+    expect(state.canUploadCorrections()).toBe(false);
+    state.save(2, new Map([[1, 'FIXED']]));
+    expect(state.remainingCorrections()).toBe(1);
+    expect(state.canUploadCorrections()).toBe(false);
+    state.save(3, new Map([[1, 'UPDATED']]));
+    expect(state.canUploadCorrections()).toBe(true);
+    state.save(2, new Map([[1, 'BAD']]));
+    expect(state.canUploadCorrections()).toBe(false);
+    state.save(2, new Map([[1, 'FIXED']]));
+    state.setErrors([error(2, 'applicationCode')]);
+    expect(state.remainingCorrections()).toBe(1);
+    state.save(2, new Map([[1, 'FIXED']]));
+    expect(state.canUploadCorrections()).toBe(false);
+    state.save(2, new Map([[1, 'SECOND_EDIT']]));
+    expect(state.canUploadCorrections()).toBe(true);
+    state.save(2, new Map([[1, 'FIXED']]));
+    expect(state.canUploadCorrections()).toBe(false);
+  });
+
+  it('requires external correction for unmapped errors even after editable fields change', () => {
+    state.setErrors([error(2, 'applicationCode'), error(2, 'UNKNOWN_FIELD')]);
+    state.save(2, new Map([[1, 'FIXED']]));
+    expect(state.requiresExternalCorrection()).toBe(true);
+    expect(state.canUploadCorrections()).toBe(false);
+    expect(state.hasChanges()).toBe(true);
+  });
+
   it('clears contents and edits when replacing or completing an upload', () => {
     state.setErrors([error(2, 'applicationCode')]);
     state.save(2, new Map([[1, 'FIXED']]));

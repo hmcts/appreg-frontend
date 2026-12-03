@@ -1116,7 +1116,7 @@ describe('ApplicationsListBulkUpload', () => {
       const element: HTMLElement = fixture.nativeElement;
       const download = () =>
         Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
-          (button) => button.textContent?.trim() === 'Download corrected CSV',
+          (button) => button.textContent?.trim() === 'Download edited CSV',
         )!;
       const createFile = jest
         .spyOn(component.corrections, 'file')
@@ -1204,6 +1204,32 @@ describe('ApplicationsListBulkUpload', () => {
       component.saveRecord(new Map([[1, 'FIXED']]));
       expect(component.correctionPage()).toBe(0);
       expect(component.correctionRows()[0].rowNumber).toBe(13);
+    });
+
+    it('blocks corrected uploads until every flagged record has a saved amendment', () => {
+      prepareCorrection();
+      component.corrections.setErrors([
+        validationErrors[0],
+        { ...validationErrors[0], rowNumber: 3 },
+      ]);
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const upload = Array.from(element.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Upload corrected file',
+      )!;
+      expect(upload.disabled).toBe(true);
+      expect(
+        element.querySelector('#correction-upload-hint')?.textContent,
+      ).toContain('record');
+      component.uploadCorrectedFile();
+      expect(
+        actionsApiMock.bulkUploadApplicationListEntries,
+      ).not.toHaveBeenCalled();
+      component.corrections.save(3, new Map([[1, 'ALSO_FIXED']]));
+      fixture.detectChanges();
+      expect(upload.disabled).toBe(false);
+      expect(element.querySelector('#correction-upload-hint')).toBeNull();
     });
 
     it('opens a focused editor, saves corrections and submits the full corrected dataset', async () => {

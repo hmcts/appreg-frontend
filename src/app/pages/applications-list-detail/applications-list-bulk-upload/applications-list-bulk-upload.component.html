@@ -278,6 +278,18 @@
       Upload corrected file sends all records for validation. Saving or
       downloading changes does not create applications.
     </p>
+    @if (corrections.requiresExternalCorrection()) {
+      <p class="govuk-body" id="correction-upload-hint">
+        Some errors cannot be corrected on this page. Correct these in your CSV,
+        then select and upload the updated file using Upload file above.
+      </p>
+    } @else if (corrections.remainingCorrections()) {
+      <p class="govuk-body" id="correction-upload-hint" aria-live="polite">
+        Edit the remaining {{ corrections.remainingCorrections() }}
+        {{ corrections.remainingCorrections() === 1 ? 'record' : 'records' }}
+        with errors before uploading.
+      </p>
+    }
     @if (!corrections.hasChanges()) {
       <p class="govuk-hint" id="corrected-download-hint">
         Save a correction to download an updated CSV.
@@ -288,11 +300,14 @@
         type="button"
         class="govuk-button"
         (click)="uploadCorrectedFile()"
+        [attr.aria-describedby]="
+          !corrections.canUploadCorrections() ? 'correction-upload-hint' : null
+        "
         [disabled]="
           hasPendingUpload() ||
           isReadingFile() ||
           vm().isValidCSV === false ||
-          !corrections.hasChangesSinceValidation()
+          !corrections.canUploadCorrections()
         "
       >
         Upload corrected file
@@ -306,7 +321,7 @@
           !corrections.hasChanges() ? 'corrected-download-hint' : null
         "
       >
-        Download corrected CSV
+        Download edited CSV
       </button>
     </div>
   }

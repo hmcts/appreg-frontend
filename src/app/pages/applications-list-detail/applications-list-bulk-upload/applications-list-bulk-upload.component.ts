@@ -695,7 +695,7 @@ export class ApplicationsListBulkUpload implements OnInit {
       this.vm().isValidCSV === false ||
       this.hasPendingUpload() ||
       this.isReadingFile() ||
-      !this.corrections.hasChangesSinceValidation()
+      !this.corrections.canUploadCorrections()
     ) {
       return;
     }
