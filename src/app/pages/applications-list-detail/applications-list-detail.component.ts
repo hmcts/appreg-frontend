@@ -264,7 +264,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
   private readonly updateRequest = signal<UpdateReq | null>(null);
   readonly updatePending = computed(() => this.updateRequest() !== null);
   private readonly printRequest = signal<BulkPrintRequest | null>(null);
-  private openingPreview?: Window;
+  private openingPreview?: { popup: Window };
 
   private readonly loadFailed = signal(false);
   readonly listStatus = signal<ApplicationListStatus | undefined>(undefined);
@@ -420,7 +420,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
 
   constructor() {
     super();
-    this.previewDestroyRef.onDestroy(() => this.openingPreview?.close());
+    this.previewDestroyRef.onDestroy(() => this.openingPreview?.popup.close());
     afterNextRender(() => {
       if (this.referenceDataErrorItems().length) {
         this.refField.refresh();
@@ -1319,33 +1319,48 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
       !isPlatformBrowser(this.platformId) ||
       !listId ||
       !this.canUseBulkActions ||
-      this.vm().pdfLoading ||
-      this.openingPreview
+      this.vm().pdfLoading
     ) {
       return;
     }
 
     this.detailSignalState.patch(clearUpdateNotificationsPatch());
-    const popup = window.open(
-      '',
-      '_blank',
-      'popup,width=1000,height=800,resizable=yes,scrollbars=yes',
-    );
+    const pendingPopup = this.openingPreview?.popup;
+    const popup =
+      pendingPopup && !pendingPopup.closed
+        ? pendingPopup
+        : window.open(
+            '',
+            '_blank',
+            'popup,width=1000,height=800,resizable=yes,scrollbars=yes',
+          );
 
     if (!popup) {
       this.patchPrintError('Allow popups for this site to preview print cont.');
       return;
     }
 
-    this.openingPreview = popup;
+    const pendingPreview = { popup };
+    this.openingPreview = pendingPreview;
+
+    // Current requests take precedent
+    const isCurrent = (): boolean =>
+      this.openingPreview === pendingPreview &&
+      !popup.closed &&
+      !this.previewDestroyRef.destroyed;
+
     popup.focus();
 
     try {
       const preview = await this.getBulkPreview(
         BulkActionType.PRINT_CONTINUOUS,
+        undefined,
+        false,
+        true,
+        isCurrent,
       );
 
-      if (popup.closed || this.previewDestroyRef.destroyed) {
+      if (!isCurrent()) {
         return;
       }
 
@@ -1369,10 +1384,14 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
       );
       popup.location.replace(this.previewPrintUrl(listId, requestId));
     } catch {
-      popup.close();
-      this.patchPrintError('Unable to load preview. Please try again.');
+      if (isCurrent()) {
+        popup.close();
+        this.patchPrintError('Unable to load preview. Please try again.');
+      }
     } finally {
-      this.openingPreview = undefined;
+      if (this.openingPreview === pendingPreview) {
+        this.openingPreview = undefined;
+      }
     }
   }
 
@@ -1686,6 +1705,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
    * @param entryIds - Explicit IDs, defaulting to the current selected IDs.
    * @param forceIds - Use explicit IDs even when filter selection is active.
    * @param showError - Whether to show API failures in the error summary.
+   * @param isCurrent - Whether the caller still expects the response.
    * @returns Preview response, or `null` if the request fails.
    */
   private async getBulkPreview(
@@ -1693,6 +1713,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     entryIds?: Set<string>,
     forceIds = false,
     showError = true,
+    isCurrent?: () => boolean,
   ): Promise<BulkActionPreviewResponseDto | null> {
     const vm = this.vm();
     const listId = this.id;
@@ -1726,9 +1747,18 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
           applicationListEntryBulkActionPreviewRequestDto: params,
         }),
       );
+
+      if (isCurrent && !isCurrent()) {
+        return null;
+      }
+
       this.detailSignalState.patch({ previewRows: response });
       return response;
     } catch (err) {
+      if (isCurrent && !isCurrent()) {
+        return null;
+      }
+
       const code = getHttpStatus(err);
       let msg: string;
 

@@ -1281,12 +1281,36 @@ describe('ApplicationsListDetail', () => {
 
     const bulkPreview = entriesApiStub.applicationListEntryBulkActionPreview;
 
+    function selectionResponse(
+      entryIds: string[],
+    ): BulkActionPreviewResponseDto {
+      return {
+        action: BulkActionType.PRINT_CONTINUOUS,
+        limit: 1050,
+        selectedCount: entryIds.length,
+        eligibleCount: entryIds.length,
+        ineligibleCount: 0,
+        entryIds,
+        entries: [],
+      };
+    }
+
     function setResolvedIds(entryIds: string[]): void {
       bulkPreview.mockReturnValueOnce(
-        of({ entryIds }) as unknown as ReturnType<
+        of(selectionResponse(entryIds)) as unknown as ReturnType<
           ApplicationListEntriesApi['applicationListEntryBulkActionPreview']
         >,
       );
+    }
+
+    function holdPreview(): Subject<BulkActionPreviewResponseDto> {
+      const response = new Subject<BulkActionPreviewResponseDto>();
+      bulkPreview.mockReturnValueOnce(
+        response as unknown as ReturnType<
+          ApplicationListEntriesApi['applicationListEntryBulkActionPreview']
+        >,
+      );
+      return response;
     }
 
     function clickPreview(): Promise<void> {
@@ -1296,6 +1320,7 @@ describe('ApplicationsListDetail', () => {
     }
 
     beforeEach(() => {
+      popup.closed = false;
       component.id = 'list-1';
       patchDetailState({
         selectedIds: new Set(['entry-1', 'other-page-entry']),
@@ -1317,7 +1342,6 @@ describe('ApplicationsListDetail', () => {
       );
       expect(focus).toHaveBeenCalledTimes(1);
       expect(replace).not.toHaveBeenCalled();
-      await clickPreview();
       await preview;
 
       expect(bulkPreview).toHaveBeenCalledTimes(1);
@@ -1350,6 +1374,67 @@ describe('ApplicationsListDetail', () => {
         replace.mock.invocationCallOrder[0],
       );
       expect(apiStub.printApplicationLists).not.toHaveBeenCalled();
+    });
+
+    it.each(['succeeds', 'fails'])(
+      'uses the newest selection when the earlier request %s',
+      async (outcome) => {
+        const earlier = holdPreview();
+        const latest = holdPreview();
+        const firstClick = clickPreview();
+        patchDetailState({ selectedIds: new Set(['latest-entry']) });
+        const secondClick = clickPreview();
+
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(bulkPreview).toHaveBeenCalledTimes(2);
+        expect(bulkPreview).toHaveBeenLastCalledWith({
+          listId: 'list-1',
+          applicationListEntryBulkActionPreviewRequestDto: {
+            action: BulkActionType.PRINT_CONTINUOUS,
+            selection: {
+              selectionType: BulkActionSelectionType.IDS,
+              entryIds: ['latest-entry'],
+            },
+          },
+        });
+
+        if (outcome === 'succeeds') {
+          earlier.next(selectionResponse(['entry-1']));
+        } else {
+          earlier.error(new HttpErrorResponse({ status: 413 }));
+        }
+        await firstClick;
+        expect(setItem).not.toHaveBeenCalled();
+        expect(replace).not.toHaveBeenCalled();
+        expect(close).not.toHaveBeenCalled();
+        expect(vm().errorSummary).toEqual([]);
+        expect(vm().previewRows).toBeNull();
+
+        const latestResponse = selectionResponse(['latest-entry']);
+        latest.next(latestResponse);
+        await secondClick;
+
+        expect(vm().previewRows).toEqual(latestResponse);
+        expect(setItem).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(String(setItem.mock.lastCall?.[1]))).toMatchObject({
+          entryIds: ['latest-entry'],
+        });
+        expect(replace).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('discards a result after the user closes the popup', async () => {
+      const response = holdPreview();
+      const click = clickPreview();
+      popup.closed = true;
+      response.next(selectionResponse(['entry-1']));
+      await click;
+
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(bulkPreview).toHaveBeenCalledTimes(1);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(vm().previewRows).toBeNull();
     });
 
     it('resolves all matching entries with exclusions using the applied filters', async () => {
