@@ -30,9 +30,15 @@ import {
 import { ReferenceDataFacade } from '@services/reference-data.facade';
 
 const referenceDataLoadError = signal(false);
+const standardApplicantLoadError = signal(false);
 const refFacadeStub: Pick<
   ReferenceDataFacade,
-  'courtLocations$' | 'cja$' | 'hasPlaceLoadError' | 'refresh'
+  | 'courtLocations$'
+  | 'cja$'
+  | 'hasPlaceLoadError'
+  | 'hasStandardApplicantLoadError'
+  | 'refresh'
+  | 'standardApplicants'
 > = {
   courtLocations$: of<CourtLocationGetSummaryDto[]>([
     { courtId: 1, name: 'Alpha Court', locationCode: 'A1' },
@@ -41,7 +47,9 @@ const refFacadeStub: Pick<
     { code: 'C1', description: 'Area One' },
   ]),
   hasPlaceLoadError: referenceDataLoadError,
+  hasStandardApplicantLoadError: standardApplicantLoadError,
   refresh: jest.fn(),
+  standardApplicants: signal([]),
 };
 
 const reportsApiMock = {
@@ -96,6 +104,7 @@ describe('ReportsComponent', () => {
     jobPollingFacadeMock.watchJob.mockReset();
     reportsApiMock.getRecentReports.mockReturnValue(of([]));
     referenceDataLoadError.set(false);
+    standardApplicantLoadError.set(false);
     jest.mocked(refFacadeStub.refresh).mockClear();
     createObjectUrlSpy = jest.fn(() => 'blob:report-csv');
     Object.defineProperty(URL, 'createObjectURL', {
@@ -158,6 +167,37 @@ describe('ReportsComponent', () => {
       'Failed to load reference data',
     );
   });
+
+  it('shows and retries an applicant-only reference-data failure after rendering', async () => {
+    fixture.destroy();
+    standardApplicantLoadError.set(true);
+    fixture = TestBed.createComponent(Reports);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(refFacadeStub.refresh).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Failed to load standard applicant suggestions',
+    );
+
+    standardApplicantLoadError.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Failed to load standard applicant suggestions',
+    );
+  });
+
+  it.each(['fees', 'private-prosecutors-index'] as const)(
+    'retries an applicant reference-data failure when submitting the %s report',
+    (reportId) => {
+      component.form.controls.report.setValue(reportId);
+      standardApplicantLoadError.set(true);
+
+      component.onDownload();
+
+      expect(refFacadeStub.refresh).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('allows leaving without a warning when no report is active', () => {
     const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);

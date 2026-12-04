@@ -50,11 +50,13 @@
   <div reportsAdvancedFieldsBeforeLocation [formGroup]="group()">
     <!-- Standard applicant name -->
     <div class="govuk-grid-row">
-      <app-text-input
+      <app-suggestions
         formControlName="standardApplicantName"
         label="Standard applicant name"
-        idPrefix="ppi-standard-applicant"
-        containerWidthClass="govuk-grid-column-one-quarter"
+        id="ppi-standard-applicant"
+        [search]="standardApplicantNameSearch()"
+        (searchChange)="onStandardApplicantNameSearchChange($event)"
+        [suggestions]="standardApplicantNameSuggestions()"
         widthClass="govuk-!-width-full"
       />
     </div>

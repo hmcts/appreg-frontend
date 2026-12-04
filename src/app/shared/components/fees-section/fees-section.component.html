@@ -17,10 +17,13 @@
 >
   <div reportsAfterDateBeforeCourt [formGroup]="group()">
     <div class="govuk-grid-row">
-      <app-text-input
+      <app-suggestions
         formControlName="standardApplicantCode"
         label="Standard applicant code"
-        idPrefix="standard-applicant-code"
+        id="standard-applicant-code"
+        [search]="standardApplicantCodeSearch()"
+        (searchChange)="onStandardApplicantCodeSearchChange($event)"
+        [suggestions]="standardApplicantCodeSuggestions()"
       />
     </div>
   </div>
