@@ -63,6 +63,13 @@ export class SortableTableComponent
   @ContentChild('actionsTemplate', { read: TemplateRef })
   actionsTpl?: TemplateRef<unknown>;
 
+  /** Optional rendering for individual fields; existing action/date templates remain supported. */
+  readonly cellTemplates = input<
+    Readonly<
+      Record<string, TemplateRef<{ $implicit: Row; column: TableColumn }>>
+    >
+  >({});
+
   readonly dateTpl = contentChild<TemplateRef<unknown>>('dateTemplate');
 
   caption = input('');

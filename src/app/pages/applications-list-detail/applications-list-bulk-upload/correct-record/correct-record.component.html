@@ -1,0 +1,117 @@
+<app-error-summary
+  [title]="
+    localErrors().length ? 'There is a problem' : 'Errors from the last upload'
+  "
+  [items]="localErrors().length ? localErrors() : errorItems()"
+  [focusKey]="submitAttempt()"
+/>
+<h1
+  class="govuk-heading-l govuk-!-margin-top-4"
+  id="correct-record-heading"
+  tabindex="-1"
+>
+  Correct errors in CSV row {{ rowNumber() }}
+</h1>
+<p class="govuk-body">
+  Saving changes does not upload any applications. Return to the error list and
+  upload the corrected file to validate all records again.
+</p>
+<form (submit)="$event.preventDefault(); save()">
+  @for (field of fields(); track field.column) {
+    @if (respondentErrors().length && field === respondentFields()[0]) {
+      <div class="govuk-form-group govuk-form-group--error">
+        <fieldset
+          class="govuk-fieldset"
+          id="csv-respondent-details"
+          tabindex="-1"
+          aria-describedby="csv-respondent-error"
+        >
+          <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
+            Respondent details
+          </legend>
+          <p class="govuk-error-message" id="csv-respondent-error">
+            <span class="govuk-visually-hidden"
+              >Error from the last upload:</span
+            >
+            {{ respondentErrors().join(' ') }}
+          </p>
+          @for (
+            respondentField of respondentFields();
+            track respondentField.column
+          ) {
+            <ng-container
+              [ngTemplateOutlet]="correctionField"
+              [ngTemplateOutletContext]="{ $implicit: respondentField }"
+            />
+          }
+        </fieldset>
+      </div>
+    }
+    @if (!respondentErrors().length || !field.header.startsWith('RESP_')) {
+      <ng-container
+        [ngTemplateOutlet]="correctionField"
+        [ngTemplateOutletContext]="{ $implicit: field }"
+      />
+    }
+  }
+  <div class="govuk-button-group">
+    <button type="submit" class="govuk-button">Save changes</button>
+    <button
+      type="button"
+      class="govuk-button govuk-button--secondary"
+      (click)="cancelEdit.emit()"
+    >
+      Cancel
+    </button>
+  </div>
+</form>
+
+<ng-template #correctionField let-field>
+  @if (field.editable) {
+    <div
+      class="govuk-form-group"
+      [class.govuk-form-group--error]="field.messages.length > 0"
+    >
+      <label class="govuk-label" [for]="'csv-field-' + field.column">{{
+        field.label
+      }}</label>
+      <div class="govuk-hint" [id]="'csv-hint-' + field.column">
+        CSV column: {{ field.header }}
+      </div>
+      @if (field.messages.length) {
+        <p class="govuk-error-message" [id]="'csv-error-' + field.column">
+          <span class="govuk-visually-hidden">Error from the last upload:</span>
+          {{ field.messages.join(' ') }}
+        </p>
+      }
+      <textarea
+        class="govuk-textarea"
+        [class.govuk-textarea--error]="field.messages.length > 0"
+        [id]="'csv-field-' + field.column"
+        [name]="'csv-field-' + field.column"
+        [attr.aria-describedby]="
+          'csv-hint-' +
+          field.column +
+          (field.messages.length ? ' csv-error-' + field.column : '')
+        "
+        [rows]="
+          field.header.startsWith('APPLICATION_TEXT') ||
+          field.value.includes('\n')
+            ? 3
+            : 1
+        "
+        [value]="value(field)"
+        (input)="change(field, $event)"
+      ></textarea>
+    </div>
+  } @else {
+    <dl class="govuk-summary-list">
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">{{ field.label }}</dt>
+        <dd class="govuk-summary-list__value">
+          {{ field.value || 'Not provided' }}
+        </dd>
+      </div>
+    </dl>
+  }
+</ng-template>
