@@ -417,6 +417,17 @@ curl -i -X POST http://localhost:4550/__admin/scenarios/reset
 curl -i -X POST http://localhost:4550/__admin/reset
 ```
 
+## Production dependency SBOM
+
+Run `yarn sbom` after `yarn install` to generate CycloneDX JSON at
+`build/reports/sbom/appreg-frontend.cdx.json`. Regular Jenkins builds archive
+it after unit tests, including builds that reuse a container image.
+
+The report lists direct and transitive production npm dependencies resolved by
+Yarn. It excludes development-only dependencies, the Node.js runtime, and
+container base-image packages. It is not an inventory of the built Angular
+browser or server bundles.
+
 ## Testing
 
 This section documents all test types, how to run them, and how to add new cases.  
