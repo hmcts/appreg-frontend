@@ -498,7 +498,7 @@ Feature: Applications List Entry Create
                   | Date          | Time   | Location | Description   | Entries   | Status   |
                   | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
             Then User Clicks On The Link "Create application"
-            Then User Sees Title of Page Contains "Application list entry create"
+            Then User Sees Title of Page Contains "Create new entry"
             # Add Application Code
             When User Clicks On The "Application codes" Button
             When User Clicks On The "Search" Button In The Accordion "Application codes"
@@ -546,7 +546,7 @@ Feature: Applications List Entry Create
                   | Date         | Time  | Location                          | Description                                  | Entries | Status |
                   | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 0       | OPEN   |
             Then User Clicks On The Link "Create application"
-            Then User Sees Title of Page Contains "Application list entry create"
+            Then User Sees Title of Page Contains "Create new entry"
             # Applicant Details
             When User Fills In The Applicant Details
                   | Select applicant type       | Person                             |
