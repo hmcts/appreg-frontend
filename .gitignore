@@ -71,6 +71,7 @@ runner-results/
 
 # Codex runner scratch output
 /build/codex/
+/build/reports/sbom/
 
 # Wiremock generated files
 /wiremock/__files/errors
