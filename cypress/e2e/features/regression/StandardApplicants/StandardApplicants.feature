@@ -4,9 +4,9 @@ Feature: Standard Applicants
     @regression @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1971
     Scenario Outline: Verify Standard Applicant sorting behaviour
         When User Signs In With Microsoft SSO As "user1"
-        Then User Clicks On The Link Using Exact Text Match "Standard applicants"
+        Then User Clicks On The Link Using Exact Text Match "Reference data"
         Then User Sees Title of Page Contains "Standard applicants"
-        Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Should See The Textbox "Code"
         Then User Should See The Textbox "Standard applicant name"
@@ -55,9 +55,9 @@ Feature: Standard Applicants
     @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1971
     Scenario Outline: Verify Standard Applicant Search functionality
         When User Signs In With Microsoft SSO As "user1"
-        Then User Clicks On The Link Using Exact Text Match "Standard applicants"
+        Then User Clicks On The Link Using Exact Text Match "Reference data"
         Then User Sees Title of Page Contains "Standard applicants"
-        Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Enters "<ExceedingLengthCode>" Into The "Code" Textbox
         Then User Enters "<ExceedingLengthName>" Into The "Standard applicant name" Textbox
@@ -89,8 +89,8 @@ Feature: Standard Applicants
     @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971
     Scenario: View a Standard Applicant in read-only mode
         When User Signs In With Microsoft SSO As "user1"
-        Then User Clicks On The Link Using Exact Text Match "Standard applicants"
-        Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Clicks On The Link Using Exact Text Match "Reference data"
+        Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Title of Page Contains "Standard applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Enters "BGAS" Into The "Code" Textbox
@@ -103,7 +103,7 @@ Feature: Standard Applicants
         When User Clicks "View" Button In Row Of Table "Standard applicants" With:
             | Code | Name                        | Use from   |
             | BGAS | British Gas Trading Limited | 1 Jun 2016 |
-        Then User Verify The Page URL Contains "/standard-applicants/BGAS"
+        Then User Verify The Page URL Contains "/reference-data/standard-applicants/BGAS"
         Then User Sees Title of Page Contains "Standard applicants details"
         And User Sees Page Heading "Standard applicant details"
         And User Should See Summary List Row With Key "Code" And Value "BGAS"
@@ -114,8 +114,8 @@ Feature: Standard Applicants
     Scenario: Export Standard Applicants as a CSV
         Given User Has No Downloaded CSVs
         When User Signs In With Microsoft SSO As "user1"
-        Then User Clicks On The Link Using Exact Text Match "Standard applicants"
-        Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Clicks On The Link Using Exact Text Match "Reference data"
+        Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Title of Page Contains "Standard applicants"
         Then User Sees Page Heading "Standard applicants"
         # Search and export CSV without providing code or name filters
@@ -154,9 +154,9 @@ Feature: Standard Applicants
     Scenario: Print Standard Applicants as a PDF
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "user1"
-        Then User Clicks On The Link Using Exact Text Match "Standard applicants"
+        Then User Clicks On The Link Using Exact Text Match "Reference data"
         Then User Sees Title of Page Contains "Standard applicants"
-        Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Enters "BGAS" Into The "Code" Textbox
         When User Clicks On The "Search" Button

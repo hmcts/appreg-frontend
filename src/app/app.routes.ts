@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 import { HomeComponent } from '@components/home/home.component';
 import { Login } from '@components/login/login.component';
@@ -300,24 +301,71 @@ export const routes: Routes = [
   },
   {
     path: 'standard-applicants',
+    pathMatch: 'full',
+    redirectTo: ({ queryParams, fragment }) =>
+      inject(Router).createUrlTree(['/reference-data/standard-applicants'], {
+        queryParams,
+        fragment: fragment ?? undefined,
+      }),
+  },
+  {
+    path: 'standard-applicants/:id',
+    pathMatch: 'full',
+    redirectTo: ({ params, queryParams, fragment }) =>
+      inject(Router).createUrlTree(
+        ['/reference-data/standard-applicants', params['id']],
+        {
+          queryParams,
+          fragment: fragment ?? undefined,
+        },
+      ),
+  },
+  {
+    path: 'reference-data',
     canActivate: [sessionGuard],
+    loadComponent: () =>
+      import('@components/reference-data/reference-data.component').then(
+        (m) => m.ReferenceDataComponent,
+      ),
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'standard-applicants' },
       {
-        path: '',
-        title: 'Standard applicants - HMCTS Applications register - GOV.UK',
+        path: 'result-codes',
+        title: 'Result codes - HMCTS Applications register - GOV.UK',
         loadComponent: () =>
-          import('@components/standard-applicants/standard-applicants.component').then(
-            (m) => m.StandardApplicants,
+          import('@components/reference-data/result-codes/result-codes.component').then(
+            (m) => m.ResultCodesComponent,
           ),
       },
       {
-        path: ':id',
-        title:
-          'Standard applicants details - HMCTS Applications register - GOV.UK',
+        path: 'application-codes',
+        title: 'Application codes - HMCTS Applications register - GOV.UK',
         loadComponent: () =>
-          import('@components/standard-applicants/standard-applicants-view/standard-applicants-view.component').then(
-            (m) => m.StandardApplicantsViewComponent,
+          import('@components/reference-data/application-codes/application-codes.component').then(
+            (m) => m.ApplicationCodesComponent,
           ),
+      },
+      {
+        path: 'standard-applicants',
+        children: [
+          {
+            path: '',
+            title: 'Standard applicants - HMCTS Applications register - GOV.UK',
+            loadComponent: () =>
+              import('@components/standard-applicants/standard-applicants.component').then(
+                (m) => m.StandardApplicants,
+              ),
+          },
+          {
+            path: ':id',
+            title:
+              'Standard applicants details - HMCTS Applications register - GOV.UK',
+            loadComponent: () =>
+              import('@components/standard-applicants/standard-applicants-view/standard-applicants-view.component').then(
+                (m) => m.StandardApplicantsViewComponent,
+              ),
+          },
+        ],
       },
     ],
   },

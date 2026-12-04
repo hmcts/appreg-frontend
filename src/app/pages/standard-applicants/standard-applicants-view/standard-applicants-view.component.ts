@@ -27,7 +27,7 @@ interface StandardApplicantSummaryListValues {
 
 /**
  * View Standard Applicant
- * Main Component for page /standard-applicants/:id
+ * Main Component for page /reference-data/standard-applicants/:id
  *
  * Functionality:
  * ngOnInit():
@@ -55,7 +55,7 @@ export class StandardApplicantsViewComponent implements OnInit {
     const code = this.route.snapshot.paramMap.get('id') ?? undefined;
 
     if (!code) {
-      void this.router.navigate(['/standard-applicants']);
+      void this.router.navigate(['/reference-data/standard-applicants']);
       return;
     }
 
@@ -76,7 +76,7 @@ export class StandardApplicantsViewComponent implements OnInit {
         error: (err) => {
           const errMsg = getProblemText(err);
 
-          void this.router.navigate(['/standard-applicants'], {
+          void this.router.navigate(['/reference-data/standard-applicants'], {
             queryParams: {
               applicantDetailFailedToLoad: 'error',
             },

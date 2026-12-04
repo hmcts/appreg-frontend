@@ -1,0 +1,82 @@
+@if (errors().length) {
+  <app-error-summary
+    [items]="errors()"
+    [focusKey]="submitAttempt()"
+    title="There is a problem"
+  />
+}
+<h1 class="govuk-heading-xl">Result codes</h1>
+<app-help-details summary="Help with result codes">
+  <p class="govuk-body">
+    Use this page to search for result codes by code and/or title.
+  </p>
+  <ul class="govuk-list govuk-list--bullet">
+    <li>Leave Code and Title blank to find all available result codes.</li>
+    <li>
+      Your search and results are retained when switching between reference data
+      tabs.
+    </li>
+    <li>Result codes cannot be created or amended on this page.</li>
+  </ul>
+</app-help-details>
+<hr
+  aria-hidden="true"
+  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
+/>
+<form [formGroup]="form" (ngSubmit)="search()">
+  <div class="govuk-grid-row">
+    <app-text-input
+      formControlName="code"
+      label="Code"
+      idPrefix="code"
+      [error]="fieldErrors.errorFor('code')?.text ?? null"
+      containerWidthClass="govuk-grid-column-one-half"
+    />
+  </div>
+  <div class="govuk-grid-row">
+    <app-text-input
+      formControlName="title"
+      label="Title"
+      [charLimit]="0"
+      [error]="fieldErrors.errorFor('title')?.text ?? null"
+      widthClass=""
+      idPrefix="title"
+      containerWidthClass="govuk-grid-column-two-thirds"
+    />
+  </div>
+  <div class="govuk-button-group">
+    <button type="submit" class="govuk-button" [disabled]="loading()">
+      Search
+    </button>
+    <button
+      type="button"
+      class="govuk-button govuk-button--secondary"
+      (click)="clear()"
+    >
+      Clear search
+    </button>
+  </div>
+</form>
+@if (hasSearched() && !loading() && !errors().length && !rows().length) {
+  <p class="govuk-body" role="status">
+    No result codes found. Try different filters.
+  </p>
+}
+@if (hasSearched() && rows().length) {
+  <app-sortable-table
+    id="reference-result-codes"
+    caption="Result codes"
+    [columns]="columns"
+    [data]="rows()"
+    [loading]="loading()"
+    [clientOrServerSort]="'server'"
+    [sortKey]="sort().key"
+    [sortDirection]="sort().direction"
+    (sortChange)="onSortChange($event)"
+  />
+  <app-pagination
+    [currentPage]="currentPage()"
+    [totalPages]="totalPages()"
+    (pageChange)="onPageChange($event)"
+  />
+}
