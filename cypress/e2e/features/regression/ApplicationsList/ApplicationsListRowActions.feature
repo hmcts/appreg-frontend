@@ -10,7 +10,7 @@ Feature: Application List Row Actions
         Then User Stores Response Body Property "id" As "listId"
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | Description   | CourtSearch | Court | Status   | Other location | CJA | CJASearch |
             | <SearchDate> |      | <Description> |             |       | <Status> |                |     |           |
@@ -186,7 +186,7 @@ Feature: Application List Row Actions
         Then User Verify Response Status Code Should Be "201"
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | Description   | CourtSearch | Court | Status | Other location | CJA | CJASearch |
             | <SearchDate> |      | <Description> |             |       |        |                |     |           |
@@ -334,7 +334,7 @@ Feature: Application List Row Actions
         Then User Verify Response Status Code Should Be "201"
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      |                  |             |       | <Status>           |                            | <OptionText>          | <cjaCode> |
@@ -485,7 +485,7 @@ Feature: Application List Row Actions
             | <APIDate> | <Time> | <Status> | <Description> | <durationHours> | <durationMinutes> | <courtLocationCode> |
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch         | Court   | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      |                  | <courtLocationCode> | <Court> |                    |                            |                       |           |
@@ -565,7 +565,7 @@ Feature: Application List Row Actions
         Then User Verify Response Status Code Should Be "201"
         Then User Stores Response Body Property "id" As "listId"
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch | Court | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      | <Description>    |             |       |                    |                            |                       |           |
@@ -677,7 +677,7 @@ Feature: Application List Row Actions
             | officials.3.type                              | MAGISTRATE                          |
         Then User Verify Response Status Code Should Be "201"
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | List description | CourtSearch         | Court   | Select list status | Other location description | Criminal justice area | CJASearch |
             | <SearchDate> |      |                  | <courtLocationCode> | <Court> |                    |                            |                       |           |

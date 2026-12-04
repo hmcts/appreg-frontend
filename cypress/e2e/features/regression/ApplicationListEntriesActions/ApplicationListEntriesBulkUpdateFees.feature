@@ -186,7 +186,7 @@ Feature: Application List Entries Bulk Update Fees
         Then User Should See Row In Table "Current fee statuses table" With Values:
             | Fee Status | Status Date  | Payment Ref  |
             | PAID       | todaydisplay | PAY-{RANDOM} |
-        Then User Sees Title of Page Contains "Result applications"
+        Then User Sees Title of Page Contains "Update fee details"
         Then User Sees Page Heading "Update fee details"
         Then User Should See Row In Table "Updating fees for the following application(s)" With Values:
             | Applicant                   | Respondent                          | Application title                                                  | Fee required | Resulted |
