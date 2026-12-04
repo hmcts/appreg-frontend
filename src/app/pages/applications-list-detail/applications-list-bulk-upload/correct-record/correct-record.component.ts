@@ -14,14 +14,22 @@ import {
 import { CorrectionField } from '../util/bulk-upload-corrections';
 
 import { ErrorSummaryComponent } from '@components/error-summary/error-summary.component';
+import { SuggestionsComponent } from '@components/suggestions/suggestions.component';
+import {
+  StandardApplicantSuggestionItem,
+  toStandardApplicantSuggestions,
+} from '@components/suggestions/suggestions.types';
+import { ReferenceDataFacade } from '@services/reference-data.facade';
+import { trimStringToLowerCase } from '@util/string-helpers';
 
 @Component({
   selector: 'app-bulk-upload-correct-record',
-  imports: [ErrorSummaryComponent, NgTemplateOutlet],
+  imports: [ErrorSummaryComponent, NgTemplateOutlet, SuggestionsComponent],
   templateUrl: './correct-record.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CorrectRecordComponent implements AfterViewInit {
+  readonly standardApplicantCodeHeader = 'APPLICANT_CODE';
   readonly rowNumber = input.required<number>();
   readonly fields = input.required<CorrectionField[]>();
   readonly saveRecord = output<ReadonlyMap<number, string>>();
@@ -51,6 +59,32 @@ export class CorrectRecordComponent implements AfterViewInit {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
 
+  // Needed for suggestions for applicant/application codes
+  private readonly referenceData = inject(ReferenceDataFacade);
+  private readonly standardApplicantCodes = computed(() =>
+    toStandardApplicantSuggestions(
+      this.referenceData.standardApplicants().map(({ code }) => code),
+    ),
+  );
+
+  readonly applicantCodeSuggestions = computed(() => {
+    const suggestions = new Map<number, StandardApplicantSuggestionItem[]>();
+    for (const field of this.fields()) {
+      if (field.editable && field.header === this.standardApplicantCodeHeader) {
+        const query = trimStringToLowerCase(this.value(field));
+        suggestions.set(
+          field.column,
+          query
+            ? this.standardApplicantCodes().filter(({ label }) =>
+                trimStringToLowerCase(label).includes(query),
+              )
+            : [],
+        );
+      }
+    }
+    return suggestions;
+  });
+
   ngAfterViewInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       this.document.getElementById('correct-record-heading')?.focus();
@@ -61,8 +95,7 @@ export class CorrectRecordComponent implements AfterViewInit {
     return this.draft().get(field.column) ?? field.value;
   }
 
-  change(field: CorrectionField, event: Event): void {
-    const value = (event.target as HTMLTextAreaElement).value;
+  change(field: CorrectionField, value: string): void {
     const draft = new Map(this.draft());
     if (value === field.value) {
       draft.delete(field.column);
