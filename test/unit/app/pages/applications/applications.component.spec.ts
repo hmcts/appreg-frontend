@@ -113,24 +113,42 @@ describe('ApplicationsComponent', () => {
   let fixture: ComponentFixture<Applications>;
   let searchFormService: ApplicationsSearchFormService;
   let searchStateService: ApplicationsSearchStateService;
-  const applicationCodeTitles = signal<string[]>([]);
+  const applicationCodes = signal<
+    ReturnType<ReferenceDataFacade['applicationCodes']>
+  >([]);
+  const setApplicationTitles = (titles: string[]) => {
+    applicationCodes.set(
+      titles.map((title, index) => ({
+        applicationCode: `APP-${index}`,
+        title,
+      })),
+    );
+  };
+  const standardApplicants = signal<
+    ReturnType<ReferenceDataFacade['standardApplicants']>
+  >([]);
   const referenceDataLoadError = signal(false);
   const placeReferenceDataLoadError = signal(false);
+  const standardApplicantLoadError = signal(false);
 
   const referenceDataFacadeStub: Pick<
     ReferenceDataFacade,
     | 'cja$'
     | 'courtLocations$'
-    | 'applicationCodeTitles'
+    | 'applicationCodes'
+    | 'standardApplicants'
     | 'hasLoadError'
     | 'hasPlaceLoadError'
+    | 'hasStandardApplicantLoadError'
     | 'refresh'
   > = {
     cja$: of([]),
     courtLocations$: of([]),
-    applicationCodeTitles,
+    applicationCodes,
+    standardApplicants,
     hasLoadError: referenceDataLoadError,
     hasPlaceLoadError: placeReferenceDataLoadError,
+    hasStandardApplicantLoadError: standardApplicantLoadError,
     refresh: jest.fn(),
   };
 
@@ -171,9 +189,11 @@ describe('ApplicationsComponent', () => {
     printApplicationListsMock.mockReset();
     pdfServiceStub.generatePagedApplicationListPdf.mockReset();
     pdfServiceStub.generateContinuousApplicationListsPdf.mockReset();
-    applicationCodeTitles.set([]);
+    applicationCodes.set([]);
+    standardApplicants.set([]);
     referenceDataLoadError.set(false);
     placeReferenceDataLoadError.set(false);
+    standardApplicantLoadError.set(false);
     jest.mocked(referenceDataFacadeStub.refresh).mockClear();
 
     // default: empty page response
@@ -289,6 +309,29 @@ describe('ApplicationsComponent', () => {
     expect(referenceDataFacadeStub.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('shows and retries an applicant-only reference-data failure after rendering and on search', async () => {
+    fixture.destroy();
+    standardApplicantLoadError.set(true);
+    fixture = TestBed.createComponent(Applications);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(referenceDataFacadeStub.refresh).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Failed to load standard applicant suggestions',
+    );
+
+    component.onSubmit(new SubmitEvent('submit'));
+    expect(referenceDataFacadeStub.refresh).toHaveBeenCalledTimes(2);
+
+    standardApplicantLoadError.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Failed to load standard applicant suggestions',
+    );
+  });
+
   it('synchronises Advanced search after an error reveal and supports immediate collapse/reopen', () => {
     const details = fixture.nativeElement.querySelector(
       'details.govuk-details:last-of-type',
@@ -325,13 +368,15 @@ describe('ApplicationsComponent', () => {
           (_, index) => `Private application ${index}`,
         ),
       ];
-      applicationCodeTitles.set(titles);
+      setApplicationTitles(titles);
 
       component.onApplicationTitleInputChange('  PRIVATE  ');
 
       expect(component.filteredApplicationTitles()).toHaveLength(20);
       expect(component.filteredApplicationTitles()[0]).toEqual({
         kind: 'app-code-title',
+        applicationCode: 'APP-0',
+        title: 'Private Prosecution',
         label: 'Private Prosecution',
         value: 'Private Prosecution',
       });
@@ -346,16 +391,13 @@ describe('ApplicationsComponent', () => {
     });
 
     it('returns no suggestions for an empty query', () => {
-      applicationCodeTitles.set(['Private Prosecution']);
+      setApplicationTitles(['Private Prosecution']);
 
       expect(component.filteredApplicationTitles()).toEqual([]);
     });
 
     it('selects a rendered suggestion and submits the selected title with its original casing', () => {
-      applicationCodeTitles.set([
-        'Private Prosecution',
-        'Private Applications Act',
-      ]);
+      setApplicationTitles(['Private Prosecution', 'Private Applications Act']);
       fixture.detectChanges();
 
       const input = fixture.nativeElement.querySelector(
@@ -394,7 +436,7 @@ describe('ApplicationsComponent', () => {
     });
 
     it('keeps unmatched free text as the application title search filter', () => {
-      applicationCodeTitles.set(['Private Prosecution']);
+      setApplicationTitles(['Private Prosecution']);
       fixture.detectChanges();
 
       const input = fixture.nativeElement.querySelector(
@@ -447,6 +489,79 @@ describe('ApplicationsComponent', () => {
           ) as HTMLInputElement
         ).value,
       ).toBe('');
+    });
+  });
+
+  describe('standard applicant code suggestions', () => {
+    it('filters by code and submits the selected code with its original casing', () => {
+      standardApplicants.set([
+        { code: 'ORG01', name: 'Example Organisation' },
+        { code: 'OTHER', name: 'ORG01 Services' },
+      ]);
+      component.toggleAdvancedSearch();
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      const input = el.querySelector<HTMLInputElement>('#applicant-code')!;
+      input.focus();
+      input.value = 'org';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      const options = el.querySelectorAll<HTMLElement>(
+        '#applicant-code-listbox [role="option"]',
+      );
+      expect(
+        Array.from(options, (option) => option.textContent?.trim()),
+      ).toEqual(['ORG01']);
+      options[0].click();
+      fixture.detectChanges();
+
+      expect(input.value).toBe('ORG01');
+      expect(component.form.controls.standardApplicantCode.value).toBe('ORG01');
+
+      component.onSubmit(new SubmitEvent('submit'));
+
+      expect(getEntriesMock).toHaveBeenCalledWith(
+        expect.objectContaining({ filter: { standardApplicantCode: 'ORG01' } }),
+        undefined,
+        undefined,
+        expect.any(Object),
+      );
+    });
+
+    it('submits an unmatched code, restores it, and clears it with the search', () => {
+      component.toggleAdvancedSearch();
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      const input = el.querySelector<HTMLInputElement>('#applicant-code')!;
+      input.value = 'UNKNOWN';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      component.onSubmit(new SubmitEvent('submit'));
+
+      expect(getEntriesMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: { standardApplicantCode: 'UNKNOWN' },
+        }),
+        undefined,
+        undefined,
+        expect.any(Object),
+      );
+
+      const restoredFixture = TestBed.createComponent(Applications);
+      restoredFixture.detectChanges();
+      const restoredEl: HTMLElement = restoredFixture.nativeElement;
+      const restoredInput =
+        restoredEl.querySelector<HTMLInputElement>('#applicant-code')!;
+      expect(restoredInput.value).toBe('UNKNOWN');
+
+      restoredFixture.componentInstance.clearSearch();
+      restoredFixture.detectChanges();
+
+      expect(restoredInput.value).toBe('');
     });
   });
 

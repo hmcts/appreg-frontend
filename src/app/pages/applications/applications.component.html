@@ -183,10 +183,14 @@
 
       <div class="govuk-grid-row">
         <!-- Applicant code -->
-        <app-text-input
+        <app-suggestions
           formControlName="standardApplicantCode"
           label="Standard applicant code"
-          idPrefix="applicant-code"
+          id="applicant-code"
+          [search]="standardApplicantCodeSearch()"
+          (searchChange)="onStandardApplicantCodeSearchChange($event)"
+          [suggestions]="standardApplicantCodeSuggestions()"
+          (selectItem)="standardApplicantCodeSearch.set($event.value)"
           containerWidthClass="govuk-grid-column-one-quarter"
           widthClass="govuk-!-width-full"
         />

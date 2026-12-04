@@ -11,6 +11,7 @@ import { of } from 'rxjs';
 import { SuggestionsFacade } from '@components/applications-list-form/facade/applications-list-form.facade';
 import { FeesSectionComponent } from '@components/fees-section/fees-section.component';
 import { JobStatus, JobType, ReportsApi } from '@openapi';
+import { ReferenceDataFacade } from '@services/reference-data.facade';
 
 describe('FeesSectionComponent', () => {
   let component: FeesSectionComponent;
@@ -30,7 +31,19 @@ describe('FeesSectionComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule, FeesSectionComponent],
-      providers: [{ provide: ReportsApi, useValue: { createFeesReport } }],
+      providers: [
+        { provide: ReportsApi, useValue: { createFeesReport } },
+        {
+          provide: ReferenceDataFacade,
+          useValue: {
+            standardApplicants: () => [
+              { code: 'ORG01', name: 'Example Organisation' },
+              { code: 'ORG01', name: 'Example Organisation' },
+              { code: 'OTHER', name: 'ORG01 Services' },
+            ],
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FeesSectionComponent);
@@ -95,16 +108,41 @@ describe('FeesSectionComponent', () => {
     expect(dateInputs).toHaveLength(2);
   });
 
-  it('renders three app-text-input components', () => {
+  it('renders two app-text-input components', () => {
     const textInputs = fixture.debugElement.queryAll(By.css('app-text-input'));
-    expect(textInputs).toHaveLength(3);
+    expect(textInputs).toHaveLength(2);
   });
 
-  it('has a text input bound to the "standardApplicantCode" control', () => {
-    const applicantCodeInput = fixture.debugElement.query(
-      By.css('app-text-input[formControlName="standardApplicantCode"]'),
+  it('filters standard applicant codes and updates the form on typing, selection, and reset', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const input = el.querySelector<HTMLInputElement>(
+      '#standard-applicant-code',
+    )!;
+    const control = group.get('standardApplicantCode')!;
+
+    input.focus();
+    input.value = 'org';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(control.value).toBe('org');
+    const options = el.querySelectorAll<HTMLElement>(
+      '#standard-applicant-code-listbox [role="option"]',
     );
-    expect(applicantCodeInput).toBeTruthy();
+    expect(Array.from(options, (option) => option.textContent?.trim())).toEqual(
+      ['ORG01'],
+    );
+    options[0].click();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('ORG01');
+    expect(control.value).toBe('ORG01');
+
+    group.reset();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('');
+    expect(el.querySelector('#standard-applicant-code-listbox')).toBeNull();
   });
 
   it('keeps dates and standard applicant code outside advanced filters', () => {
@@ -115,7 +153,7 @@ describe('FeesSectionComponent', () => {
       'app-date-input',
     ) as NodeListOf<HTMLElement>;
     const applicantCode = fixture.nativeElement.querySelector(
-      'app-text-input[formControlName="standardApplicantCode"]',
+      'app-suggestions[formControlName="standardApplicantCode"]',
     ) as HTMLElement;
 
     expect(details).toBeTruthy();

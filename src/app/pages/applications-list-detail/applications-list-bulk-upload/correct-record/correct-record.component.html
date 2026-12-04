@@ -67,7 +67,22 @@
 </form>
 
 <ng-template #correctionField let-field>
-  @if (field.editable) {
+  @let suggestions = codeSuggestions().get(field.column);
+  @if (suggestions) {
+    <app-suggestions
+      [id]="'csv-field-' + field.column"
+      [label]="field.label"
+      hint="CSV column: {{ field.header }}"
+      [showError]="field.messages.length > 0"
+      [errorText]="field.messages.join(' ')"
+      [search]="field.value"
+      [suggestions]="suggestions"
+      (searchChange)="change(field, $event)"
+      (selectItem)="change(field, $event.value)"
+      widthClass="govuk-!-width-full"
+      containerWidthClass=""
+    />
+  } @else if (field.editable) {
     <div
       class="govuk-form-group"
       [class.govuk-form-group--error]="field.messages.length > 0"
@@ -85,6 +100,7 @@
         </p>
       }
       <textarea
+        #textarea
         class="govuk-textarea"
         [class.govuk-textarea--error]="field.messages.length > 0"
         [id]="'csv-field-' + field.column"
@@ -101,7 +117,7 @@
             : 1
         "
         [value]="value(field)"
-        (input)="change(field, $event)"
+        (input)="change(field, textarea.value)"
       ></textarea>
     </div>
   } @else {

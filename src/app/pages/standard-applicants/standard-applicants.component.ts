@@ -7,6 +7,8 @@ import {
   EnvironmentInjector,
   OnInit,
   PLATFORM_ID,
+  afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -41,7 +43,8 @@ import {
   standardAppColumns,
 } from '@components/standard-applicant-select/util/standard-applicant-select-row-helpers';
 import { SuccessBannerComponent } from '@components/success-banner/success-banner.component';
-import { TextInputComponent } from '@components/text-input/text-input.component';
+import { SuggestionsComponent } from '@components/suggestions/suggestions.component';
+import { toStandardApplicantSuggestions } from '@components/suggestions/suggestions.types';
 import { APPLICATIONS_LIST_ERROR_MESSAGES } from '@constants/applications-list/applications-list.constants';
 import { PdfService } from '@core/services/pdf.service';
 import {
@@ -50,6 +53,7 @@ import {
   StandardApplicantsApi,
   StandardApplicantsExportRequestParams,
 } from '@openapi';
+import { ReferenceDataFacade } from '@services/reference-data.facade';
 import { StandardApplicantsSearchFormService } from '@services/standard-applicants/standard-applicants-search-form.service';
 import { StandardApplicantsSearchStateService } from '@services/standard-applicants/standard-applicants-search-state.service';
 import { onCreateErrorClick as onCreateErrorClickFn } from '@util/error-click';
@@ -58,7 +62,11 @@ import { MojButtonMenuDirective } from '@util/moj-button-menu';
 import { saveCsv as saveCsvFile } from '@util/save-csv';
 import { createSignalState, setupLoadEffect } from '@util/signal-state-helpers';
 import { toStandardApplicantSortKey } from '@util/standard-applicant-sort-map';
-import { getDateStamp, trimToUndefined } from '@util/string-helpers';
+import {
+  getDateStamp,
+  trimStringToLowerCase,
+  trimToUndefined,
+} from '@util/string-helpers';
 import { SubmittedFieldErrors } from '@util/submitted-field-errors';
 import { StandardApplicantRow } from '@util/types/applications-list-entry/types';
 
@@ -121,7 +129,7 @@ const initialStandardApplicantsState: StandardApplicantsState = {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    TextInputComponent,
+    SuggestionsComponent,
     PaginationComponent,
     SortableTableComponent,
     ErrorSummaryComponent,
@@ -145,6 +153,15 @@ export class StandardApplicants implements OnInit {
   private readonly searchState = inject(StandardApplicantsSearchStateService);
   private readonly document = inject(DOCUMENT);
   private readonly pdfService = inject(PdfService);
+  private readonly referenceData = inject(ReferenceDataFacade);
+
+  readonly suggestionSearch = {
+    code: signal(''),
+    name: signal(''),
+  };
+
+  readonly codeSuggestions = computed(() => this.filterSuggestions('code'));
+  readonly nameSuggestions = computed(() => this.filterSuggestions('name'));
 
   private readonly signalState = createSignalState<StandardApplicantsState>(
     initialStandardApplicantsState,
@@ -184,6 +201,10 @@ export class StandardApplicants implements OnInit {
   preserveErrOnLoad = signal(false);
   actionType = signal<'CSV' | 'PDF'>('CSV');
 
+  constructor() {
+    afterNextRender(() => this.refreshReferenceDataIfNeeded());
+  }
+
   ngOnInit(): void {
     this.setupEffects();
     this.signalState.patch(initialStandardApplicantsState);
@@ -195,8 +216,14 @@ export class StandardApplicants implements OnInit {
     }
   }
 
+  onSuggestionSearchChange(field: 'code' | 'name', value: string): void {
+    this.suggestionSearch[field].set(value);
+    this.form.controls[field].setValue(value);
+  }
+
   onSubmit(event: SubmitEvent): void {
     event.preventDefault();
+    this.refreshReferenceDataIfNeeded();
     this.submitAttempt.update((attempt) => attempt + 1);
     this.submitted.set(true);
     this.form.markAllAsTouched();
@@ -226,6 +253,12 @@ export class StandardApplicants implements OnInit {
     });
     this.persistSearchState();
     this.loadStandardApplicants(0, this.appliedFilters);
+  }
+
+  private refreshReferenceDataIfNeeded(): void {
+    if (this.referenceData.hasStandardApplicantLoadError()) {
+      this.referenceData.refresh();
+    }
   }
 
   async onViewClick(row: StandardApplicantRow): Promise<void> {
@@ -302,6 +335,8 @@ export class StandardApplicants implements OnInit {
     this.exportRequest.set(null);
     this.printRequest.set(null);
     this.form.reset();
+    this.suggestionSearch.code.set('');
+    this.suggestionSearch.name.set('');
     this.appliedFilters = {};
     this.signalState.patch({
       hasSearched: false,
@@ -454,8 +489,25 @@ export class StandardApplicants implements OnInit {
     );
   }
 
+  private filterSuggestions(field: 'code' | 'name') {
+    const query = trimStringToLowerCase(this.suggestionSearch[field]());
+
+    if (!query) {
+      return [];
+    }
+
+    return toStandardApplicantSuggestions(
+      this.referenceData
+        .standardApplicants()
+        .map((applicant) => applicant[field]),
+    ).filter(({ label }) => trimStringToLowerCase(label).includes(query));
+  }
+
   private restoreSearchState(): void {
-    this.form.patchValue(this.searchForm.state(), { emitEvent: false });
+    const storedForm = this.searchForm.state();
+    this.form.patchValue(storedForm, { emitEvent: false });
+    this.suggestionSearch.code.set(storedForm.code);
+    this.suggestionSearch.name.set(storedForm.name);
 
     const storedState = this.searchState.state();
 

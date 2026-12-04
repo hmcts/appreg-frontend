@@ -8,6 +8,7 @@ import {
   OnInit,
   PLATFORM_ID,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -459,10 +460,17 @@ export class Reports extends PlaceFieldsBase implements OnInit {
       });
   }
 
+  protected readonly reportReferenceDataErrorItems = computed(() => [
+    ...this.referenceDataErrorItems(),
+    ...(this.refFacade.hasStandardApplicantLoadError()
+      ? [{ text: 'Failed to load standard applicant suggestions' }]
+      : []),
+  ]);
+
   constructor() {
     super();
     afterNextRender(() => {
-      if (this.referenceDataErrorItems().length) {
+      if (this.reportReferenceDataErrorItems().length) {
         this.refFacade.refresh();
       }
     });
@@ -478,6 +486,15 @@ export class Reports extends PlaceFieldsBase implements OnInit {
 
     if (this.isReportInProgress()) {
       return;
+    }
+
+    const reportId = this.form.controls.report.value;
+
+    if (
+      (reportId === 'fees' || reportId === 'private-prosecutors-index') &&
+      this.refFacade.hasStandardApplicantLoadError()
+    ) {
+      this.refFacade.refresh();
     }
 
     this.form.controls.report.markAsTouched();

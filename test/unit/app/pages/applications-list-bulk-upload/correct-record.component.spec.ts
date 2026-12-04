@@ -2,22 +2,40 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { axe } from 'jest-axe';
 
 import { CorrectRecordComponent } from '@components/applications-list-detail/applications-list-bulk-upload/correct-record/correct-record.component';
+import { ReferenceDataFacade } from '@services/reference-data.facade';
 
 describe('CorrectRecordComponent', () => {
   let fixture: ComponentFixture<CorrectRecordComponent>;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CorrectRecordComponent],
+      providers: [
+        {
+          provide: ReferenceDataFacade,
+          useValue: {
+            applicationCodes: () => [
+              { applicationCode: 'APP-101', title: 'First example' },
+              { applicationCode: 'APP-102', title: 'Second example' },
+              { applicationCode: 'APP-101', title: 'Previous example' },
+            ],
+            standardApplicants: () => [
+              { code: 'EX-101' },
+              { code: 'EX-102' },
+              { code: 'OTHER' },
+            ],
+          },
+        },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(CorrectRecordComponent);
     fixture.componentRef.setInput('rowNumber', 2);
     fixture.componentRef.setInput('fields', [
       {
         column: 0,
-        header: 'APPLICATION_CODE',
-        label: 'Application code',
+        header: 'APPLICATION_TEXT1',
+        label: 'Application text 1',
         value: 'BAD',
-        messages: ['Check the code'],
+        messages: ['Check the text'],
         groupMessages: [],
         editable: true,
       },
@@ -70,9 +88,124 @@ describe('CorrectRecordComponent', () => {
     expect(textarea.classList.contains('govuk-textarea--error')).toBe(true);
     expect(textarea.closest('.govuk-form-group--error')).not.toBeNull();
     expect(element.querySelector('#csv-error-0')?.textContent).toContain(
-      'Check the code',
+      'Check the text',
     );
     expect(element.querySelector('a[href="#csv-field-0"]')).not.toBeNull();
+  });
+
+  it('suggests matching applicant codes and saves the selected code', () => {
+    fixture.componentRef.setInput('fields', [
+      ...fixture.componentInstance.fields(),
+      {
+        column: 2,
+        header: 'APPLICANT_CODE',
+        label: 'Applicant code',
+        value: 'UNKNOWN',
+        messages: ['Check the applicant code'],
+        groupMessages: [],
+        editable: true,
+      },
+    ]);
+    fixture.detectChanges();
+    const saved = jest.fn();
+    fixture.componentInstance.saveRecord.subscribe(saved);
+    const element: HTMLElement = fixture.nativeElement;
+    const input = element.querySelector<HTMLInputElement>('input#csv-field-2')!;
+
+    expect(input.value).toBe('UNKNOWN');
+    expect(input.classList.contains('govuk-!-width-full')).toBe(true);
+    expect(element.querySelector('textarea#csv-field-0')).not.toBeNull();
+
+    input.focus();
+    input.value = 'ex-10';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(
+      Array.from(element.querySelectorAll('[role="option"]'), (item) =>
+        item.textContent?.trim(),
+      ),
+    ).toEqual(['EX-101', 'EX-102']);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    fixture.detectChanges();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    fixture.detectChanges();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(input.value).toBe('EX-102');
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'EX-102']]));
+
+    input.value = 'MANUAL';
+    input.dispatchEvent(new Event('input'));
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'MANUAL']]));
+
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, '']]));
+  });
+
+  it('matches application codes and titles, then saves the selected code', () => {
+    fixture.componentRef.setInput('fields', [
+      ...fixture.componentInstance.fields(),
+      {
+        column: 2,
+        header: 'APPLICATION_CODE',
+        label: 'Application code',
+        value: 'UNKNOWN',
+        messages: ['Check the application code'],
+        groupMessages: [],
+        editable: true,
+      },
+    ]);
+    fixture.detectChanges();
+    const saved = jest.fn();
+    fixture.componentInstance.saveRecord.subscribe(saved);
+    const element: HTMLElement = fixture.nativeElement;
+    const input = element.querySelector<HTMLInputElement>('input#csv-field-2')!;
+    const enterText = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const options = () =>
+      Array.from(element.querySelectorAll<HTMLElement>('[role="option"]'));
+
+    expect(input.value).toBe('UNKNOWN');
+    expect(input.classList.contains('govuk-!-width-full')).toBe(true);
+    input.focus();
+    enterText(' second ');
+    expect(options().map((item) => item.textContent?.trim())).toEqual([
+      'APP-102',
+    ]);
+
+    enterText('APP-101');
+    expect(options().map((item) => item.textContent?.trim())).toEqual([
+      'APP-101',
+    ]);
+    options()[0].click();
+    fixture.detectChanges();
+    expect(input.value).toBe('APP-101');
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'APP-101']]));
+
+    enterText('second');
+    options()[0].click();
+    fixture.detectChanges();
+    expect(input.value).toBe('APP-102');
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'APP-102']]));
+
+    enterText('MANUAL');
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'MANUAL']]));
+
+    enterText('');
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenLastCalledWith(new Map([[2, '']]));
   });
 
   it('presents respondent errors once per group, retaining specific contact errors and accessible editing', async () => {

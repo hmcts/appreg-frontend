@@ -9,6 +9,7 @@ import { By } from '@angular/platform-browser';
 
 import { SuggestionsFacade } from '@components/applications-list-form/facade/applications-list-form.facade';
 import { PrivateProsecutorsIndexSectionComponent } from '@components/private-prosecutors-index-section/private-prosecutors-index-section.component';
+import { ReferenceDataFacade } from '@services/reference-data.facade';
 
 describe('PrivateProsecutorsIndexSectionComponent', () => {
   let component: PrivateProsecutorsIndexSectionComponent;
@@ -19,6 +20,17 @@ describe('PrivateProsecutorsIndexSectionComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule, PrivateProsecutorsIndexSectionComponent],
+      providers: [
+        {
+          provide: ReferenceDataFacade,
+          useValue: {
+            standardApplicants: () => [
+              { code: 'ORG01', name: 'Example Organisation' },
+              { code: 'EXAMPLE', name: 'Other Organisation' },
+            ],
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PrivateProsecutorsIndexSectionComponent);
@@ -89,7 +101,42 @@ describe('PrivateProsecutorsIndexSectionComponent', () => {
 
   it('renders all expected app-text-input components', () => {
     const textInputs = fixture.debugElement.queryAll(By.css('app-text-input'));
-    expect(textInputs).toHaveLength(8);
+    expect(textInputs).toHaveLength(7);
+  });
+
+  it('filters standard applicant names and updates the form on typing, selection, and reset', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLElement>('details summary')!.click();
+    fixture.detectChanges();
+
+    const input = el.querySelector<HTMLInputElement>(
+      '#ppi-standard-applicant',
+    )!;
+    const control = group.get('standardApplicantName')!;
+
+    input.focus();
+    input.value = 'example';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(control.value).toBe('example');
+    const options = el.querySelectorAll<HTMLElement>(
+      '#ppi-standard-applicant-listbox [role="option"]',
+    );
+    expect(Array.from(options, (option) => option.textContent?.trim())).toEqual(
+      ['Example Organisation'],
+    );
+    options[0].click();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('Example Organisation');
+    expect(control.value).toBe('Example Organisation');
+
+    group.reset();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('');
+    expect(el.querySelector('#ppi-standard-applicant-listbox')).toBeNull();
   });
 
   it('wires specific formControlName bindings (e.g. court)', () => {

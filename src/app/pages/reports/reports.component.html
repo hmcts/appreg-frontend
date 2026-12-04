@@ -1,7 +1,7 @@
-@if (vm().errorSummary.length || referenceDataErrorItems().length) {
+@if (vm().errorSummary.length || reportReferenceDataErrorItems().length) {
   <app-error-summary
     title="There is a problem"
-    [items]="vm().errorSummary.concat(referenceDataErrorItems())"
+    [items]="vm().errorSummary.concat(reportReferenceDataErrorItems())"
     [focusKey]="submitAttempt()"
   />
 }
