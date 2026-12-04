@@ -50,6 +50,63 @@ class HostWithProjectedCaptionComponent {
   data: Row[] = [{ name: 'Everest' }];
 }
 
+@Component({
+  standalone: true,
+  imports: [SortableTableComponent],
+  template: `
+    <ng-template #customCell let-row let-column="column">
+      <ul class="custom-cell">
+        <li>{{ column.header }}: {{ row.name }}</li>
+      </ul>
+    </ng-template>
+    <app-sortable-table
+      [columns]="columns"
+      [data]="data"
+      clientOrServerSort="server"
+      [cellTemplates]="{ name: customCell, errors: customCell }"
+    >
+      <ng-template #actionsTemplate let-row>
+        <button type="button" (click)="selected = row.id">
+          Edit {{ row.id }}
+        </button>
+      </ng-template>
+    </app-sortable-table>
+  `,
+})
+class HostWithCellTemplatesComponent {
+  selected = '';
+  columns: TableColumn[] = [
+    { header: 'Name', field: 'name' },
+    { header: 'Errors', field: 'errors', sortable: false },
+    { header: 'Status', field: 'status' },
+    { header: 'Action', field: 'actions', sortable: false },
+  ];
+  data = [{ id: 'record-2', name: 'Test record', status: 'Needs correction' }];
+}
+
+describe('SortableTableComponent custom cells', () => {
+  it('renders templates in row headers and data cells while preserving ordinary cells and actions', async () => {
+    await TestBed.configureTestingModule({
+      imports: [HostWithCellTemplatesComponent],
+    }).compileComponents();
+    const host = TestBed.createComponent(HostWithCellTemplatesComponent);
+    host.detectChanges();
+    const element: HTMLElement = host.nativeElement;
+    expect(
+      element.querySelector('tbody th[scope="row"] .custom-cell')?.textContent,
+    ).toContain('Name: Test record');
+    expect(
+      element.querySelector('tbody td .custom-cell')?.textContent,
+    ).toContain('Errors: Test record');
+    expect(element.querySelector('tbody')?.textContent).toContain(
+      'Needs correction',
+    );
+    expect(element.querySelectorAll('thead button')).toHaveLength(2);
+    element.querySelector<HTMLButtonElement>('tbody button')?.click();
+    expect(host.componentInstance.selected).toBe('record-2');
+  });
+});
+
 describe('SortableTableComponent', () => {
   let fixture: ComponentFixture<SortableTableComponent>;
   let comp: SortableTableComponent;

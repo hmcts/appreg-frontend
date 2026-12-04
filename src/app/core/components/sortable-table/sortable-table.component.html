@@ -167,7 +167,16 @@
                       : null
                   "
                 >
-                  @if (col.field === dateFieldIdentifier() && dateTpl()) {
+                  @if (cellTemplates()[col.field]; as cellTemplate) {
+                    <ng-container
+                      *ngTemplateOutlet="
+                        cellTemplate;
+                        context: { $implicit: row, column: col }
+                      "
+                    ></ng-container>
+                  } @else if (
+                    col.field === dateFieldIdentifier() && dateTpl()
+                  ) {
                     <ng-container
                       *ngTemplateOutlet="dateTpl(); context: { $implicit: row }"
                     ></ng-container>
@@ -201,6 +210,13 @@
                       *ngTemplateOutlet="
                         actionsTpl ?? null;
                         context: { $implicit: row }
+                      "
+                    ></ng-container>
+                  } @else if (cellTemplates()[col.field]; as cellTemplate) {
+                    <ng-container
+                      *ngTemplateOutlet="
+                        cellTemplate;
+                        context: { $implicit: row, column: col }
                       "
                     ></ng-container>
                   } @else if (

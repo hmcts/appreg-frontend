@@ -16,6 +16,7 @@ import { EMPTY, Observable, Subject, from, of, throwError } from 'rxjs';
 
 import { ApplicationsListBulkUpload } from '@components/applications-list-detail/applications-list-bulk-upload/applications-list-bulk-upload.component';
 import { ApplicationsListBulkUploadState } from '@components/applications-list-detail/applications-list-bulk-upload/util/applications-list-bulk-upload.state';
+import { parseUploadCsv } from '@components/applications-list-detail/applications-list-bulk-upload/util/bulk-upload-csv';
 import { ConfirmationDialogComponent } from '@components/confirmation-dialog/confirmation-dialog.component';
 import {
   ApplicationListEntriesApi,
@@ -147,18 +148,20 @@ describe('ApplicationsListBulkUpload', () => {
       ]);
     });
 
-    it('downloads the failed upload CSV when the report API succeeds', () => {
+    it('passes the downloaded CSV response to the save helper', () => {
       const response = new HttpResponse({
         body: new Blob(['error'], { type: 'text/csv' }),
       });
       reportsApiMock.downloadReport.mockReturnValue(of(response));
       (component as unknown as { jobId: string }).jobId = 'job-1';
-      const saveCsvSpy = jest.spyOn(
-        component as unknown as {
-          saveCsv: (value: HttpResponse<Blob>) => void;
-        },
-        'saveCsv',
-      );
+      const saveCsvSpy = jest
+        .spyOn(
+          component as unknown as {
+            saveCsv: (value: HttpResponse<Blob>) => void;
+          },
+          'saveCsv',
+        )
+        .mockImplementation(() => {});
 
       component.onExportErrorFilesClick();
 
@@ -211,29 +214,64 @@ describe('ApplicationsListBulkUpload', () => {
 
   describe('saveCsv', () => {
     it('downloads a CSV response with the bulk-upload error filename', () => {
-      const createObjectURL = jest.fn().mockReturnValue('blob:csv');
-      Object.defineProperty(URL, 'createObjectURL', {
-        configurable: true,
-        value: createObjectURL,
-      });
-      Object.defineProperty(URL, 'revokeObjectURL', {
-        configurable: true,
-        value: jest.fn(),
-      });
-      const saveCsv = (
-        component as unknown as {
-          saveCsv: (response: HttpResponse<Blob>) => void;
-        }
-      ).saveCsv;
-
-      saveCsv.call(
-        component,
-        new HttpResponse({
-          body: new Blob(['error'], { type: 'text/csv' }),
-        }),
+      const originalCreate = Object.getOwnPropertyDescriptor(
+        URL,
+        'createObjectURL',
       );
-
-      expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+      const originalRevoke = Object.getOwnPropertyDescriptor(
+        URL,
+        'revokeObjectURL',
+      );
+      const createObjectURL = jest.fn().mockReturnValue('blob:csv');
+      const revokeObjectURL = jest.fn();
+      let downloadedName = '';
+      const click = jest
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          downloadedName = this.download;
+        });
+      jest.useFakeTimers();
+      try {
+        Object.defineProperty(URL, 'createObjectURL', {
+          configurable: true,
+          value: createObjectURL,
+        });
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          configurable: true,
+          value: revokeObjectURL,
+        });
+        const saveCsv = (
+          component as unknown as {
+            saveCsv: (response: HttpResponse<Blob>) => void;
+          }
+        ).saveCsv;
+        saveCsv.call(
+          component,
+          new HttpResponse({ body: new Blob(['error'], { type: 'text/csv' }) }),
+        );
+        expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+        expect(click).toHaveBeenCalledTimes(1);
+        expect(downloadedName).toMatch(
+          /^bulk-upload-export-error-csv-.+\.csv$/,
+        );
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+        jest.runOnlyPendingTimers();
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:csv');
+      } finally {
+        jest.clearAllTimers();
+        jest.useRealTimers();
+        click.mockRestore();
+        if (originalCreate) {
+          Object.defineProperty(URL, 'createObjectURL', originalCreate);
+        } else {
+          Reflect.deleteProperty(URL, 'createObjectURL');
+        }
+        if (originalRevoke) {
+          Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+        } else {
+          Reflect.deleteProperty(URL, 'revokeObjectURL');
+        }
+      }
     });
 
     it('adds an error when the response has no body', () => {
@@ -333,7 +371,7 @@ describe('ApplicationsListBulkUpload', () => {
   });
 
   describe('onFileSelected', () => {
-    it('associates a visually hidden filename with the file input', () => {
+    it('associates a visually hidden filename with the file input', async () => {
       const input: HTMLInputElement =
         fixture.nativeElement.querySelector('#file-upload-1');
 
@@ -350,32 +388,34 @@ describe('ApplicationsListBulkUpload', () => {
         value: [file],
       });
       input.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
       fixture.detectChanges();
       expect(component.selectedFileName()).toBe('test.csv');
       expect(description.textContent?.trim()).toBe('Selected file: test.csv');
     });
 
-    it('updates the selected file when a different file is selected', () => {
+    it('updates the selected file when a different file is selected', async () => {
       const replacement = new File(['new'], 'replacement.csv', {
         type: 'text/csv',
       });
 
-      component.onFileSelected({
+      await component.onFileSelected({
         target: { files: [file] },
       } as unknown as Event);
-      component.onFileSelected({
+      await component.onFileSelected({
         target: { files: [replacement] },
       } as unknown as Event);
       fixture.detectChanges();
 
       expect(getState(component).file).toBe(replacement);
+      expect(component.selectedFileName()).toBe('replacement.csv');
     });
 
-    it('keeps the previous selection when no replacement file is provided', () => {
-      component.onFileSelected({
+    it('keeps the previous selection when no replacement file is provided', async () => {
+      await component.onFileSelected({
         target: { files: [file] },
       } as unknown as Event);
-      component.onFileSelected({
+      await component.onFileSelected({
         target: { files: [] },
       } as unknown as Event);
       fixture.detectChanges();
@@ -384,47 +424,52 @@ describe('ApplicationsListBulkUpload', () => {
       expect(getState(component).isValidCSV).toBe(true);
     });
 
-    it('sets the selected file and validCSV to true', () => {
+    it('sets the selected file and validCSV to true', async () => {
       const event = {
         target: {
           files: [file],
         },
       } as unknown as Event;
 
-      component.onFileSelected(event);
+      await component.onFileSelected(event);
 
       expect(getState(component).file).toBe(file);
       expect(getState(component).isValidCSV).toBe(true);
     });
 
-    it('shows an invalid selection while retaining the previous file', () => {
+    it('shows an invalid selection while retaining the previous file', async () => {
       const event = {
         target: {
           files: [incorrectFile],
         },
       } as unknown as Event;
 
-      component.onFileSelected({
+      await component.onFileSelected({
         target: { files: [file] },
       } as unknown as Event);
-      component.onFileSelected(event);
+      await component.onFileSelected(event);
       fixture.detectChanges();
 
       expect(getState(component).file).toBe(file);
       expect(getState(component).isValidCSV).toBe(false);
+      expect(component.selectedFileName()).toBe('test.pdf');
+      component.onSubmit();
+      expect(
+        actionsApiMock.bulkUploadApplicationListEntries,
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('onSubmit', () => {
     it('blocks another upload while an existing job is being polled', async () => {
       startBulkUploadPolling();
-      component.onFileSelected({
+      await component.onFileSelected({
         target: { files: [file] },
       } as unknown as Event);
       await flushSignalEffects(fixture);
 
       expect(component.vm().isUploadInProgress).toBe(false);
-      expect(component.replacementFileSelected()).toBe(true);
+      expect(component.replacementFileSelected()).toBe(false);
       expect(
         fixture.debugElement.query(By.css('button[type="submit"]'))
           .nativeElement.disabled,
@@ -949,7 +994,7 @@ describe('ApplicationsListBulkUpload', () => {
       expect(component.pendingJobId()).toBeNull();
     });
 
-    it('keeps the unknown status visible until a replacement file is uploaded', async () => {
+    it('keeps the unknown status visible and blocks replacement uploads until the outcome is known', async () => {
       const replacementFile = new File(['replacement'], 'replacement.csv', {
         type: 'text/csv',
       });
@@ -975,7 +1020,7 @@ describe('ApplicationsListBulkUpload', () => {
         errorSummary: [{ text: 'Previous upload error' }],
       });
 
-      component.onFileSelected({
+      await component.onFileSelected({
         target: { files: [replacementFile] },
       } as unknown as Event);
       await flushSignalEffects(fixture);
@@ -994,7 +1039,7 @@ describe('ApplicationsListBulkUpload', () => {
       const uploadButton = fixture.debugElement.query(
         By.css('button[type="submit"]'),
       ).nativeElement as HTMLButtonElement;
-      expect(uploadButton.disabled).toBe(false);
+      expect(uploadButton.disabled).toBe(true);
       expect(
         actionsApiMock.bulkUploadApplicationListEntries,
       ).not.toHaveBeenCalled();
@@ -1002,18 +1047,353 @@ describe('ApplicationsListBulkUpload', () => {
       uploadButton.click();
       await flushSignalEffects(fixture);
 
-      expect(component.pendingJobId()).toBeNull();
-      expect(component.vm().fileUploadStatus).toBeNull();
-      expect(component.vm().bulkUploadFeedback).toBeNull();
-      expect(component.vm().errorSummary).toEqual([]);
+      expect(component.pendingJobId()).toBe('job-1');
+      expect(component.vm().file).toBe(file);
+      expect(component.vm().bulkUploadFeedback).toMatchObject({
+        body: 'Status unknown',
+      });
+      expect(
+        actionsApiMock.bulkUploadApplicationListEntries,
+      ).not.toHaveBeenCalled();
+    });
+  });
+  describe('on-screen correction journey', () => {
+    const source =
+      'APPLICANT_CODE|APPLICATION_CODE|EXTRA\n0001|BAD|keep\n0002|GOOD|unchanged';
+    const validationErrors = [
+      {
+        rowNumber: 2,
+        location: 'applicationCode',
+        message: 'Check the code',
+        errorType: 'DATA_ERROR' as const,
+      },
+    ];
+
+    const prepareCorrection = (): void => {
+      component.selectedFileName.set('test.csv');
+      component.corrections.reset(parseUploadCsv(source));
+      component.corrections.setErrors(validationErrors);
+      patchState(component, { file, isValidCSV: true });
+      fixture.detectChanges();
+    };
+
+    it('preserves the native file input and its selection across editing and saving', () => {
+      prepareCorrection();
+      const element: HTMLElement = fixture.nativeElement;
+      const input =
+        element.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, 'files', {
+        configurable: true,
+        value: [file],
+      });
+      patchState(component, {
+        bulkUploadFeedback: {
+          kind: 'error',
+          heading: 'Bulk upload failed',
+          body: 'Check the record',
+        },
+      });
+      fixture.detectChanges();
+      component.editRecord(2);
+      fixture.detectChanges();
+      expect(
+        element.querySelector<HTMLElement>('#bulk-upload-review')?.hidden,
+      ).toBe(true);
+      expect(element.querySelector('input[type="file"]')).toBe(input);
+      // Only the editor summary remains, avoiding duplicate description IDs.
+      expect(element.querySelectorAll('#error-summary-body')).toHaveLength(1);
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      expect(
+        element.querySelector<HTMLElement>('#bulk-upload-review')?.hidden,
+      ).toBe(false);
+      expect(element.querySelector('input[type="file"]')).toBe(input);
+      expect(input.files?.[0]).toBe(file);
+    });
+
+    it('enables corrected downloads only for saved changes, including after revalidation', () => {
+      prepareCorrection();
+      const element: HTMLElement = fixture.nativeElement;
+      const download = () =>
+        Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
+          (button) => button.textContent?.trim() === 'Download edited CSV',
+        )!;
+      const createFile = jest
+        .spyOn(component.corrections, 'file')
+        .mockReturnValue(null);
+      expect(download().disabled).toBe(true);
+      component.downloadCorrectedFile();
+      expect(createFile).not.toHaveBeenCalled();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      expect(download().disabled).toBe(false);
+      component.downloadCorrectedFile();
+      expect(createFile).toHaveBeenCalledTimes(1);
+      component.corrections.setErrors(validationErrors);
+      fixture.detectChanges();
+      expect(component.corrections.hasChangesSinceValidation()).toBe(false);
+      expect(download().disabled).toBe(false);
+      component.corrections.save(2, new Map([[1, 'BAD']]));
+      fixture.detectChanges();
+      expect(download().disabled).toBe(true);
+      createFile.mockRestore();
+    });
+
+    it('renders a shared sortable table with singular record wording and non-sortable errors/actions', () => {
+      prepareCorrection();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('#error-table')?.textContent).toMatch(
+        /1\s+record\./,
+      );
+      expect(
+        element.querySelector('#error-table app-sortable-table'),
+      ).not.toBeNull();
+      const headers = Array.from(
+        element.querySelectorAll('#error-table thead th'),
+      );
+      expect(headers[0].getAttribute('aria-sort')).toBe('ascending');
+      expect(headers[2].querySelector('button')).toBeNull();
+      expect(headers[4].querySelector('button')).toBeNull();
+      expect(
+        element.querySelector('#error-table tbody ul')?.textContent,
+      ).toContain('Check the code');
+    });
+
+    it('sorts all correction records numerically before pagination and edits the original CSV record', () => {
+      const csv =
+        'APPLICANT_CODE|APPLICATION_CODE\n' +
+        Array.from({ length: 12 }, (_, index) => `CODE${index}|BAD`).join('\n');
+      component.corrections.reset(parseUploadCsv(csv));
+      component.corrections.setErrors(
+        Array.from({ length: 12 }, (_, index) => ({
+          ...validationErrors[0],
+          rowNumber: index + 2,
+        })),
+      );
+      component.correctionPage.set(1);
+      component.onCorrectionSortChange({ key: 'rowNumber', direction: 'desc' });
+      expect(component.correctionPage()).toBe(0);
+      expect(
+        component.correctionRows().map((record) => record.rowNumber),
+      ).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4]);
+      component.editRecord(13);
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      expect(component.corrections.fields(13)[1].value).toBe('FIXED');
+      expect(component.corrections.fields(2)[1].value).toBe('BAD');
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('#error-table')
+          ?.textContent,
+      ).toMatch(/12\s+records\./);
+    });
+
+    it('keeps the edited record visible when its changed status moves it to another page', () => {
+      const csv =
+        'APPLICANT_CODE|APPLICATION_CODE\n' +
+        Array.from({ length: 12 }, (_, index) => `CODE${index}|BAD`).join('\n');
+      component.corrections.reset(parseUploadCsv(csv));
+      component.corrections.setErrors(
+        Array.from({ length: 12 }, (_, index) => ({
+          ...validationErrors[0],
+          rowNumber: index + 2,
+        })),
+      );
+      component.onCorrectionSortChange({ key: 'status', direction: 'asc' });
+      component.correctionPage.set(1);
+      component.editRecord(13);
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      expect(component.correctionPage()).toBe(0);
+      expect(component.correctionRows()[0].rowNumber).toBe(13);
+    });
+
+    it('blocks corrected uploads until every flagged record has a saved amendment', () => {
+      prepareCorrection();
+      component.corrections.setErrors([
+        validationErrors[0],
+        { ...validationErrors[0], rowNumber: 3 },
+      ]);
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const upload = Array.from(element.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Upload corrected file',
+      )!;
+      expect(upload.disabled).toBe(true);
+      expect(
+        element.querySelector('#correction-upload-hint')?.textContent,
+      ).toContain('record');
+      component.uploadCorrectedFile();
+      expect(
+        actionsApiMock.bulkUploadApplicationListEntries,
+      ).not.toHaveBeenCalled();
+      component.corrections.save(3, new Map([[1, 'ALSO_FIXED']]));
+      fixture.detectChanges();
+      expect(upload.disabled).toBe(false);
+      expect(element.querySelector('#correction-upload-hint')).toBeNull();
+    });
+
+    it('opens a focused editor, saves corrections and submits the full corrected dataset', async () => {
+      prepareCorrection();
+      const corrected = new File(['corrected content'], 'corrected.csv', {
+        type: 'text/csv',
+      });
+      const fileSpy = jest
+        .spyOn(component.corrections, 'file')
+        .mockReturnValue(corrected);
+      actionsApiMock.bulkUploadApplicationListEntries.mockReturnValue(EMPTY);
+      component.editRecord(2);
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('#correct-record-heading')
+          .textContent,
+      ).toContain('Correct errors in CSV row 2');
+      component.saveRecord(new Map([[1, 'FIXED']]));
+      await flushSignalEffects(fixture);
+      expect(component.editingRow()).toBeNull();
+      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+      expect(component.corrections.fields(3)[1].value).toBe('GOOD');
+      component.uploadCorrectedFile();
+      await flushSignalEffects(fixture);
+      expect(fileSpy).toHaveBeenCalled();
       expect(
         actionsApiMock.bulkUploadApplicationListEntries,
       ).toHaveBeenCalledWith(
-        { listId: 'list-123', file: replacementFile },
+        { listId: component.vm().listId, file: corrected },
         'response',
         false,
         { transferCache: false },
       );
+      fileSpy.mockRestore();
+    });
+
+    it('preserves corrections and replaces errors after a subsequent failed job', async () => {
+      prepareCorrection();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      jobPollingFacadeMock.watchJob.mockReturnValue(
+        of(
+          terminalJob({
+            state: 'failed',
+            rawStatus: 'FAILED',
+            message: JSON.stringify([{ ...validationErrors[0], rowNumber: 3 }]),
+          }),
+        ),
+      );
+      startBulkUploadPolling();
+      await flushSignalEffects(fixture);
+      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+      expect(
+        component.corrections.records().map((row) => row.rowNumber),
+      ).toEqual([3]);
+      expect(component.corrections.hasChangesSinceValidation()).toBe(false);
+    });
+
+    it('retains saved corrections when replacing the file is cancelled', async () => {
+      prepareCorrection();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      const dialog = fixture.debugElement.query(
+        By.directive(ConfirmationDialogComponent),
+      ).componentInstance as ConfirmationDialogComponent;
+      jest.spyOn(dialog, 'confirm').mockReturnValue(of(false));
+      await component.onFileSelected({
+        target: { files: [new File(['new'], 'new.csv')] },
+      } as unknown as Event);
+      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+      expect(component.vm().file).toBe(file);
+      expect(component.selectedFileName()).toBe('test.csv');
+    });
+
+    it('preserves corrections and blocks both uploads after an invalid replacement', async () => {
+      prepareCorrection();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      await component.onFileSelected({
+        target: { files: [incorrectFile] },
+      } as unknown as Event);
+      fixture.detectChanges();
+      expect(component.vm().file).toBe(file);
+      expect(component.vm().isValidCSV).toBe(false);
+      expect(component.selectedFileName()).toBe('test.pdf');
+      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+      expect(component.corrections.hasChangesSinceValidation()).toBe(true);
+      component.onSubmit();
+      component.uploadCorrectedFile();
+      await flushSignalEffects(fixture);
+      expect(
+        actionsApiMock.bulkUploadApplicationListEntries,
+      ).not.toHaveBeenCalled();
+      const buttons = Array.from<HTMLButtonElement>(
+        fixture.nativeElement.querySelectorAll('button'),
+      );
+      expect(
+        buttons.find(
+          (button) => button.textContent?.trim() === 'Upload corrected file',
+        )?.disabled,
+      ).toBe(true);
+    });
+
+    it('returns from the editor through the bulk-upload breadcrumb without losing saved corrections', async () => {
+      prepareCorrection();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      component.editRecord(2);
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('.govuk-back-link')).toBeNull();
+      const links = Array.from(
+        element.querySelectorAll<HTMLAnchorElement>('app-breadcrumbs a'),
+      );
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        'Applications list',
+        'Applications list details',
+        'Bulk upload',
+      ]);
+      links[2].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(component.editingRow()).toBeNull();
+      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+      expect(element.querySelectorAll('app-breadcrumbs a')).toHaveLength(2);
+    });
+
+    it('keeps unsaved edits when leaving via the breadcrumb is declined', async () => {
+      prepareCorrection();
+      component.editRecord(2);
+      component.editorDirty.set(true);
+      fixture.detectChanges();
+      const dialog = fixture.debugElement.query(
+        By.directive(ConfirmationDialogComponent),
+      ).componentInstance as ConfirmationDialogComponent;
+      const confirm = jest.spyOn(dialog, 'confirm').mockReturnValue(of(false));
+      const links = (
+        fixture.nativeElement as HTMLElement
+      ).querySelectorAll<HTMLAnchorElement>('app-breadcrumbs a');
+      links[2].click();
+      await fixture.whenStable();
+      expect(confirm).toHaveBeenCalled();
+      expect(component.editingRow()).toBe(2);
+      expect(component.editorDirty()).toBe(true);
+    });
+
+    it('keeps an unsaved editor open when discard is declined', async () => {
+      prepareCorrection();
+      component.editRecord(2);
+      component.editorDirty.set(true);
+      fixture.detectChanges();
+      const dialog = fixture.debugElement.query(
+        By.directive(ConfirmationDialogComponent),
+      ).componentInstance as ConfirmationDialogComponent;
+      jest.spyOn(dialog, 'confirm').mockReturnValue(of(false));
+      await component.cancelEdit();
+      expect(component.editingRow()).toBe(2);
+      expect(component.editorDirty()).toBe(true);
+    });
+
+    it('warns on browser unload for saved corrections, even with no pending job', () => {
+      prepareCorrection();
+      component.corrections.save(2, new Map([[1, 'FIXED']]));
+      fixture.detectChanges();
+      expect(
+        window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+      ).toBe(false);
     });
   });
 });

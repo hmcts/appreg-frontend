@@ -2,9 +2,18 @@
   <ol class="govuk-breadcrumbs__list">
     @for (i of items(); track i.link) {
       <li class="govuk-breadcrumbs__list-item">
-        <a class="govuk-breadcrumbs__link" [routerLink]="i.link">{{
-          i.label
-        }}</a>
+        @if (i.action) {
+          <a
+            class="govuk-breadcrumbs__link"
+            [href]="i.link"
+            (click)="onActionClick($event, i)"
+            >{{ i.label }}</a
+          >
+        } @else {
+          <a class="govuk-breadcrumbs__link" [routerLink]="i.link">{{
+            i.label
+          }}</a>
+        }
       </li>
     }
   </ol>
