@@ -87,7 +87,7 @@ describe('ReferenceDataFacade', () => {
         of(
           makePage(
             0,
-            [{ title: 'Application title' }],
+            [{ applicationCode: 'APP-1', title: 'Application title' }],
             true,
           ) as unknown as ApplicationCodePage,
         ),
@@ -252,7 +252,9 @@ describe('ReferenceDataFacade', () => {
       { courtId: 1, locationCode: 'A1', name: 'Alpha Court' },
     ]);
     expect(facade.courtLocationsLoaded()).toBe(true);
-    expect(facade.applicationCodeTitles()).toEqual(['Application title']);
+    expect(facade.applicationCodes()).toEqual([
+      { applicationCode: 'APP-1', title: 'Application title' },
+    ]);
     expect(cjaEmissions.at(-1)).toEqual([
       { code: 'C1', description: 'Area One' },
     ]);
@@ -296,6 +298,7 @@ describe('ReferenceDataFacade', () => {
     getApplicationCodes.mockImplementation(
       ({ pageNumber = 0 }: { pageNumber?: number }) => {
         const content = Array.from({ length: 100 }, (_, index) => ({
+          applicationCode: `APP-${pageNumber * 100 + index}`,
           title: `Title ${pageNumber * 100 + index}`,
         }));
         return of(
@@ -332,9 +335,15 @@ describe('ReferenceDataFacade', () => {
       { courtId: 1, locationCode: 'A0', name: 'Court 0' },
       { courtId: 2, locationCode: 'A1', name: 'Court 1' },
     ]);
-    expect(facade.applicationCodeTitles()).toHaveLength(500);
-    expect(facade.applicationCodeTitles()[0]).toBe('Title 0');
-    expect(facade.applicationCodeTitles()[499]).toBe('Title 499');
+    expect(facade.applicationCodes()).toHaveLength(500);
+    expect(facade.applicationCodes()[0]).toEqual({
+      applicationCode: 'APP-0',
+      title: 'Title 0',
+    });
+    expect(facade.applicationCodes()[499]).toEqual({
+      applicationCode: 'APP-499',
+      title: 'Title 499',
+    });
   }));
 
   it.each(['CJA', 'court locations', 'application code titles'] as const)(
@@ -371,10 +380,10 @@ describe('ReferenceDataFacade', () => {
         expect(facade.courtLocationsLoaded()).toBe(
           failedResource !== 'court locations',
         );
-        expect(facade.applicationCodeTitles()).toEqual(
+        expect(facade.applicationCodes()).toEqual(
           failedResource === 'application code titles'
             ? []
-            : ['Application title'],
+            : [{ applicationCode: 'APP-1', title: 'Application title' }],
         );
         expect(facade.hasLoadError()).toBe(true);
         expect(facade.hasPlaceLoadError()).toBe(
@@ -391,7 +400,7 @@ describe('ReferenceDataFacade', () => {
           ? of(
               makePage(
                 0,
-                [{ title: 'First page title' }],
+                [{ applicationCode: 'APP-1', title: 'First page title' }],
                 false,
                 101,
               ) as unknown as ApplicationCodePage,
@@ -407,7 +416,7 @@ describe('ReferenceDataFacade', () => {
       [{ pageNumber: 0, pageSize: 100 }],
       [{ pageNumber: 1, pageSize: 100 }],
     ]);
-    expect(facade.applicationCodeTitles()).toEqual([]);
+    expect(facade.applicationCodes()).toEqual([]);
     expect(facade.hasLoadError()).toBe(true);
     expect(facade.hasPlaceLoadError()).toBe(false);
   }));
@@ -473,7 +482,7 @@ describe('ReferenceDataFacade', () => {
     expect(getStandardApplicants).not.toHaveBeenCalled();
     expect(facade.cja()).toEqual([]);
     expect(facade.courtLocations()).toEqual([]);
-    expect(facade.applicationCodeTitles()).toEqual([]);
+    expect(facade.applicationCodes()).toEqual([]);
     expect(facade.hasLoadError()).toBe(false);
   }));
 });

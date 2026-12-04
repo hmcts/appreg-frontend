@@ -1,3 +1,4 @@
+import { ApplicationCodeReference } from '@core/services/reference-data.facade';
 import {
   ActivityType,
   CourtLocationGetSummaryDto,
@@ -30,8 +31,14 @@ export type ActivitySuggestionItem = {
   activity: ActivityType;
 };
 
-export type ApplicationCodeTitleSuggestionItem = {
+export type ApplicationCodeTitleSuggestionItem = ApplicationCodeReference & {
   kind: 'app-code-title';
+  label: string;
+  value: string;
+};
+
+export type ApplicationCodeSuggestionItem = ApplicationCodeReference & {
+  kind: 'app-code';
   label: string;
   value: string;
 };
@@ -48,6 +55,7 @@ export type SuggestionsItem =
   | ResultCodeSuggestionItem
   | ActivitySuggestionItem
   | ApplicationCodeTitleSuggestionItem
+  | ApplicationCodeSuggestionItem
   | StandardApplicantSuggestionItem;
 
 /**
@@ -95,12 +103,26 @@ export const toActivitySuggestionItem = (
   activity,
 });
 
-export const toAppcodeSuggestionsItem = (
-  title: string,
-): ApplicationCodeTitleSuggestionItem => ({
+export const toAppcodeSuggestionsItem = ({
+  applicationCode,
+  title,
+}: ApplicationCodeReference): ApplicationCodeTitleSuggestionItem => ({
   kind: 'app-code-title',
+  applicationCode,
+  title,
   label: title,
   value: title,
+});
+
+export const toApplicationCodeSuggestionItem = ({
+  applicationCode,
+  title,
+}: ApplicationCodeReference): ApplicationCodeSuggestionItem => ({
+  kind: 'app-code',
+  applicationCode,
+  title,
+  label: applicationCode,
+  value: applicationCode,
 });
 
 export const toStandardApplicantSuggestions = (

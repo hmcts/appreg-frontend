@@ -16,6 +16,7 @@ import { EMPTY, Observable } from 'rxjs';
 import { expand, map, reduce } from 'rxjs/operators';
 
 import {
+  ApplicationCodeGetSummaryDto,
   ApplicationCodesApi,
   CourtLocationGetSummaryDto,
   CourtLocationsApi,
@@ -27,6 +28,11 @@ import {
 import { createSignalState, setupLoadEffect } from '@util/signal-state-helpers';
 import { getStandardApplicantName } from '@util/standard-applicant-helpers';
 
+export type ApplicationCodeReference = Pick<
+  ApplicationCodeGetSummaryDto,
+  'applicationCode' | 'title'
+>;
+
 type StandardApplicantReference = Pick<
   StandardApplicantGetSummaryDto,
   'code' | 'name'
@@ -35,7 +41,7 @@ type StandardApplicantReference = Pick<
 interface ReferenceDataState {
   cja: CriminalJusticeAreaGetDto[];
   courtLocations: CourtLocationGetSummaryDto[];
-  applicationCodeTitles: string[];
+  applicationCodes: ApplicationCodeReference[];
   standardApplicants: StandardApplicantReference[];
   cjaLoading: boolean;
   courtsLoading: boolean;
@@ -50,7 +56,7 @@ interface ReferenceDataState {
 const initialReferenceDataState: ReferenceDataState = {
   cja: [],
   courtLocations: [],
-  applicationCodeTitles: [],
+  applicationCodes: [],
   standardApplicants: [],
   cjaLoading: false,
   courtsLoading: false,
@@ -94,9 +100,7 @@ export class ReferenceDataFacade {
   readonly cja = computed(() => this.state().cja);
   readonly courtLocations = computed(() => this.state().courtLocations);
   readonly courtLocationsLoaded = computed(() => this.state().courtsLoaded);
-  readonly applicationCodeTitles = computed(
-    () => this.state().applicationCodeTitles,
-  );
+  readonly applicationCodes = computed(() => this.state().applicationCodes);
   readonly standardApplicants = computed(() => this.state().standardApplicants);
   readonly hasStandardApplicantLoadError = computed(
     () => this.state().standardApplicantLoadError,
@@ -111,7 +115,7 @@ export class ReferenceDataFacade {
   // Request signals
   private readonly loadCjaRequest = signal<boolean | null>(true);
   private readonly loadCourtsRequest = signal<boolean | null>(true);
-  private readonly loadAllAppCodeTitlesRequest = signal<boolean | null>(true);
+  private readonly loadApplicationCodesRequest = signal<boolean | null>(true);
   private readonly loadStandardApplicantsRequest = signal<boolean | null>(true);
 
   private readonly platformId = inject(PLATFORM_ID);
@@ -132,8 +136,8 @@ export class ReferenceDataFacade {
     });
     this.loadCjaRequest.set(true);
     this.loadCourtsRequest.set(true);
-    this.loadAllAppCodeTitlesRequest.set(true);
     this.loadStandardApplicantsRequest.set(true);
+    this.loadApplicationCodesRequest.set(true);
   }
 
   // Manual refresh
@@ -150,7 +154,7 @@ export class ReferenceDataFacade {
     });
     this.loadCjaRequest.set(true);
     this.loadCourtsRequest.set(true);
-    this.loadAllAppCodeTitlesRequest.set(true);
+    this.loadApplicationCodesRequest.set(true);
     this.loadStandardApplicantsRequest.set(true);
   }
 
@@ -211,23 +215,23 @@ export class ReferenceDataFacade {
 
     setupLoadEffect(
       {
-        request: () => this.loadAllAppCodeTitlesRequest(),
-        load: () => this.loadAllAppCodeTitles(),
+        request: () => this.loadApplicationCodesRequest(),
+        load: () => this.loadAllApplicationCodes(),
         onSuccess: (items) => {
           this.signalState.patch({
-            applicationCodeTitles: items,
+            applicationCodes: items,
             appCodeLoading: false,
             appCodeLoadError: false,
           });
-          this.loadAllAppCodeTitlesRequest.set(null);
+          this.loadApplicationCodesRequest.set(null);
         },
         onError: () => {
           this.signalState.patch({
-            applicationCodeTitles: [],
+            applicationCodes: [],
             appCodeLoading: false,
             appCodeLoadError: true,
           });
-          this.loadAllAppCodeTitlesRequest.set(null);
+          this.loadApplicationCodesRequest.set(null);
         },
       },
       this.envInjector,
@@ -299,7 +303,7 @@ export class ReferenceDataFacade {
     );
   }
 
-  private loadAllAppCodeTitles(): Observable<string[]> {
+  private loadAllApplicationCodes(): Observable<ApplicationCodeReference[]> {
     const first$ = this.appcodeApi.getApplicationCodes({
       pageNumber: 0,
       pageSize: this.pageSize,
@@ -314,7 +318,12 @@ export class ReferenceDataFacade {
               pageSize: this.pageSize,
             }),
       ),
-      map((page) => page.content.map((code) => code.title)),
+      map((page) =>
+        page.content.map(({ applicationCode, title }) => ({
+          applicationCode,
+          title,
+        })),
+      ),
       reduce((all, content) => all.concat(content)),
     );
   }

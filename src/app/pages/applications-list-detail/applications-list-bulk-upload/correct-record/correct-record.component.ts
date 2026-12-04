@@ -16,10 +16,11 @@ import { CorrectionField } from '../util/bulk-upload-corrections';
 import { ErrorSummaryComponent } from '@components/error-summary/error-summary.component';
 import { SuggestionsComponent } from '@components/suggestions/suggestions.component';
 import {
-  StandardApplicantSuggestionItem,
+  SuggestionsItem,
   toStandardApplicantSuggestions,
 } from '@components/suggestions/suggestions.types';
 import { ReferenceDataFacade } from '@services/reference-data.facade';
+import { filterApplicationCodeSuggestions } from '@util/application-title-suggestions';
 import { trimStringToLowerCase } from '@util/string-helpers';
 
 @Component({
@@ -29,7 +30,6 @@ import { trimStringToLowerCase } from '@util/string-helpers';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CorrectRecordComponent implements AfterViewInit {
-  readonly standardApplicantCodeHeader = 'APPLICANT_CODE';
   readonly rowNumber = input.required<number>();
   readonly fields = input.required<CorrectionField[]>();
   readonly saveRecord = output<ReadonlyMap<number, string>>();
@@ -67,10 +67,18 @@ export class CorrectRecordComponent implements AfterViewInit {
     ),
   );
 
-  readonly applicantCodeSuggestions = computed(() => {
-    const suggestions = new Map<number, StandardApplicantSuggestionItem[]>();
-    for (const field of this.fields()) {
-      if (field.editable && field.header === this.standardApplicantCodeHeader) {
+  readonly codeSuggestions = computed(() => {
+    const suggestions = new Map<number, SuggestionsItem[]>();
+    for (const field of this.fields().filter(({ editable }) => editable)) {
+      if (field.header === 'APPLICATION_CODE') {
+        suggestions.set(
+          field.column,
+          filterApplicationCodeSuggestions(
+            this.value(field),
+            this.referenceData,
+          ),
+        );
+      } else if (field.header === 'APPLICANT_CODE') {
         const query = trimStringToLowerCase(this.value(field));
         suggestions.set(
           field.column,

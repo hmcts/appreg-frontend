@@ -113,7 +113,17 @@ describe('ApplicationsComponent', () => {
   let fixture: ComponentFixture<Applications>;
   let searchFormService: ApplicationsSearchFormService;
   let searchStateService: ApplicationsSearchStateService;
-  const applicationCodeTitles = signal<string[]>([]);
+  const applicationCodes = signal<
+    ReturnType<ReferenceDataFacade['applicationCodes']>
+  >([]);
+  const setApplicationTitles = (titles: string[]) => {
+    applicationCodes.set(
+      titles.map((title, index) => ({
+        applicationCode: `APP-${index}`,
+        title,
+      })),
+    );
+  };
   const standardApplicants = signal<
     ReturnType<ReferenceDataFacade['standardApplicants']>
   >([]);
@@ -125,7 +135,7 @@ describe('ApplicationsComponent', () => {
     ReferenceDataFacade,
     | 'cja$'
     | 'courtLocations$'
-    | 'applicationCodeTitles'
+    | 'applicationCodes'
     | 'standardApplicants'
     | 'hasLoadError'
     | 'hasPlaceLoadError'
@@ -134,7 +144,7 @@ describe('ApplicationsComponent', () => {
   > = {
     cja$: of([]),
     courtLocations$: of([]),
-    applicationCodeTitles,
+    applicationCodes,
     standardApplicants,
     hasLoadError: referenceDataLoadError,
     hasPlaceLoadError: placeReferenceDataLoadError,
@@ -179,7 +189,7 @@ describe('ApplicationsComponent', () => {
     printApplicationListsMock.mockReset();
     pdfServiceStub.generatePagedApplicationListPdf.mockReset();
     pdfServiceStub.generateContinuousApplicationListsPdf.mockReset();
-    applicationCodeTitles.set([]);
+    applicationCodes.set([]);
     standardApplicants.set([]);
     referenceDataLoadError.set(false);
     placeReferenceDataLoadError.set(false);
@@ -358,13 +368,15 @@ describe('ApplicationsComponent', () => {
           (_, index) => `Private application ${index}`,
         ),
       ];
-      applicationCodeTitles.set(titles);
+      setApplicationTitles(titles);
 
       component.onApplicationTitleInputChange('  PRIVATE  ');
 
       expect(component.filteredApplicationTitles()).toHaveLength(20);
       expect(component.filteredApplicationTitles()[0]).toEqual({
         kind: 'app-code-title',
+        applicationCode: 'APP-0',
+        title: 'Private Prosecution',
         label: 'Private Prosecution',
         value: 'Private Prosecution',
       });
@@ -379,16 +391,13 @@ describe('ApplicationsComponent', () => {
     });
 
     it('returns no suggestions for an empty query', () => {
-      applicationCodeTitles.set(['Private Prosecution']);
+      setApplicationTitles(['Private Prosecution']);
 
       expect(component.filteredApplicationTitles()).toEqual([]);
     });
 
     it('selects a rendered suggestion and submits the selected title with its original casing', () => {
-      applicationCodeTitles.set([
-        'Private Prosecution',
-        'Private Applications Act',
-      ]);
+      setApplicationTitles(['Private Prosecution', 'Private Applications Act']);
       fixture.detectChanges();
 
       const input = fixture.nativeElement.querySelector(
@@ -427,7 +436,7 @@ describe('ApplicationsComponent', () => {
     });
 
     it('keeps unmatched free text as the application title search filter', () => {
-      applicationCodeTitles.set(['Private Prosecution']);
+      setApplicationTitles(['Private Prosecution']);
       fixture.detectChanges();
 
       const input = fixture.nativeElement.querySelector(

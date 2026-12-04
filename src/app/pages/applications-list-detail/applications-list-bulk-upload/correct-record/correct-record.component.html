@@ -67,15 +67,16 @@
 </form>
 
 <ng-template #correctionField let-field>
-  @if (field.editable && field.header === standardApplicantCodeHeader) {
+  @let suggestions = codeSuggestions().get(field.column);
+  @if (suggestions) {
     <app-suggestions
       [id]="'csv-field-' + field.column"
       [label]="field.label"
       hint="CSV column: {{ field.header }}"
       [showError]="field.messages.length > 0"
       [errorText]="field.messages.join(' ')"
-      [search]="value(field)"
-      [suggestions]="applicantCodeSuggestions().get(field.column) ?? []"
+      [search]="field.value"
+      [suggestions]="suggestions"
       (searchChange)="change(field, $event)"
       (selectItem)="change(field, $event.value)"
       widthClass="govuk-!-width-full"
