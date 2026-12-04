@@ -68,6 +68,38 @@
 
   <ng-template #advancedFields>
     <!-- Advanced fields block -->
+    @if (isSearch() && form().controls.dateFrom) {
+      <p class="govuk-body">
+        Search using either a single date or a date range. Clear the dates to
+        switch between them.
+      </p>
+      <div class="govuk-grid-row">
+        <app-date-input
+          formControlName="dateFrom"
+          label="From Date"
+          idPrefix="dateFrom"
+          [submitted]="submitted()"
+          [isSearch]="
+            !form().controls.dateTo?.value &&
+            !form().controls.dateTo?.hasError('dateInvalid')
+          "
+          [externalErrorText]="errorText('dateFrom')"
+          containerWidthClass="govuk-grid-column-one-third"
+        />
+        <app-date-input
+          formControlName="dateTo"
+          label="To Date"
+          idPrefix="dateTo"
+          [submitted]="submitted()"
+          [isSearch]="
+            !form().controls.dateFrom?.value &&
+            !form().controls.dateFrom?.hasError('dateInvalid')
+          "
+          [externalErrorText]="errorText('dateTo')"
+          containerWidthClass="govuk-grid-column-one-third"
+        />
+      </div>
+    }
     <!-- Description -->
     <div class="govuk-grid-row">
       @if (mode() === 'create' || mode() === 'update') {

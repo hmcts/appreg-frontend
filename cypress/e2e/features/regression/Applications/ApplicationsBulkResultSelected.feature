@@ -1,6 +1,6 @@
 Feature: Applications Bulk Result Selected
 
-    @regression @ARCPOC-214 @ARCPOC-1335 @ARCPOC-1495 @ARCPOC-1512 @ARCPOC-1360 @ARCPOC-1228 @ARCPOC-1957
+    @regression @ARCPOC-214 @ARCPOC-1335 @ARCPOC-1495 @ARCPOC-1512 @ARCPOC-1360 @ARCPOC-1228 @ARCPOC-1957 @ARCPOC-1971
     Scenario Outline: Bulk result selected applications from Applications search page
         # Setup: Create Application List and Entry via API
         Given User Authenticates Via API As "<User>"
@@ -166,6 +166,7 @@ Feature: Applications Bulk Result Selected
         # UI: Verify limit of 2000 rows for action Bulk Result Selected
         When User Signs In With Microsoft SSO As "<User>"
         Then User Clicks On The Link Using Exact Text Match "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Searches Applications With:
             | Date | CourtSearch | Court | Applicant organisation | Applicant surname | Respondent organisation | Respondent surname | Select application status | Respondent post code | CJASearch | Criminal justice area | Other location description | Standard applicant code | Account reference | Application title |
@@ -190,6 +191,7 @@ Feature: Applications Bulk Result Selected
             | action                  | RESULT_SELECTED |
             | selectionType           | FILTER          |
             | filter.accountReference | ACC-{RANDOM}    |
+        Then User Sees Title of Page Contains "Result applications"
         Then User See "Result applications" On The Page
         # Verify all 3 selected rows appear on the result page
         Then User Should See Row In Table "Application(s) to result" With Values:
@@ -246,6 +248,7 @@ Feature: Applications Bulk Result Selected
         Then User Verifies The Local Updated Date And Time In Summary Card "COST - Costs granted" From Alias "proaUpdatedDateTimeCOST"
         # Back to Applications Search Page
         Then User Clicks On The Breadcrumb Link "Applications"
+        Then User Sees Title of Page Contains "Applications"
         Then User Should See Row In Table "Application list entries" With Values:
             | Date         | Applicant                         | Respondent                     | Application title                                                                                                 | Fee | Resulted | Status |
             | todaydisplay | British Gas Trading Limited       | John Smith {SCENARIO_ID}       | Copy documents                                                                                                    | Yes | Yes      | OPEN   |
@@ -254,6 +257,7 @@ Feature: Applications Bulk Result Selected
         When User Clicks "Open" Link In Row Of Table "Application list entries" With:
             | Applicant                   | Respondent               |
             | British Gas Trading Limited | John Smith {SCENARIO_ID} |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         Then User Should See Tag "Existing" In Summary Card "RTC - Refer to Court"
         Then User Should See Tag "Existing" In Summary Card "PROA - Production Order (to allow access)"
@@ -338,6 +342,7 @@ Feature: Applications Bulk Result Selected
             | action                  | RESULT_SELECTED |
             | selectionType           | FILTER          |
             | filter.accountReference | ACC-{RANDOM}    |
+        Then User Sees Title of Page Contains "Result applications"
         Then User See "Result applications" On The Page
         Then User Sees Warning Alert "Application(s) which are closed or have already been resulted have been removed from the selection"
         # Verify only the un-resulted application appears on the result page
@@ -375,11 +380,12 @@ Feature: Applications Bulk Result Selected
             | User  |
             | user1 |
 
-    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-1335 @ARCPOC-1567 @ARCPOC-1769
+    @regression @applicationListEntry @ARCPOC-222 @ARCPOC-1335 @ARCPOC-1567 @ARCPOC-1769 @ARCPOC-1971
     Scenario Outline: Verify Validation Error Message For Closed Applications Bulk Result Selected
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
         Then User Verify The Page URL Contains "/applications"
+        Then User Sees Title of Page Contains "Applications"
         When User Searches Applications With:
             | Date | CourtSearch | Court | Applicant organisation | Applicant surname | Respondent organisation | Respondent surname | Select application status | Respondent post code | CJASearch | Criminal justice area | Other location description | Standard applicant code | Account reference | Application title |
             |      |             |       |                        |                   |                         |                    | Closed                    |                      |           |                       |                            |                         |                   |                   |

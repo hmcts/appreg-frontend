@@ -296,6 +296,16 @@
                 <button
                   type="button"
                   class="govuk-button moj-button-menu__item govuk-button--secondary"
+                  (click)="onPreviewPrintContinuous()"
+                >
+                  Preview print cont<span class="govuk-visually-hidden">
+                    (opens in a new window)</span
+                  >
+                </button>
+
+                <button
+                  type="button"
+                  class="govuk-button moj-button-menu__item govuk-button--secondary"
                   (click)="onPrintPageClick()"
                 >
                   Print page
@@ -316,6 +326,9 @@
               <!-- Open link -->
               <a
                 class="govuk-button moj-button-menu__item govuk-button--secondary"
+                [attr.aria-label]="
+                  'Open, row ' + (tableRows().indexOf(row) + 1)
+                "
                 [href]="entryActionUrl(row, 'open')"
                 (click)="openUpdate(row, $event)"
               >
@@ -325,6 +338,9 @@
               <!-- Delete link -->
               <a
                 class="govuk-button moj-button-menu__item govuk-button--secondary"
+                [attr.aria-label]="
+                  'Delete, row ' + (tableRows().indexOf(row) + 1)
+                "
                 [href]="entryActionUrl(row, 'delete')"
                 (click)="onDeleteButtonClick(row, $event)"
               >
@@ -335,6 +351,7 @@
             <!-- Open link - cannot modify list -->
             <a
               class="govuk-button moj-button-menu__item govuk-button--secondary"
+              [attr.aria-label]="'Open, row ' + (tableRows().indexOf(row) + 1)"
               [href]="entryActionUrl(row, 'open')"
               (click)="openUpdate(row, $event)"
             >

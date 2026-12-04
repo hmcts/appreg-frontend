@@ -1,6 +1,6 @@
 Feature: Application List Entry Delete
 
-    @regression @applicationsListEntry @ARCPOC-1281
+    @regression @applicationsListEntry @ARCPOC-1281 @ARCPOC-1971
     Scenario Outline: Delete an application from the list
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -65,6 +65,7 @@ Feature: Application List Entry Delete
         When User Clicks "Select" Then "Delete" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number  | Applicant                  | Respondent                | Postcode | Title                 | Fee | Resulted |
             | 1               | ACC-E1-{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Appeal to Crown Court | No  |          |
+        Then User Sees Title of Page Contains "Applications list entry delete"
         Then User Sees Warning Alert "You are about to delete this application. This action cannot be undone."
         Then User See "Are you sure you want to delete this application?" On The Page
         Then User Should See Row In Table With Values:

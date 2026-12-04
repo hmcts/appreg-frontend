@@ -1,10 +1,11 @@
 Feature: Reports help details
 
-  @regression @reports @helpDetails @ARCPOC-377
+  @regression @reports @helpDetails @ARCPOC-377 @ARCPOC-1971
   Scenario: Expand and collapse reports help details
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Reports"
     Then User Verify The Page URL Contains "/reports"
+    Then User Sees Title of Page Contains "Reports"
     Then User Sees Page Heading "Reports"
     Then User Should See The Accordion "Help with reports"
     When User Toggles The Accordion "Help with reports"

@@ -322,6 +322,16 @@
             <button
               type="button"
               class="govuk-button moj-button-menu__item govuk-button--secondary"
+              (click)="onPreviewPrintContinuous()"
+            >
+              Preview print cont<span class="govuk-visually-hidden">
+                (opens in a new window)</span
+              >
+            </button>
+
+            <button
+              type="button"
+              class="govuk-button moj-button-menu__item govuk-button--secondary"
               (click)="onPrintPageClick()"
             >
               Print page

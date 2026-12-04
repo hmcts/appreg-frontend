@@ -257,7 +257,7 @@ describe('SortableTableComponent', () => {
       expect(header.hasAttribute('aria-label')).toBe(false);
       expect(header.querySelectorAll('.govuk-visually-hidden')).toHaveLength(1);
       expect(selectAll.textContent).toBe('Select all');
-      expect(rowLabel.textContent).toBe('Select Everest');
+      expect(rowLabel.textContent).toBe('Select Everest, Row 1');
     });
 
     it('renders checkbox column when selectable is enabled', async () => {

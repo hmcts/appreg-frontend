@@ -68,10 +68,11 @@ Feature: Applications Update Notes
       | durationMinutes   | 22                                      |
     Then User Verify Response Status Code Should Be "200"
 
-  @regression @applications @applicationListEntry @ARCPOC-1512
+  @regression @applications @applicationListEntry @ARCPOC-1512 @ARCPOC-1971
   Scenario: Update notes from the Applications search page
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Applications"
+    Then User Sees Title of Page Contains "Applications"
     Then User Verify The Page URL Contains "/applications"
     When User Searches Applications With:
       | Date  | CourtSearch | Court | Applicant organisation | Applicant surname    | Respondent organisation | Respondent surname | Select application status | Respondent post code | CJASearch | Criminal justice area | Other location description | Standard applicant code | Account reference | Application title |
@@ -82,6 +83,7 @@ Feature: Applications Update Notes
     When User Clicks "Update notes" Button In Row Of Table "Application list entries" With:
       | Applicant                  | Respondent                |
       | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} |
+    Then User Sees Title of Page Contains "Update application notes"
     Then User Verifies The "Application notes" Textbox Has Value "Applications original note {SCENARIO_ID}"
     Then User Verifies The "Additional notes" Textbox Is Empty
     Then User Should See The Textbox "Additional notes" Is Enabled

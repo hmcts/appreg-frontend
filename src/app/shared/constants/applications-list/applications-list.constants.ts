@@ -1,5 +1,8 @@
 import { TableColumn } from '@components/sortable-table/sortable-table.component';
 
+export const APPLICATIONS_LIST_PREVIEW_STORAGE =
+  'appreg.applications-list.print-preview';
+
 export const APPLICATIONS_LIST_COLUMNS: TableColumn[] = [
   { header: 'Date', field: 'date', wrap: false },
   { header: 'Time', field: 'time' },
@@ -48,6 +51,14 @@ export const APPLICATIONS_LIST_ERROR_MESSAGES = {
 } as const;
 
 export const APPLICATIONS_LIST_FORM_ERROR_MESSAGES = {
+  dateFrom: {
+    required: 'Enter a From Date',
+    dateInvalid: 'Enter a valid From Date',
+  },
+  dateTo: {
+    required: 'Enter a To Date',
+    dateInvalid: 'Enter a valid To Date',
+  },
   date: {
     dateInvalid: 'Enter a valid date',
   },

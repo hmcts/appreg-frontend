@@ -54,6 +54,7 @@ Feature: Application list entries bulk update fees help details
       | 1               | ACC-FEE-{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
     Then User Should See The Button "Actions" Is Enabled
     When User Clicks "Actions" Then "Update fee details" From Caption Menu In Table "Entries"
+    Then User Sees Title of Page Contains "Update fee details"
     Then User Sees Page Heading "Update fee details"
     When User Toggles The Accordion "Help with civil fee details"
     Then User Should See The Text "Civil fee details record whether an application fee is due, paid, remitted or covered by an undertaking." In The Accordion "Help with civil fee details"

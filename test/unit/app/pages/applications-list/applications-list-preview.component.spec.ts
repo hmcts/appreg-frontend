@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { ApplicationsListPreview } from '@components/applications-list/applications-list-preview/applications-list-preview.component';
+import { APPLICATIONS_LIST_PREVIEW_STORAGE } from '@constants/applications-list/applications-list.constants';
 import {
   ApplicationListGetDetailDto,
   ApplicationListGetPrintDto,
@@ -14,8 +15,10 @@ import { PdfService } from '@services/pdf.service';
 
 describe('ApplicationsListPreview', () => {
   const listId = '00000000-0000-0000-0000-000000000001';
+  const requestId = 'preview-request';
   let fixture: ComponentFixture<ApplicationsListPreview>;
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let api: {
     getApplicationList: jest.Mock;
     printApplicationLists: jest.Mock;
@@ -32,7 +35,10 @@ describe('ApplicationsListPreview', () => {
       imports: [ApplicationsListPreview],
       providers: [
         { provide: PLATFORM_ID, useValue: platformId },
-        { provide: ActivatedRoute, useValue: { paramMap: params } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: params, queryParamMap: queryParams },
+        },
         { provide: ApplicationListsApi, useValue: api },
         { provide: PdfService, useValue: pdf },
       ],
@@ -45,11 +51,103 @@ describe('ApplicationsListPreview', () => {
 
   beforeEach(() => {
     params = new BehaviorSubject(convertToParamMap({ id: listId }));
+    queryParams = new BehaviorSubject(convertToParamMap({}));
     api = {
       getApplicationList: jest.fn().mockReturnValue(of(list)),
       printApplicationLists: jest.fn().mockReturnValue(of(dtos)),
     };
     pdf = { previewContinuousApplicationLists: jest.fn() };
+  });
+
+  afterEach(() => sessionStorage.removeItem(APPLICATIONS_LIST_PREVIEW_STORAGE));
+
+  it.each([ApplicationListStatus.OPEN, ApplicationListStatus.CLOSED])(
+    'filters the selected %s list preview and reloads the same IDs on refresh',
+    (status) => {
+      const selected = { id: 'entry-1' };
+      const other = { id: 'entry-2' };
+      queryParams.next(convertToParamMap({ requestId }));
+      sessionStorage.setItem(
+        APPLICATIONS_LIST_PREVIEW_STORAGE,
+        JSON.stringify({ requestId, listId, entryIds: [selected.id] }),
+      );
+      api.getApplicationList.mockReturnValue(of({ ...list, status }));
+      api.printApplicationLists.mockReturnValue(
+        of([{ entries: [selected, other] }, { entries: [other] }]),
+      );
+
+      create();
+
+      expect(api.printApplicationLists).toHaveBeenCalledWith(
+        {
+          bulkGetApplicationListEntriesRequestDto: {
+            listIds: [listId],
+            entryIds: [selected.id],
+          },
+        },
+        undefined,
+        undefined,
+        { transferCache: false },
+      );
+      expect(pdf.previewContinuousApplicationLists).toHaveBeenCalledWith(
+        [{ entries: [selected] }],
+        status === ApplicationListStatus.CLOSED,
+        document,
+        list.description,
+        fixture.nativeElement.querySelector('div'),
+      );
+
+      fixture.destroy();
+      fixture = TestBed.createComponent(ApplicationsListPreview);
+      fixture.detectChanges();
+      TestBed.tick();
+      expect(api.printApplicationLists).toHaveBeenCalledTimes(2);
+      expect(api.printApplicationLists.mock.calls[1]).toEqual(
+        api.printApplicationLists.mock.calls[0],
+      );
+      expect(pdf.previewContinuousApplicationLists).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each([
+    ['missing', null],
+    ['malformed', '{'],
+    [
+      'wrong list',
+      JSON.stringify({
+        requestId,
+        listId: 'another-list',
+        entryIds: ['entry-1'],
+      }),
+    ],
+    [
+      'wrong request',
+      JSON.stringify({ requestId: 'other', listId, entryIds: ['entry-1'] }),
+    ],
+    ['empty', JSON.stringify({ requestId, listId, entryIds: [] })],
+  ])(
+    'rejects a %s stored selection before fetching print data',
+    (label, stored) => {
+      queryParams.next(convertToParamMap({ requestId }));
+      if (stored !== null) {
+        sessionStorage.setItem(APPLICATIONS_LIST_PREVIEW_STORAGE, stored);
+      }
+      create();
+      expect(fixture.nativeElement.textContent).toContain(
+        'Selection unavailable.',
+      );
+      expect(api.printApplicationLists).not.toHaveBeenCalled();
+      expect(pdf.previewContinuousApplicationLists).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not fall back to a whole-list preview when the link opens without a request ID', () => {
+    queryParams.next(convertToParamMap({ requestId: '' }));
+    create();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Selection unavailable.',
+    );
+    expect(api.printApplicationLists).not.toHaveBeenCalled();
   });
 
   it.each([ApplicationListStatus.OPEN, ApplicationListStatus.CLOSED])(

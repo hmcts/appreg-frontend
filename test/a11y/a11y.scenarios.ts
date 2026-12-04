@@ -53,6 +53,57 @@ export const scenarios: Scenario[] = [
     ready: 'app-applications-list form',
   },
   {
+    name: 'Application lists: date range',
+    path: '/applications-list',
+    heading: 'Applications list',
+    ready: 'app-applications-list form',
+    exercise: async (page) => {
+      await page.click('app-applications-list-form summary');
+      await page.locator('#dateFrom-day').click();
+      await page.type('#dateFrom-day', '10');
+      await page.type('#dateFrom-month', '11');
+      await page.type('#dateFrom-year', '2026');
+      await page.type('#dateTo-day', '1');
+      await page.type('#dateTo-month', '11');
+      await page.type('#dateTo-year', '2026');
+      expect(
+        await page.$eval(
+          '#dateFrom-day',
+          (input) => (input as HTMLInputElement).value,
+        ),
+      ).toBe('10');
+      expect(
+        await page.$eval(
+          '#date-day',
+          (input) => (input as HTMLInputElement).disabled,
+        ),
+      ).toBe(true);
+    },
+  },
+  {
+    name: 'Application lists: date range validation',
+    path: '/applications-list',
+    heading: 'Applications list',
+    ready: 'app-applications-list form',
+    error: '#dateTo-error',
+    exercise: async (page) => {
+      await page.click('app-applications-list-form summary');
+      await page.locator('#dateFrom-day').click();
+      await page.type('#dateFrom-day', '10');
+      await page.type('#dateFrom-month', '11');
+      await page.type('#dateFrom-year', '2026');
+      await page.locator('#search').click();
+      await page.waitForSelector('#dateTo-error', { visible: true });
+      await page.click('app-error-summary a[href="#dateTo-day"]');
+      expect(
+        await page.$eval(
+          '#dateTo-day',
+          (input) => input === document.activeElement,
+        ),
+      ).toBe(true);
+    },
+  },
+  {
     name: 'List details',
     path: root,
     heading: 'Applications list',

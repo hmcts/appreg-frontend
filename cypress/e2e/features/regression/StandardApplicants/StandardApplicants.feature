@@ -1,10 +1,11 @@
 @ARCPOC-1823
 Feature: Standard Applicants
 
-    @regression @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823
+    @regression @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1971
     Scenario Outline: Verify Standard Applicant sorting behaviour
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Standard applicants"
+        Then User Sees Title of Page Contains "Standard applicants"
         Then User Verify The Page URL Contains "/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Should See The Textbox "Code"
@@ -51,10 +52,11 @@ Feature: Standard Applicants
             | TableName           |
             | Standard applicants |
 
-    @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822
+    @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1971
     Scenario Outline: Verify Standard Applicant Search functionality
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Standard applicants"
+        Then User Sees Title of Page Contains "Standard applicants"
         Then User Verify The Page URL Contains "/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Enters "<ExceedingLengthCode>" Into The "Code" Textbox
@@ -81,14 +83,15 @@ Feature: Standard Applicants
         Then User Should See Table "<TableName>" Has Rows
         # BGAS is an active base CSDS record, not an environment-specific test applicant.
         Examples:
-            | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code   | TableName           | Name                      |
-            | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS   | Standard applicants | British Gas Trading Limited |
+            | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        |
+            | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited |
 
-    @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823
+    @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971
     Scenario: View a Standard Applicant in read-only mode
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Standard applicants"
         Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Sees Title of Page Contains "Standard applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Enters "BGAS" Into The "Code" Textbox
         When User Clicks On The "Search" Button
@@ -101,17 +104,19 @@ Feature: Standard Applicants
             | Code | Name                        | Use from   |
             | BGAS | British Gas Trading Limited | 1 Jun 2016 |
         Then User Verify The Page URL Contains "/standard-applicants/BGAS"
+        Then User Sees Title of Page Contains "Standard applicants details"
         And User Sees Page Heading "Standard applicant details"
         And User Should See Summary List Row With Key "Code" And Value "BGAS"
         And User Should See Summary List Row With Key "Standard applicant name" And Value "British Gas Trading Limited"
         And User Should See Summary List Row With Key "Use from" And Value "1 Jun 2016"
 
-    @regression @standardApplicants @ARCPOC-243 @ARCPOC-1613 @ARCPOC-1774 @ARCPOC-1823
+    @regression @standardApplicants @ARCPOC-243 @ARCPOC-1613 @ARCPOC-1774 @ARCPOC-1823 @ARCPOC-1971
     Scenario: Export Standard Applicants as a CSV
         Given User Has No Downloaded CSVs
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Standard applicants"
         Then User Verify The Page URL Contains "/standard-applicants"
+        Then User Sees Title of Page Contains "Standard applicants"
         Then User Sees Page Heading "Standard applicants"
         # Search and export CSV without providing code or name filters
         When User Clicks On The "Search" Button
@@ -145,11 +150,12 @@ Feature: Standard Applicants
             | Use To         |
         And User Verifies Latest Downloaded CSV Contains Text "BGAS"
 
-    @regression @standardApplicants @ARCPOC-242 @ARCPOC-1823
+    @regression @standardApplicants @ARCPOC-242 @ARCPOC-1823 @ARCPOC-1971
     Scenario: Print Standard Applicants as a PDF
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Standard applicants"
+        Then User Sees Title of Page Contains "Standard applicants"
         Then User Verify The Page URL Contains "/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Enters "BGAS" Into The "Code" Textbox

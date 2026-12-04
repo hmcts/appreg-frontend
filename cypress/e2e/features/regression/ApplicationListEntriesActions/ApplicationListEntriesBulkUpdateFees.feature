@@ -1,6 +1,6 @@
 Feature: Application List Entries Bulk Update Fees
 
-    @regression @applicationsListEntries @ARCPOC-222 @ARCPOC-630 @ARCPOC-1475 @ARCPOC-1493 @ARCPOC-1967 @ARCPOC-1987
+    @regression @applicationsListEntries @ARCPOC-222 @ARCPOC-630 @ARCPOC-1475 @ARCPOC-1493 @ARCPOC-1967 @ARCPOC-1987 @ARCPOC-1971
     Scenario Outline: Application List Entries - Bulk Update Fees - 3 ALEs with Fee Required = Y and Respondent Required = Y
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -143,6 +143,7 @@ Feature: Application List Entries Bulk Update Fees
         Then User Should See The Button "Actions" Is Enabled
         # Update Fees for Three Create Entreis where Fee Required = Y and Respondent Required = Y (MX99006, MX99009, MX99011)
         When User Clicks "Actions" Then "Update fee details" From Caption Menu In Table "Entries"
+        Then User Sees Title of Page Contains "Update fee details"
         Then User Sees Page Heading "Update fee details"
         And User Should See Row In Table "Updating fees for the following application(s)" With Values:
             | Applicant                   | Respondent                          | Application title                                                  | Fee required | Resulted |
@@ -174,6 +175,7 @@ Feature: Application List Entries Bulk Update Fees
         When User Clicks "Change" Link In Row Of Table "Current fee statuses table" With:
             | Fee Status | Status Date  | Payment Ref  |
             | PAID       | todaydisplay | PAYD{RANDOM} |
+        Then User Sees Title of Page Contains "Change payment reference"
         Then User Sees Page Heading "Change payment reference"
         Then User Should See Summary List Row With Key "Status" And Value "PAID"
         Then User Should See Summary List Row With Key "Status date" And Value "todaydisplay"
@@ -184,6 +186,7 @@ Feature: Application List Entries Bulk Update Fees
         Then User Should See Row In Table "Current fee statuses table" With Values:
             | Fee Status | Status Date  | Payment Ref  |
             | PAID       | todaydisplay | PAY-{RANDOM} |
+        Then User Sees Title of Page Contains "Result applications"
         Then User Sees Page Heading "Update fee details"
         Then User Should See Row In Table "Updating fees for the following application(s)" With Values:
             | Applicant                   | Respondent                          | Application title                                                  | Fee required | Resulted |
@@ -200,6 +203,7 @@ Feature: Application List Entries Bulk Update Fees
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
             | Sequence number | Account number  | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
             | 1               | ACC-E1-{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
+        Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         When User Clicks On The "Show all sections" Button
         Then User Should See Row In Table "Current fee statuses table" In The Accordion "Civil fee" With Values:

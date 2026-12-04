@@ -1,6 +1,6 @@
 Feature: Application List Bulk Upload
 
-    @regression @applicationsList @applicationListEntry @core @ARCPOC-632 @ARCPOC-821 @ARCPOC-1500 @ARCPOC-1506 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1832 @ARCPOC-1848
+    @regression @applicationsList @applicationListEntry @core @ARCPOC-632 @ARCPOC-821 @ARCPOC-1500 @ARCPOC-1506 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1832 @ARCPOC-1848 @ARCPOC-1971
     Scenario Outline: Application List - Bulk Upload Entries Via CSV File With Application Codes Fee Required = 'N'
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -17,6 +17,7 @@ Feature: Application List Bulk Upload
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         Then User See "Select the bulk applications file you wish to upload." On The Page
         # Use active base CSDS applicants BGAS and Total, not environment-specific test applicants.
@@ -41,7 +42,7 @@ Feature: Application List Bulk Upload
             | User  | APIDate  | Time           | Status | Description          | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                         |
             | user1 | todayiso | timenowhhmm-2h | OPEN   | BulkUp_{SCENARIO_ID} | RCJ001            | today      | todaydisplay | 0       | Royal Courts of Justice Set 1 |
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-632 @ARCPOC-821 @ARCPOC-1500 @ARCPOC-1493 @ARCPOC-1506 @ARCPOC-1848
+    @regression @applicationsList @applicationListEntry @ARCPOC-632 @ARCPOC-821 @ARCPOC-1500 @ARCPOC-1493 @ARCPOC-1506 @ARCPOC-1848 @ARCPOC-1971
     Scenario Outline: Application List - Bulk Upload Entries Via CSV File With Application Codes Fee Required = 'Y'
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -58,6 +59,7 @@ Feature: Application List Bulk Upload
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         Then User See "Select the bulk applications file you wish to upload." On The Page
         When User Uploads The File "bulk-upload-entries-fee-required.csv"
@@ -109,7 +111,7 @@ Feature: Application List Bulk Upload
             | User  | APIDate  | Time           | Status | Description          | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                         |
             | user1 | todayiso | timenowhhmm-2h | OPEN   | BulkUp_{SCENARIO_ID} | RCJ001            | today      | todaydisplay | 0       | Royal Courts of Justice Set 1 |
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-632 @ARCPOC-1502
+    @regression @applicationsList @applicationListEntry @ARCPOC-632 @ARCPOC-1502 @ARCPOC-1971
     Scenario Outline: Application List - Bulk Upload Fails With Invalid CSV Headers
         Given User Authenticates Via API As "<User>"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -126,6 +128,7 @@ Feature: Application List Bulk Upload
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         # File other than Pipe Seperated CSV is uploaded and validation error is displayed
         When User Uploads The File "sample.txt"
@@ -149,7 +152,7 @@ Feature: Application List Bulk Upload
             | User  | APIDate  | Time           | Status | Description            | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                         |
             | user1 | todayiso | timenowhhmm-2h | OPEN   | BulkFail_{SCENARIO_ID} | RCJ001            | today      | todaydisplay | 0       | Royal Courts of Justice Set 1 |
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1563 @ARCPOC-1506
+    @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1563 @ARCPOC-1506 @ARCPOC-1971
     Scenario Outline: Application List - Bulk Upload Fails - Verify CSV Import Error Table
         # Application List Setup
         Given User Authenticates Via API As "<User>"
@@ -168,6 +171,7 @@ Feature: Application List Bulk Upload
             | <DisplayDate> | <Time> | <Court>  | <Description> | <Entries> | <Status> |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         # Upload Invalid CSV And Wait For Validation Failure
         Given User Has No Downloaded CSVs
@@ -193,7 +197,7 @@ Feature: Application List Bulk Upload
             | User  | APIDate  | Time           | Status | Description                 | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                         |
             | user1 | todayiso | timenowhhmm-2h | OPEN   | BulkFailTable_{SCENARIO_ID} | RCJ001            | today      | todaydisplay | 0       | Royal Courts of Justice Set 1 |
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1502
+    @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1971
     Scenario: Application List - Bulk Upload Fails - Verify CSV Import Error Table With Pagination Enabled and Sorting Functionality
         # Application List Setup
         Given User Authenticates Via API As "user1"
@@ -212,6 +216,7 @@ Feature: Application List Bulk Upload
             | todaydisplay | timenowhhmm-2h | Royal Courts of Justice Set 1 | BulkFailSortingTable_{SCENARIO_ID} | 0       | OPEN   |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         # Upload Invalid CSV And Wait For Validation Failure
         Given User Has No Downloaded CSVs
@@ -285,7 +290,7 @@ Feature: Application List Bulk Upload
         When User Makes DELETE API Request To "/application-lists/:listId"
         Then User Verify Response Status Code Should Be "204"
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1502
+    @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1971
     Scenario: Application List - Bulk Upload Fails - Display a header-level validation error and Identify all Validation error for a single row in the CSV file
         # Application List Setup
         Given User Authenticates Via API As "user1"
@@ -304,6 +309,7 @@ Feature: Application List Bulk Upload
             | todaydisplay | timenowhhmm-2h | Royal Courts of Justice Set 1 | BulkFailSortingTable_{SCENARIO_ID} | 0       | OPEN   |
         Then User See "Applications" On The Page
         Then User Clicks On The Link "Bulk upload"
+        Then User Sees Title of Page Contains "Bulk upload applications"
         Then User See "Bulk upload applications" On The Page
         # Upload Invalid CSV And Wait For Validation Failure
         Given User Has No Downloaded CSVs
