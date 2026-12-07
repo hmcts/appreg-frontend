@@ -170,7 +170,7 @@ Feature: Application List Entries Search
     @regression @applicationsList @applicationListEntry @ARCPOC-1246 @ARCPOC-1226 @ARCPOC-1769 @ARCPOC-1971
     Scenario Outline: Application List - Search Entries - Mixed Applicants, Respondents, Fees And Results
         When User Signs In With Microsoft SSO As "<User>"
-        Then User Sees Title of Page Contains "Application Lists"
+        Then User Sees Title of Page Contains "Applications list"
         When User Searches Application List With:
             | Date         | Time | Description | CourtSearch         | Court   | Status | Other location | CJA | CJASearch |
             | <SearchDate> |      |             | <courtLocationCode> | <Court> |        |                |     |           |
