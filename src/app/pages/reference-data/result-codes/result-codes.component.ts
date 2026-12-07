@@ -1,60 +1,36 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  signal,
-} from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { map } from 'rxjs';
+
+import { ReferenceDataSearchBase } from '../shared/reference-data-search.base';
+import { ReferenceDataSearchComponent } from '../shared/reference-data-search.component';
 
 import {
   ResultCodeFilters,
-  ResultCodeSort,
+  ResultCodeFormValue,
+  ResultCodeRow,
   ResultCodesStateService,
 } from './result-codes-state.service';
 
-import {
-  ErrorItem,
-  ErrorSummaryComponent,
-} from '@components/error-summary/error-summary.component';
 import { HelpDetailsComponent } from '@components/help-details/help-details.component';
-import { PaginationComponent } from '@components/pagination/pagination.component';
-import {
-  SortableTableComponent,
-  TableColumn,
-} from '@components/sortable-table/sortable-table.component';
-import { TextInputComponent } from '@components/text-input/text-input.component';
+import { TableColumn } from '@components/sortable-table/sortable-table.component';
 import { ResultCodesApi } from '@openapi';
 import { buildFormErrorSummary } from '@util/error-summary';
-import { getProblemText } from '@util/http-error-to-text';
-import { SubmittedFieldErrors } from '@util/submitted-field-errors';
 
 @Component({
   selector: 'app-reference-result-codes',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    ErrorSummaryComponent,
-    HelpDetailsComponent,
-    PaginationComponent,
-    SortableTableComponent,
-    TextInputComponent,
-  ],
+  imports: [ReferenceDataSearchComponent, HelpDetailsComponent],
   templateUrl: './result-codes.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResultCodesComponent {
+export class ResultCodesComponent extends ReferenceDataSearchBase<
+  ResultCodeFilters,
+  ResultCodeFormValue,
+  ResultCodeRow
+> {
   private readonly api = inject(ResultCodesApi);
-  private readonly searchState = inject(ResultCodesStateService);
-  private request?: Subscription;
-  private appliedFilters: ResultCodeFilters = {};
-  readonly form = new FormGroup({
+  override readonly form = new FormGroup({
     code: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(10)],
@@ -68,152 +44,48 @@ export class ResultCodesComponent {
     { header: 'Code', field: 'code', sortable: true },
     { header: 'Title', field: 'title', sortable: true },
   ];
-  readonly rows = signal<{ code: string; title: string }[]>([]);
-  readonly errors = signal<ErrorItem[]>([]);
-  readonly loading = signal(false);
-  readonly hasSearched = signal(false);
-  readonly submitted = signal(false);
-  readonly submitAttempt = signal(0);
-  readonly fieldErrors = new SubmittedFieldErrors();
-  readonly currentPage = signal(0);
-  readonly totalPages = signal(0);
-  readonly sort = signal<ResultCodeSort>({
-    key: 'code',
-    direction: 'asc',
-  });
-  readonly pageSize = 10;
 
   constructor() {
-    const saved = this.searchState.snapshot;
-    if (saved) {
-      this.form.setValue(saved.form);
-      this.appliedFilters = { ...saved.appliedFilters };
-      this.rows.set(saved.rows);
-      this.errors.set(saved.errors);
-      this.fieldErrors.capture(saved.fieldErrors);
-      this.hasSearched.set(saved.hasSearched);
-      this.submitted.set(saved.submitted);
-      this.currentPage.set(saved.currentPage);
-      this.totalPages.set(saved.totalPages);
-      this.sort.set({ ...saved.sort });
-      if (saved.pending) {
-        this.load(saved.currentPage);
-      }
-    }
-    inject(DestroyRef).onDestroy(() => {
-      this.searchState.snapshot = {
-        form: this.form.getRawValue(),
-        appliedFilters: { ...this.appliedFilters },
-        rows: this.rows(),
-        errors: this.errors(),
-        fieldErrors: this.fieldErrors.items(),
-        hasSearched: this.hasSearched(),
-        submitted: this.submitted(),
-        currentPage: this.currentPage(),
-        totalPages: this.totalPages(),
-        sort: { ...this.sort() },
-        pending: this.loading(),
-      };
-      this.request?.unsubscribe();
-    });
-  }
-
-  search(): void {
-    this.request?.unsubscribe();
-    this.loading.set(false);
-    this.submitted.set(true);
-    this.submitAttempt.update((value) => value + 1);
-    this.form.markAllAsTouched();
-    this.form.updateValueAndValidity({ emitEvent: false });
-    const errors = buildFormErrorSummary(this.form, {
-      code: { maxlength: 'Code must be 10 characters or fewer' },
-      title: { maxlength: 'Title must be 500 characters or fewer' },
-    });
-    this.errors.set(errors);
-    this.fieldErrors.capture(errors, this.form);
-    if (this.form.invalid) {
-      return;
-    }
-    const { code, title } = this.form.getRawValue();
-    this.appliedFilters = {
-      code: code.trim() || undefined,
-      title: title.trim() || undefined,
-    };
-    this.hasSearched.set(true);
-    this.load(0);
-  }
-
-  clear(): void {
-    this.searchState.snapshot = null;
-    this.request?.unsubscribe();
-    this.form.reset({ code: '', title: '' });
-    this.fieldErrors.clear(this.form);
-    this.appliedFilters = {};
-    this.rows.set([]);
-    this.errors.set([]);
-    this.loading.set(false);
-    this.hasSearched.set(false);
-    this.submitted.set(false);
-    this.currentPage.set(0);
-    this.totalPages.set(0);
-    this.sort.set({ key: 'code', direction: 'asc' });
-  }
-
-  onSortChange(sort: ResultCodeSort): void {
-    if (!this.hasSearched()) {
-      return;
-    }
-    this.sort.set(sort);
-    this.load(0);
-  }
-
-  onPageChange(page: number): void {
-    if (
-      !this.hasSearched() ||
-      this.loading() ||
-      page < 0 ||
-      page >= this.totalPages()
-    ) {
-      return;
-    }
-    this.load(page);
-  }
-
-  private load(pageNumber: number): void {
-    this.request?.unsubscribe();
-    this.currentPage.set(pageNumber);
-    this.errors.set([...this.fieldErrors.items()]);
-    this.loading.set(true);
-    const sort = this.sort();
-    this.request = this.api
-      .getResultCodes({
-        ...this.appliedFilters,
-        pageNumber,
-        pageSize: this.pageSize,
-        sort: [`${sort.key === 'title' ? 'title' : 'code'},${sort.direction}`],
-      })
-      .subscribe({
-        next: (page) => {
-          this.rows.set(
-            page.content.map((item) => ({
-              code: item.resultCode,
-              title: item.title,
+    super();
+    this.initialise({
+      store: inject(ResultCodesStateService),
+      readForm: () => this.form.getRawValue(),
+      writeForm: (value) => this.form.setValue(value),
+      resetForm: () => this.form.reset({ code: '', title: '' }),
+      filters: () => {
+        const { code, title } = this.form.getRawValue();
+        return {
+          code: code.trim() || undefined,
+          title: title.trim() || undefined,
+        };
+      },
+      validate: () =>
+        buildFormErrorSummary(this.form, {
+          code: { maxlength: 'Code must be 10 characters or fewer' },
+          title: { maxlength: 'Title must be 500 characters or fewer' },
+        }),
+      load: ({ filters, pageNumber, pageSize, sort }) =>
+        this.api
+          .getResultCodes({
+            ...filters,
+            pageNumber,
+            pageSize,
+            sort: [
+              `${sort.key === 'title' ? 'title' : 'code'},${sort.direction}`,
+            ],
+          })
+          .pipe(
+            map((page) => ({
+              rows: page.content.map(
+                (item): ResultCodeRow => ({
+                  code: item.resultCode,
+                  title: item.title,
+                }),
+              ),
+              totalPages:
+                page.totalPages ?? Math.ceil(page.totalElements / pageSize),
             })),
-          );
-          this.totalPages.set(
-            page.totalPages ?? Math.ceil(page.totalElements / this.pageSize),
-          );
-          this.loading.set(false);
-        },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.totalPages.set(0);
-          this.errors.set([
-            ...this.fieldErrors.items(),
-            { text: getProblemText(error) },
-          ]);
-          this.loading.set(false);
-        },
-      });
+          ),
+    });
   }
 }

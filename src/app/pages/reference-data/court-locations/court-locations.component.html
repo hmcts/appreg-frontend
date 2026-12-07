@@ -1,82 +1,21 @@
-@if (errors().length) {
-  <app-error-summary
-    [items]="errors()"
-    [focusKey]="submitAttempt()"
-    name="There is a problem"
-  />
-}
-<h1 class="govuk-heading-xl">Court locations</h1>
-<app-help-details summary="Help with court locations">
-  <p class="govuk-body">
-    Use this page to search for court locations by code and/or name.
-  </p>
-  <ul class="govuk-list govuk-list--bullet">
-    <li>Leave Code and Name blank to find all available court locations.</li>
-    <li>
-      Your search and results are retained when switching between reference data
-      tabs.
-    </li>
-    <li>Court locations cannot be created or amended on this page.</li>
-  </ul>
-</app-help-details>
-<hr
-  aria-hidden="true"
-  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
-/>
-<form [formGroup]="form" (ngSubmit)="search()">
-  <div class="govuk-grid-row">
-    <app-text-input
-      formControlName="code"
-      label="Code"
-      idPrefix="code"
-      [error]="fieldErrors.errorFor('code')?.text ?? null"
-      containerWidthClass="govuk-grid-column-one-half"
-    />
-  </div>
-  <div class="govuk-grid-row">
-    <app-text-input
-      formControlName="name"
-      label="Name"
-      [charLimit]="0"
-      [error]="fieldErrors.errorFor('name')?.text ?? null"
-      widthClass=""
-      idPrefix="name"
-      containerWidthClass="govuk-grid-column-two-thirds"
-    />
-  </div>
-  <div class="govuk-button-group">
-    <button type="submit" class="govuk-button" [disabled]="loading()">
-      Search
-    </button>
-    <button
-      type="button"
-      class="govuk-button govuk-button--secondary"
-      (click)="clear()"
-    >
-      Clear search
-    </button>
-  </div>
-</form>
-@if (hasSearched() && !loading() && !errors().length && !rows().length) {
-  <p class="govuk-body" role="status">
-    No court locations found. Try different filters.
-  </p>
-}
-@if (hasSearched() && rows().length) {
-  <app-sortable-table
-    id="reference-court-locations"
-    caption="Court locations"
-    [columns]="columns"
-    [data]="rows()"
-    [loading]="loading()"
-    [clientOrServerSort]="'server'"
-    [sortKey]="sort().key"
-    [sortDirection]="sort().direction"
-    (sortChange)="onSortChange($event)"
-  />
-  <app-pagination
-    [currentPage]="currentPage()"
-    [totalPages]="totalPages()"
-    (pageChange)="onPageChange($event)"
-  />
-}
+<app-reference-data-search
+  [search]="this"
+  heading="Court locations"
+  tableId="reference-court-locations"
+  [columns]="columns"
+  nameField="name"
+>
+  <app-help-details searchHelp summary="Help with court locations">
+    <p class="govuk-body">
+      Use this page to search for court locations by code and/or name.
+    </p>
+    <ul class="govuk-list govuk-list--bullet">
+      <li>Leave Code and Name blank to find all available court locations.</li>
+      <li>
+        Your search and results are retained when switching between reference
+        data tabs.
+      </li>
+      <li>Court locations cannot be created or amended on this page.</li>
+    </ul>
+  </app-help-details>
+</app-reference-data-search>
