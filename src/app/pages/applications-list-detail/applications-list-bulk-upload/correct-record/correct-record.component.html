@@ -72,10 +72,14 @@
     <app-suggestions
       [id]="'csv-field-' + field.column"
       [label]="field.label"
-      hint="CSV column: {{ field.header }}"
+      [hint]="
+        'CSV column: ' +
+        field.header +
+        '. Spaces, tabs and line breaks are removed when you save.'
+      "
       [showError]="field.messages.length > 0"
       [errorText]="field.messages.join(' ')"
-      [search]="field.value"
+      [search]="codeWithoutWhitespace(field.value)"
       [suggestions]="suggestions"
       (searchChange)="change(field, $event)"
       (selectItem)="change(field, $event.value)"

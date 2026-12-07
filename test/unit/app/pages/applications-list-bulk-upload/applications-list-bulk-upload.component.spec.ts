@@ -1232,6 +1232,56 @@ describe('ApplicationsListBulkUpload', () => {
       expect(element.querySelector('#correction-upload-hint')).toBeNull();
     });
 
+    it('saves whitespace-free codes from the suggestions fields without requiring typing', async () => {
+      const sourceWithWhitespace =
+        'APPLICANT_CODE|APPLICATION_CODE|EXTRA\r\n"SA\n01"|" A\tP\r\n01 "|"keep\r\nthis"';
+      component.corrections.reset(parseUploadCsv(sourceWithWhitespace));
+      component.corrections.setErrors([
+        ...validationErrors,
+        { ...validationErrors[0], location: 'standardApplicantCode' },
+      ]);
+      component.editRecord(2);
+      fixture.detectChanges();
+
+      const element: HTMLElement = fixture.nativeElement;
+      const applicant =
+        element.querySelector<HTMLInputElement>('input#csv-field-0');
+      const application =
+        element.querySelector<HTMLInputElement>('input#csv-field-1');
+      expect(applicant?.value).toBe('SA01');
+      expect(application?.value).toBe('AP01');
+      const whitespaceHint =
+        'Spaces, tabs and line breaks are removed when you save.';
+      expect(element.querySelector('#csv-field-0-hint')?.textContent).toContain(
+        whitespaceHint,
+      );
+      expect(element.querySelector('#csv-field-1-hint')?.textContent).toContain(
+        whitespaceHint,
+      );
+      expect(component.corrections.hasChanges()).toBe(false);
+
+      element
+        .querySelector('app-bulk-upload-correct-record form')!
+        .dispatchEvent(new Event('submit', { cancelable: true }));
+      expect(component.corrections.canUploadCorrections()).toBe(true);
+
+      const correctedFile = component.corrections.file()!;
+      const correctedCsv = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () =>
+          reject(
+            new Error('Could not read the corrected CSV', {
+              cause: reader.error,
+            }),
+          );
+        reader.readAsText(correctedFile);
+      });
+      expect(correctedCsv).toBe(
+        'APPLICANT_CODE|APPLICATION_CODE|EXTRA\r\n"SA01"|"AP01"|"keep\r\nthis"',
+      );
+    });
+
     it('opens a focused editor, saves corrections and submits the full corrected dataset', async () => {
       prepareCorrection();
       const corrected = new File(['corrected content'], 'corrected.csv', {

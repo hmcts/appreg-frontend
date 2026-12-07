@@ -67,24 +67,26 @@ export class CorrectRecordComponent implements AfterViewInit {
     ),
   );
 
+  // Set suggestions for applicant/application codes if editable
   readonly codeSuggestions = computed(() => {
     const suggestions = new Map<number, SuggestionsItem[]>();
     for (const field of this.fields().filter(({ editable }) => editable)) {
+      const query =
+        this.draft().get(field.column) ??
+        this.codeWithoutWhitespace(field.value);
+
       if (field.header === 'APPLICATION_CODE') {
         suggestions.set(
           field.column,
-          filterApplicationCodeSuggestions(
-            this.value(field),
-            this.referenceData,
-          ),
+          filterApplicationCodeSuggestions(query, this.referenceData),
         );
       } else if (field.header === 'APPLICANT_CODE') {
-        const query = trimStringToLowerCase(this.value(field));
+        const normalizedQuery = trimStringToLowerCase(query);
         suggestions.set(
           field.column,
-          query
+          normalizedQuery
             ? this.standardApplicantCodes().filter(({ label }) =>
-                trimStringToLowerCase(label).includes(query),
+                trimStringToLowerCase(label).includes(normalizedQuery),
               )
             : [],
         );
@@ -116,15 +118,37 @@ export class CorrectRecordComponent implements AfterViewInit {
 
   save(): void {
     this.submitAttempt.update((value) => value + 1);
-    const errors = this.fields()
-      .filter((field) => field.editable && this.value(field).includes('\u0000'))
+    const editableFields = this.fields().filter(({ editable }) => editable);
+
+    const errors = editableFields
+      .filter((field) => this.value(field).includes('\u0000'))
       .map((field) => ({
         text: `${field.label} contains an unsupported character.`,
         href: `#csv-field-${field.column}`,
       }));
+
     this.localErrors.set(errors);
-    if (!errors.length) {
-      this.saveRecord.emit(this.draft());
+
+    if (errors.length) {
+      return;
     }
+
+    const values = new Map<number, string>();
+    for (const field of editableFields) {
+      const value = this.value(field);
+      const correctedValue =
+        field.header === 'APPLICANT_CODE' || field.header === 'APPLICATION_CODE'
+          ? this.codeWithoutWhitespace(value)
+          : value;
+
+      if (correctedValue !== field.value) {
+        values.set(field.column, correctedValue);
+      }
+    }
+    this.saveRecord.emit(values);
+  }
+
+  codeWithoutWhitespace(value: string): string {
+    return value.replace(/\s/g, '');
   }
 }

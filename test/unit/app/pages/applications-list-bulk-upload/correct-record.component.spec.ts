@@ -137,7 +137,7 @@ describe('CorrectRecordComponent', () => {
     fixture.componentInstance.save();
     expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'EX-102']]));
 
-    input.value = 'MANUAL';
+    input.value = ' MAN UAL\t';
     input.dispatchEvent(new Event('input'));
     fixture.componentInstance.save();
     expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'MANUAL']]));
@@ -199,7 +199,7 @@ describe('CorrectRecordComponent', () => {
     fixture.componentInstance.save();
     expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'APP-102']]));
 
-    enterText('MANUAL');
+    enterText(' MAN UAL\t');
     fixture.componentInstance.save();
     expect(saved).toHaveBeenLastCalledWith(new Map([[2, 'MANUAL']]));
 
