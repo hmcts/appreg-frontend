@@ -138,7 +138,7 @@ describe('ReportsComponent', () => {
   });
 
   afterEach(() => {
-    anchorClickSpy.mockRestore();
+    jest.restoreAllMocks();
     jest.clearAllMocks();
     jest.useRealTimers();
   });
@@ -245,6 +245,74 @@ describe('ReportsComponent', () => {
     completedAt: '2026-10-07T12:30:00Z',
   };
 
+  it('opens Preview for the selected report without downloading', () => {
+    const secondReport: RecentReport = {
+      ...recentReport,
+      id: 'second-job',
+    };
+    component.recentReports.set([recentReport, secondReport]);
+    fixture.detectChanges();
+
+    const links = (
+      fixture.nativeElement as HTMLElement
+    ).querySelectorAll<HTMLAnchorElement>('a[target="appreg-report-preview"]');
+    expect(links).toHaveLength(2);
+
+    const previewUrl = links[1].getAttribute('href') ?? '';
+    const parsedUrl = new URL(previewUrl, 'http://localhost');
+
+    expect(parsedUrl.pathname).toBe('/reports/second-job/preview');
+    expect(parsedUrl.searchParams.get('type')).toBe(JobType.FEES_REPORT);
+    expect(parsedUrl.searchParams.get('completedAt')).toBe(
+      secondReport.completedAt,
+    );
+
+    const focus = jest.fn();
+    const open = jest
+      .spyOn(window, 'open')
+      .mockReturnValue({ focus } as unknown as Window);
+
+    const click = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+    });
+    links[1].dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(open).toHaveBeenCalledWith(
+      previewUrl,
+      'appreg-report-preview',
+      expect.stringContaining('popup'),
+    );
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(reportsApiMock.downloadReport).not.toHaveBeenCalled();
+  });
+
+  it('leaves a modified Preview click to the browser', () => {
+    const open = jest.spyOn(window, 'open');
+    const click = new MouseEvent('click', {
+      cancelable: true,
+      button: 0,
+      ctrlKey: true,
+    });
+    component.onPreviewRecent(recentReport, click);
+
+    expect(click.defaultPrevented).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('shows feedback when the Preview popup is blocked', () => {
+    jest.spyOn(window, 'open').mockReturnValue(null);
+
+    component.onPreviewRecent(recentReport);
+
+    expect(component.recentDownloadFeedback()).toBe(
+      'Allow popups for this site to preview reports.',
+    );
+    expect(reportsApiMock.downloadReport).not.toHaveBeenCalled();
+  });
+
   it('loads recent reports on entry and again after navigating back', () => {
     expect(reportsApiMock.getRecentReports).toHaveBeenCalledWith(
       undefined,
@@ -313,7 +381,7 @@ describe('ReportsComponent', () => {
     component.recentReports.set([recentReport]);
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector(
-      'section[aria-labelledby="recent-reports-heading"] button',
+      'section[aria-labelledby="recent-reports-heading"] .moj-button-menu__item[type="button"]',
     ) as HTMLButtonElement;
     button.click();
     button.click();

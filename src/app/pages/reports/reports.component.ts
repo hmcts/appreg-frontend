@@ -19,6 +19,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Observable, Subscription, take } from 'rxjs';
 
 import {
@@ -74,9 +75,11 @@ import {
 } from '@services/jobs/job-polling.facade';
 import { ReferenceDataFacade } from '@services/reference-data.facade';
 import { ReportId } from '@shared-types/reports/report.types';
+import { handleActionLink } from '@util/action-link';
 import { onCreateErrorClick as onCreateErrorClickFn } from '@util/error-click';
 import { buildFormErrorSummary } from '@util/error-summary';
 import { getHttpStatus, getProblemText } from '@util/http-error-to-text';
+import { MojButtonMenuDirective } from '@util/moj-button-menu';
 import { PlaceFieldsBase } from '@util/place-fields.base';
 import { saveCsv as saveCsvFile } from '@util/save-csv';
 import { createSignalState, setupLoadEffect } from '@util/signal-state-helpers';
@@ -163,6 +166,7 @@ const REPORT_LOCATION_RESET_VALUE = {
     AsyncJobProgressComponent,
     HelpDetailsComponent,
     NavigationWarningComponent,
+    MojButtonMenuDirective,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './reports.component.html',
@@ -175,6 +179,7 @@ export class Reports extends PlaceFieldsBase implements OnInit {
   private readonly refFacade = inject(ReferenceDataFacade);
   private readonly reportsApi = inject(ReportsApi);
   private readonly envInjector = inject(EnvironmentInjector);
+  private readonly router = inject(Router);
 
   private readonly reportState =
     createSignalState<ReportsState>(initialReportsState);
@@ -402,6 +407,43 @@ export class Reports extends PlaceFieldsBase implements OnInit {
     return (
       reportOptions.find((option) => option.id === reportId)?.label ?? 'Report'
     );
+  }
+
+  /**
+   * Previews a previously generated report independently of current filters.
+   *
+   * @param report - Recent report containing the job ID and report type.
+   */
+  reportPreviewUrl(report: RecentReport): string {
+    return this.router.serializeUrl(
+      this.router.createUrlTree([`/reports/${report.id}/preview`], {
+        queryParams: {
+          type: report.type,
+          completedAt: report.completedAt,
+        },
+      }),
+    );
+  }
+
+  onPreviewRecent(report: RecentReport, event?: MouseEvent): void {
+    if (!handleActionLink(event) || !isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const preview = window.open(
+      this.reportPreviewUrl(report),
+      'appreg-report-preview',
+      'popup,width=1000,height=800,resizable=yes,scrollbars=yes',
+    );
+
+    if (!preview) {
+      this.recentDownloadFeedback.set(
+        'Allow popups for this site to preview reports.',
+      );
+      return;
+    }
+
+    preview.focus();
   }
 
   /**

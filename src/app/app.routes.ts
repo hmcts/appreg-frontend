@@ -312,6 +312,16 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'reports/:jobId/preview',
+    title: 'Report preview - HMCTS Applications register - GOV.UK',
+    data: { preview: true },
+    canActivate: [sessionGuard],
+    loadComponent: () =>
+      import('@components/reports/report-preview/report-preview.component').then(
+        (m) => m.ReportPreview,
+      ),
+  },
+  {
     path: 'reports',
     title: 'Reports - HMCTS Applications register - GOV.UK',
     canDeactivate: [canLeavePageGuard],
