@@ -330,6 +330,14 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'standard-applicants' },
       {
+        path: 'court-locations',
+        title: 'Court locations - HMCTS Applications register - GOV.UK',
+        loadComponent: () =>
+          import('@components/reference-data/court-locations/court-locations.component').then(
+            (m) => m.CourtLocationsComponent,
+          ),
+      },
+      {
         path: 'result-codes',
         title: 'Result codes - HMCTS Applications register - GOV.UK',
         loadComponent: () =>

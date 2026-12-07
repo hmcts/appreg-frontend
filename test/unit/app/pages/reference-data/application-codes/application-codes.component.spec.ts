@@ -124,6 +124,27 @@ describe('Reference application codes', () => {
     },
   );
 
+  it('validates the title limit without truncating user input', () => {
+    const input = fixture.nativeElement.querySelector(
+      'input#title',
+    ) as HTMLInputElement;
+    input.value = 'a'.repeat(501);
+    input.dispatchEvent(new Event('input'));
+    component.search();
+    fixture.detectChanges();
+    expect(input.value).toHaveLength(501);
+    expect(search).not.toHaveBeenCalled();
+    expect(component.errors()).toContainEqual(
+      expect.objectContaining({
+        text: 'Title must be 500 characters or fewer',
+        href: '#title',
+      }),
+    );
+    component.form.controls.title.setValue('a'.repeat(500));
+    component.search();
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects an overlong code', () => {
     component.form.controls.code.setValue('12345678901');
     component.search();

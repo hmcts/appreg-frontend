@@ -58,6 +58,21 @@
         >Result codes</a
       >
     </li>
+    <li class="moj-sub-navigation__item">
+      <a
+        class="moj-sub-navigation__link"
+        routerLink="/reference-data/court-locations"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        >Court locations</a
+      >
+    </li>
   </ul>
 </nav>
 <router-outlet />

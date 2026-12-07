@@ -40,6 +40,8 @@
     <app-text-input
       formControlName="title"
       label="Title"
+      [charLimit]="0"
+      [error]="fieldErrors.errorFor('title')?.text ?? null"
       widthClass=""
       idPrefix="title"
       containerWidthClass="govuk-grid-column-two-thirds"

@@ -71,7 +71,10 @@ export class ApplicationCodesComponent {
       nonNullable: true,
       validators: [Validators.maxLength(10)],
     }),
-    title: new FormControl('', { nonNullable: true }),
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
     date: new FormControl<string | null>(today(), (control) =>
       Validators.required(control),
     ),
@@ -141,6 +144,7 @@ export class ApplicationCodesComponent {
       this.form,
       {
         code: { maxlength: 'Code must be 10 characters or fewer' },
+        title: { maxlength: 'Title must be 500 characters or fewer' },
         date: {
           required: 'Enter day, month and year',
           dateInvalid: 'Enter a valid date',

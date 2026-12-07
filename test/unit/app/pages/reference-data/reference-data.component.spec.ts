@@ -70,6 +70,7 @@ describe('Reference data navigation', () => {
   it.each([
     '/reference-data',
     '/reference-data/result-codes',
+    '/reference-data/court-locations',
     '/standard-applicants',
     '/standard-applicants/TEST',
   ])('requires a session when entering through %s', async (source) => {
@@ -136,6 +137,24 @@ describe('Reference data navigation', () => {
     );
     expect(current).toHaveLength(1);
     expect(current?.[0].textContent?.trim()).toBe('Result codes');
+  });
+
+  it('opens Court locations and highlights only its navigation link', async () => {
+    const harness = await RouterTestingHarness.create(
+      '/reference-data/application-codes',
+    );
+    const link = harness.routeNativeElement?.querySelector(
+      'a[href="/reference-data/court-locations"]',
+    ) as HTMLAnchorElement;
+    link.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/reference-data/court-locations');
+    const current = harness.routeNativeElement?.querySelectorAll(
+      'nav a[aria-current]',
+    );
+    expect(current).toHaveLength(1);
+    expect(current?.[0].textContent?.trim()).toBe('Court locations');
   });
 
   it('has no accessibility violations in the section layout', async () => {

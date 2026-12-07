@@ -243,7 +243,9 @@ describe('Reference result codes', () => {
       'Help with result codes',
     );
     expect(details.textContent).toContain('Leave Code and Title blank');
-    expect(details.textContent).toContain('Clear search');
+    expect(details.textContent).toContain(
+      'Result codes cannot be created or amended',
+    );
   });
 
   it('has no accessibility violations in the search and results form', async () => {
