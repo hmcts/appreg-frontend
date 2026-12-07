@@ -48,6 +48,7 @@ import { SuggestionsComponent } from '@components/suggestions/suggestions.compon
 import {
   type SuggestionsItem,
   isAppcodeSuggestionItem,
+  toStandardApplicantSuggestions,
 } from '@components/suggestions/suggestions.types';
 import { TextInputComponent } from '@components/text-input/text-input.component';
 import {
@@ -207,12 +208,27 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     return filterAppTitles(this.applicationTitleSearch(), this.refFacade);
   });
 
+  protected readonly standardApplicantCodeSearch = signal('');
+  protected readonly standardApplicantCodeSuggestions = computed(() => {
+    const query = trimStringToLowerCase(this.standardApplicantCodeSearch());
+    if (!query) {
+      return [];
+    }
+
+    return toStandardApplicantSuggestions(
+      this.refFacade.standardApplicants().map(({ code }) => code),
+    ).filter(({ label }) => trimStringToLowerCase(label).includes(query));
+  });
+
   readonly summaryItems = computed(() => {
     const { errorSummary, searchErrors } = this.vm();
     return [
       ...(errorSummary.length ? errorSummary : searchErrors),
       ...(this.refFacade.hasLoadError()
         ? [{ text: 'Failed to load reference data' }]
+        : []),
+      ...(this.refFacade.hasStandardApplicantLoadError()
+        ? [{ text: 'Failed to load standard applicant suggestions' }]
         : []),
     ];
   });
@@ -308,11 +324,16 @@ export class Applications extends PlaceFieldsBase implements OnInit {
   constructor() {
     super();
     this.previewDestroyRef.onDestroy(() => this.openingPreview?.close());
-    afterNextRender(() => {
-      if (this.refFacade.hasLoadError()) {
-        this.refFacade.refresh();
-      }
-    });
+    afterNextRender(() => this.refreshReferenceDataIfNeeded());
+  }
+
+  private refreshReferenceDataIfNeeded(): void {
+    if (
+      this.refFacade.hasLoadError() ||
+      this.refFacade.hasStandardApplicantLoadError()
+    ) {
+      this.refFacade.refresh();
+    }
   }
 
   private restoreSearchState(): void {
@@ -320,6 +341,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     const storedState = this.searchState.state();
 
     this.form.reset(storedForm, { emitEvent: false });
+    this.standardApplicantCodeSearch.set(storedForm.standardApplicantCode);
     this.appState.state.set({
       ...initialApplicationsState,
       isSearch: storedState.hasSearched,
@@ -411,9 +433,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     e.preventDefault();
     this.submitAttempt.update((attempt) => attempt + 1);
 
-    if (this.refFacade.hasLoadError()) {
-      this.refFacade.refresh();
-    }
+    this.refreshReferenceDataIfNeeded();
 
     this.patchApp({
       ...clearNotificationsPatch(),
@@ -835,6 +855,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
 
     this.form.reset(DEFAULT_APPLICATIONS_SEARCH_FORM);
     this.applicationTitleSearch.set('');
+    this.standardApplicantCodeSearch.set('');
 
     this.patch({
       courthouseSearch: '',
@@ -860,6 +881,13 @@ export class Applications extends PlaceFieldsBase implements OnInit {
         this.form.controls.applicationTitle,
       );
     }
+  }
+
+  protected onStandardApplicantCodeSearchChange(value: string): void {
+    this.standardApplicantCodeSearch.set(value);
+    const control = this.form.controls.standardApplicantCode;
+    control.markAsDirty();
+    control.setValue(value);
   }
 
   // Helpers

@@ -1,3 +1,4 @@
+import { ApplicationCodeReference } from '@core/services/reference-data.facade';
 import {
   ActivityType,
   CourtLocationGetSummaryDto,
@@ -30,8 +31,20 @@ export type ActivitySuggestionItem = {
   activity: ActivityType;
 };
 
-export type ApplicationCodeTitleSuggestionItem = {
+export type ApplicationCodeTitleSuggestionItem = ApplicationCodeReference & {
   kind: 'app-code-title';
+  label: string;
+  value: string;
+};
+
+export type ApplicationCodeSuggestionItem = ApplicationCodeReference & {
+  kind: 'app-code';
+  label: string;
+  value: string;
+};
+
+export type StandardApplicantSuggestionItem = {
+  kind: 'sa-code-name';
   label: string;
   value: string;
 };
@@ -41,7 +54,9 @@ export type SuggestionsItem =
   | CjaSuggestionItem
   | ResultCodeSuggestionItem
   | ActivitySuggestionItem
-  | ApplicationCodeTitleSuggestionItem;
+  | ApplicationCodeTitleSuggestionItem
+  | ApplicationCodeSuggestionItem
+  | StandardApplicantSuggestionItem;
 
 /**
  * Transform inputs into types for use in suggestions component
@@ -88,13 +103,34 @@ export const toActivitySuggestionItem = (
   activity,
 });
 
-export const toAppcodeSuggestionsItem = (
-  title: string,
-): ApplicationCodeTitleSuggestionItem => ({
+export const toAppcodeSuggestionsItem = ({
+  applicationCode,
+  title,
+}: ApplicationCodeReference): ApplicationCodeTitleSuggestionItem => ({
   kind: 'app-code-title',
+  applicationCode,
+  title,
   label: title,
   value: title,
 });
+
+export const toApplicationCodeSuggestionItem = ({
+  applicationCode,
+  title,
+}: ApplicationCodeReference): ApplicationCodeSuggestionItem => ({
+  kind: 'app-code',
+  applicationCode,
+  title,
+  label: applicationCode,
+  value: applicationCode,
+});
+
+export const toStandardApplicantSuggestions = (
+  values: (string | undefined)[],
+): StandardApplicantSuggestionItem[] =>
+  Array.from(new Set(values)).flatMap((value) =>
+    value?.trim() ? [{ kind: 'sa-code-name', label: value, value }] : [],
+  );
 
 /**
  * Get type of suggestion it is

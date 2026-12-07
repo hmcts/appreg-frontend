@@ -65,29 +65,31 @@
 
 <form [formGroup]="form" (ngSubmit)="onSubmit($event)">
   <div class="govuk-grid-row">
-    <app-text-input
+    <app-suggestions
       formControlName="code"
       label="Code"
-      idPrefix="code"
-      [error]="
-        submitted()
-          ? (submittedFieldErrors.errorFor('code')?.text ?? null)
-          : null
-      "
+      id="code"
+      [search]="suggestionSearch.code()"
+      (searchChange)="onSuggestionSearchChange('code', $event)"
+      [suggestions]="codeSuggestions()"
+      (selectItem)="suggestionSearch.code.set($event.value)"
+      [showError]="submitted() && !!submittedFieldErrors.errorFor('code')"
+      [errorText]="submittedFieldErrors.errorFor('code')?.text ?? ''"
       containerWidthClass="govuk-grid-column-one-half"
     />
   </div>
 
   <div class="govuk-grid-row">
-    <app-text-input
+    <app-suggestions
       formControlName="name"
       label="Standard applicant name"
-      idPrefix="name"
-      [error]="
-        submitted()
-          ? (submittedFieldErrors.errorFor('name')?.text ?? null)
-          : null
-      "
+      id="name"
+      [search]="suggestionSearch.name()"
+      (searchChange)="onSuggestionSearchChange('name', $event)"
+      [suggestions]="nameSuggestions()"
+      (selectItem)="suggestionSearch.name.set($event.value)"
+      [showError]="submitted() && !!submittedFieldErrors.errorFor('name')"
+      [errorText]="submittedFieldErrors.errorFor('name')?.text ?? ''"
       widthClass="govuk-input--width-20"
       containerWidthClass="govuk-grid-column-one-half"
     />

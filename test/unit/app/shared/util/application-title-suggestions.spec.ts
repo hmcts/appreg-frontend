@@ -5,7 +5,10 @@ import {
   SuggestionsItem,
   toAppcodeSuggestionsItem,
 } from '@components/suggestions/suggestions.types';
-import { ReferenceDataFacade } from '@core/services/reference-data.facade';
+import {
+  ApplicationCodeReference,
+  ReferenceDataFacade,
+} from '@core/services/reference-data.facade';
 import {
   TitleSelected,
   filterAppTitles,
@@ -13,49 +16,54 @@ import {
 } from '@util/application-title-suggestions';
 
 describe('application-title-suggestions', () => {
-  const applicationCodeTitles = jest.fn<string[], []>();
+  const applicationCodes = jest.fn<ApplicationCodeReference[], []>();
+  const privateProsecution = {
+    applicationCode: 'APP-1',
+    title: 'Private Prosecution',
+  };
   const facade = {
-    applicationCodeTitles,
+    applicationCodes,
   } as unknown as ReferenceDataFacade;
 
   beforeEach(() => {
-    applicationCodeTitles.mockReset();
+    applicationCodes.mockReset();
   });
 
   describe('filterAppTitles', () => {
     it('returns no suggestions for a blank query without reading reference data', () => {
       expect(filterAppTitles('  ', facade)).toEqual([]);
-      expect(applicationCodeTitles).not.toHaveBeenCalled();
+      expect(applicationCodes).not.toHaveBeenCalled();
     });
 
     it('matches without case sensitivity, removes duplicates, preserves order, and limits results to 20', () => {
-      applicationCodeTitles.mockReturnValue([
-        'Private Prosecution',
-        'Other title',
-        'Private Prosecution',
-        ...Array.from(
-          { length: 21 },
-          (_, index) => `Private application ${index}`,
-        ),
+      const otherApplications = Array.from({ length: 21 }, (_, index) => ({
+        applicationCode: `EX-${index}`,
+        title: `Private application ${index}`,
+      }));
+      applicationCodes.mockReturnValue([
+        privateProsecution,
+        { applicationCode: 'APP-2', title: 'Other title' },
+        { applicationCode: 'APP-3', title: privateProsecution.title },
+        ...otherApplications,
       ]);
 
       const suggestions = filterAppTitles('  PRIVATE  ', facade);
 
       expect(suggestions).toHaveLength(20);
       expect(suggestions[0]).toEqual(
-        toAppcodeSuggestionsItem('Private Prosecution'),
+        toAppcodeSuggestionsItem(privateProsecution),
       );
       expect(suggestions[1]).toEqual(
-        toAppcodeSuggestionsItem('Private application 0'),
+        toAppcodeSuggestionsItem(otherApplications[0]),
       );
       expect(suggestions[19]).toEqual(
-        toAppcodeSuggestionsItem('Private application 18'),
+        toAppcodeSuggestionsItem(otherApplications[18]),
       );
-      expect(applicationCodeTitles).toHaveBeenCalledTimes(1);
+      expect(applicationCodes).toHaveBeenCalledTimes(1);
     });
 
     it('returns no suggestions when no titles match', () => {
-      applicationCodeTitles.mockReturnValue(['Private Prosecution']);
+      applicationCodes.mockReturnValue([privateProsecution]);
 
       expect(filterAppTitles('appeal', facade)).toEqual([]);
     });
@@ -89,7 +97,7 @@ describe('application-title-suggestions', () => {
       const control = new FormControl<string | null>('private');
 
       TitleSelected(
-        toAppcodeSuggestionsItem('Private Prosecution'),
+        toAppcodeSuggestionsItem(privateProsecution),
         searchValue,
         control,
       );

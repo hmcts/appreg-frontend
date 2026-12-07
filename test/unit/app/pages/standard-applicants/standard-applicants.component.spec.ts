@@ -7,6 +7,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
@@ -20,6 +21,7 @@ import {
   StandardApplicantPrintDto,
   StandardApplicantsApi,
 } from '@openapi';
+import { ReferenceDataFacade } from '@services/reference-data.facade';
 import { StandardApplicantsSearchFormService } from '@services/standard-applicants/standard-applicants-search-form.service';
 import { StandardApplicantsSearchStateService } from '@services/standard-applicants/standard-applicants-search-state.service';
 
@@ -69,6 +71,30 @@ describe('StandardApplicantsComponent', () => {
   let route: ActivatedRoute;
   let searchForm: StandardApplicantsSearchFormService;
   let searchState: StandardApplicantsSearchStateService;
+
+  function typeSuggestion(
+    id: 'code' | 'name',
+    value: string,
+  ): HTMLInputElement {
+    const input = fixture.debugElement.query(By.css(`#${id}`))
+      .nativeElement as HTMLInputElement;
+    input.focus();
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    return input;
+  }
+
+  const referenceDataStub = {
+    standardApplicants: signal<
+      ReturnType<ReferenceDataFacade['standardApplicants']>
+    >([]),
+    hasStandardApplicantLoadError: signal(false),
+    refresh: jest.fn(),
+  } satisfies Pick<
+    ReferenceDataFacade,
+    'standardApplicants' | 'hasStandardApplicantLoadError' | 'refresh'
+  >;
   const getStandardApplicantsMock = jest.fn<
     Observable<StandardApplicantPage>,
     Parameters<
@@ -129,6 +155,8 @@ describe('StandardApplicantsComponent', () => {
   };
 
   beforeEach(async () => {
+    referenceDataStub.hasStandardApplicantLoadError.set(false);
+    referenceDataStub.standardApplicants.set([]);
     getStandardApplicantsMock.mockReset();
     standardApplicantsExportMock.mockReset();
     printStandardApplicantsMock.mockReset();
@@ -177,6 +205,7 @@ describe('StandardApplicantsComponent', () => {
         provideRouter([]),
         { provide: StandardApplicantsApi, useValue: apiStub },
         { provide: PdfService, useValue: pdfServiceStub },
+        { provide: ReferenceDataFacade, useValue: referenceDataStub },
       ],
     }).compileComponents();
 
@@ -196,6 +225,95 @@ describe('StandardApplicantsComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('retries a failed suggestions load when the page opens', async () => {
+    referenceDataStub.hasStandardApplicantLoadError.set(true);
+    const reopenedFixture = TestBed.createComponent(StandardApplicants);
+
+    await flushSignalEffects(reopenedFixture);
+
+    expect(referenceDataStub.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a failed suggestions load on search and still submits the filters', async () => {
+    referenceDataStub.hasStandardApplicantLoadError.set(true);
+    component.form.controls.code.setValue('SA01');
+
+    component.onSubmit(new SubmitEvent('submit'));
+    await flushSignalEffects(fixture);
+
+    expect(referenceDataStub.refresh).toHaveBeenCalledTimes(1);
+    expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+      code: 'SA01',
+    });
+  });
+
+  it('filters and selects codes and names independently', async () => {
+    referenceDataStub.standardApplicants.set([
+      { code: 'SA10', name: 'Test organisation' },
+      { code: 'SA20', name: 'Test organisation' },
+      { code: 'SA30' },
+    ]);
+    const options = (id: string) =>
+      fixture.debugElement.queryAll(By.css(`#${id}-listbox [role="option"]`));
+
+    const code = typeSuggestion('code', 'sa3');
+    expect(
+      options('code').map((option) => option.nativeElement.textContent.trim()),
+    ).toEqual(['SA30']);
+    code.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }),
+    );
+    code.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
+    );
+    fixture.detectChanges();
+    expect(code.value).toBe('SA30');
+    expect(component.form.getRawValue()).toEqual({ code: 'SA30', name: '' });
+
+    const name = typeSuggestion('name', 'org');
+    expect(
+      options('name').map((option) => option.nativeElement.textContent.trim()),
+    ).toEqual(['Test organisation']);
+    options('name')[0].nativeElement.click();
+    fixture.detectChanges();
+    expect(name.value).toBe('Test organisation');
+    expect(component.form.getRawValue()).toEqual({
+      code: 'SA30',
+      name: 'Test organisation',
+    });
+
+    component.onSubmit(new SubmitEvent('submit'));
+    await flushSignalEffects(fixture);
+    expect(referenceDataStub.refresh).not.toHaveBeenCalled();
+    expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+      code: 'SA30',
+      name: 'Test organisation',
+    });
+
+    component.clearSearch();
+    fixture.detectChanges();
+    expect(code.value).toBe('');
+    expect(name.value).toBe('');
+  });
+
+  it('submits typed code and name filters without selecting suggestions', async () => {
+    referenceDataStub.standardApplicants.set([
+      { code: 'SA10', name: 'Test organisation' },
+    ]);
+    typeSuggestion('code', 'sa');
+    typeSuggestion('name', 'org');
+
+    fixture.debugElement
+      .query(By.css('button[type="submit"]'))
+      .nativeElement.click();
+    await flushSignalEffects(fixture);
+
+    expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+      code: 'sa',
+      name: 'org',
+    });
   });
 
   it('does not render table or pagination before first search', () => {
@@ -227,6 +345,12 @@ describe('StandardApplicantsComponent', () => {
       code: 'SA01',
       name: 'Applicant Org',
     });
+    expect(
+      fixture.debugElement.query(By.css('input#code')).nativeElement.value,
+    ).toBe('SA01');
+    expect(
+      fixture.debugElement.query(By.css('input#name')).nativeElement.value,
+    ).toBe('Applicant Org');
     expect(getStandardApplicantsMock).toHaveBeenCalledWith(
       {
         code: 'SA01',

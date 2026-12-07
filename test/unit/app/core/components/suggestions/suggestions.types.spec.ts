@@ -6,6 +6,7 @@ import {
   isResultCodeSuggestionItem,
   toActivitySuggestionItem,
   toAppcodeSuggestionsItem,
+  toApplicationCodeSuggestionItem,
   toCjaSuggestionItem,
   toCourtSuggestionItem,
   toResultCodeSuggestionItem,
@@ -94,10 +95,32 @@ describe('suggestions.types', () => {
   });
 
   it('maps an application code title without changing its casing', () => {
-    expect(toAppcodeSuggestionsItem('Private Prosecution')).toEqual({
+    expect(
+      toAppcodeSuggestionsItem({
+        applicationCode: 'APP-1',
+        title: 'Private Prosecution',
+      }),
+    ).toEqual({
       kind: 'app-code-title',
+      applicationCode: 'APP-1',
+      title: 'Private Prosecution',
       label: 'Private Prosecution',
       value: 'Private Prosecution',
+    });
+  });
+
+  it('uses the application code as both the label and value', () => {
+    expect(
+      toApplicationCodeSuggestionItem({
+        applicationCode: 'APP-1',
+        title: 'Private Prosecution',
+      }),
+    ).toEqual({
+      kind: 'app-code',
+      applicationCode: 'APP-1',
+      title: 'Private Prosecution',
+      label: 'APP-1',
+      value: 'APP-1',
     });
   });
 
@@ -152,7 +175,10 @@ describe('suggestions.types', () => {
   });
 
   it('identifies an application code title suggestion item', () => {
-    const item = toAppcodeSuggestionsItem('Private Prosecution');
+    const item = toAppcodeSuggestionsItem({
+      applicationCode: 'APP-1',
+      title: 'Private Prosecution',
+    });
 
     expect(isAppcodeSuggestionItem(item)).toBe(true);
     expect(isActivitySuggestionItem(item)).toBe(false);
