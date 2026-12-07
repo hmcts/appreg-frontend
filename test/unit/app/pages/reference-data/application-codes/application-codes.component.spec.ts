@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Router, provideRouter } from '@angular/router';
 import { axe } from 'jest-axe';
 import { Subject, of, throwError } from 'rxjs';
 
@@ -16,6 +17,7 @@ const page: ApplicationCodePage = {
   content: [
     {
       applicationCode: 'TEST',
+      applicationCodeId: 17,
       title: 'Test application',
       wording: { template: '' },
       isFeeDue: false,
@@ -35,6 +37,7 @@ describe('Reference application codes', () => {
     await TestBed.configureTestingModule({
       imports: [ApplicationCodesComponent],
       providers: [
+        provideRouter([]),
         {
           provide: ApplicationCodesApi,
           useValue: { getApplicationCodes: search },
@@ -225,7 +228,13 @@ describe('Reference application codes', () => {
     await returnToTab();
     expect(search).toHaveBeenCalledTimes(calls);
     expect(component.rows()).toEqual([
-      { code: 'TEST', title: 'Test application' },
+      {
+        code: 'TEST',
+        title: 'Test application',
+        applicationCodeId: 17,
+        isFeeDue: 'No',
+        date: '2025-03-12',
+      },
     ]);
     expect(component.currentPage()).toBe(1);
     expect(component.sort()).toEqual({ key: 'title', direction: 'desc' });
@@ -290,6 +299,45 @@ describe('Reference application codes', () => {
       'Application codes cannot be created or amended',
     );
   });
+
+  it('links View to the exact record and submitted date, even when the date input changes', () => {
+    component.form.controls.date.setValue('2025-03-12');
+    component.search();
+    component.form.controls.date.setValue('2024-01-01');
+    fixture.detectChanges();
+    const navigate = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const button = fixture.nativeElement.querySelector(
+      'app-sortable-table button.govuk-button',
+    ) as HTMLButtonElement;
+    expect(button.textContent).toContain('View');
+    expect(button.textContent).toContain('TEST');
+    button.click();
+    expect(navigate).toHaveBeenCalledWith(
+      ['/reference-data/application-codes', 17],
+      { queryParams: { date: '2025-03-12' } },
+    );
+  });
+
+  it.each([true, false])(
+    'shows fee status %s and supports fee sorting',
+    (isFeeDue) => {
+      search.mockReturnValue(
+        of({ ...page, content: [{ ...page.content[0], isFeeDue }] }),
+      );
+      component.search();
+      fixture.detectChanges();
+      expect(component.rows()[0].isFeeDue).toBe(isFeeDue ? 'Yes' : 'No');
+      expect(
+        fixture.nativeElement.querySelector('app-sortable-table').textContent,
+      ).toContain(isFeeDue ? 'Yes' : 'No');
+      component.onSortChange({ key: 'isFeeDue', direction: 'desc' });
+      expect(search).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: ['feeDue,desc'] }),
+      );
+    },
+  );
 
   it('has no accessibility violations in the search and results form', async () => {
     component.search();

@@ -28,21 +28,35 @@
         >Standard applicants</a
       >
     </li>
-    <li class="moj-sub-navigation__item">
+    <li
+      class="moj-sub-navigation__item"
+      routerLinkActive
+      #codesSection="routerLinkActive"
+      [routerLinkActiveOptions]="{
+        paths: 'subset',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      }"
+    >
       <a
         class="moj-sub-navigation__link"
         routerLink="/reference-data/application-codes"
         routerLinkActive
-        ariaCurrentWhenActive="page"
+        #codesPage="routerLinkActive"
         [routerLinkActiveOptions]="{
           paths: 'exact',
           queryParams: 'ignored',
           fragment: 'ignored',
           matrixParams: 'ignored',
         }"
+        [attr.aria-current]="
+          codesPage.isActive ? 'page' : codesSection.isActive ? 'true' : null
+        "
         >Application codes</a
       >
     </li>
+
     <li class="moj-sub-navigation__item">
       <a
         class="moj-sub-navigation__link"

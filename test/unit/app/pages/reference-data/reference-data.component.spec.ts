@@ -69,6 +69,7 @@ describe('Reference data navigation', () => {
 
   it.each([
     '/reference-data',
+    '/reference-data/application-codes/17?date=2025-03-12',
     '/reference-data/result-codes',
     '/reference-data/court-locations',
     '/standard-applicants',
@@ -155,6 +156,20 @@ describe('Reference data navigation', () => {
     );
     expect(current).toHaveLength(1);
     expect(current?.[0].textContent?.trim()).toBe('Court locations');
+  });
+
+  it('marks Application codes as the current section on its details page', async () => {
+    const harness = await RouterTestingHarness.create(
+      '/reference-data/application-codes/17?date=2025-03-12',
+    );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const current = harness.routeNativeElement?.querySelectorAll(
+      'nav a[aria-current]',
+    );
+    expect(current).toHaveLength(1);
+    expect(current?.[0].textContent?.trim()).toBe('Application codes');
+    expect(current?.[0].getAttribute('aria-current')).toBe('true');
   });
 
   it('has no accessibility violations in the section layout', async () => {

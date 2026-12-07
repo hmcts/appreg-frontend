@@ -11,6 +11,7 @@
     Use this page to search for application codes by code and/or title.
   </p>
   <ul class="govuk-list govuk-list--bullet">
+    <li>Select View to see an application code and its associated fees.</li>
     <li>
       Active on defaults to today. Choose another date to find codes active on
       that date.
@@ -84,7 +85,23 @@
     [sortKey]="sort().key"
     [sortDirection]="sort().direction"
     (sortChange)="onSortChange($event)"
-  />
+  >
+    <ng-template #actionsTemplate let-row>
+      @if (row.applicationCodeId) {
+        <div class="govuk-button-group">
+          <button
+            type="button"
+            class="govuk-button moj-button-menu__item"
+            (click)="view(row)"
+          >
+            View<span class="govuk-visually-hidden"> {{ row.code }}</span>
+          </button>
+        </div>
+      } @else {
+        <span>Details unavailable</span>
+      }
+    </ng-template>
+  </app-sortable-table>
   <app-pagination
     [currentPage]="currentPage()"
     [totalPages]="totalPages()"

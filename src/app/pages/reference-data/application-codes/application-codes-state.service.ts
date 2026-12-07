@@ -9,10 +9,18 @@ export type ApplicationCodeFilters = Pick<
 >;
 export type ApplicationCodeSort = { key: string; direction: 'asc' | 'desc' };
 
+export type ApplicationCodeRow = {
+  code: string;
+  title: string;
+  isFeeDue: 'Yes' | 'No';
+  applicationCodeId?: number;
+  date?: string;
+};
+
 export interface ApplicationCodesSnapshot {
   form: { code: string; title: string; date: string | null };
   appliedFilters: ApplicationCodeFilters;
-  rows: { code: string; title: string }[];
+  rows: ApplicationCodeRow[];
   errors: ErrorItem[];
   fieldErrors: readonly ErrorItem[];
   hasSearched: boolean;

@@ -11,10 +11,12 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import {
   ApplicationCodeFilters,
+  ApplicationCodeRow,
   ApplicationCodeSort,
   ApplicationCodesStateService,
 } from './application-codes-state.service';
@@ -62,6 +64,7 @@ function today(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApplicationCodesComponent {
+  private readonly router = inject(Router);
   private readonly api = inject(ApplicationCodesApi);
   private readonly searchState = inject(ApplicationCodesStateService);
   private request?: Subscription;
@@ -82,8 +85,10 @@ export class ApplicationCodesComponent {
   readonly columns: TableColumn[] = [
     { header: 'Code', field: 'code', sortable: true },
     { header: 'Title', field: 'title', sortable: true },
+    { header: 'Fee', field: 'isFeeDue', sortable: true },
+    { header: 'Actions', field: 'actions', sortable: false },
   ];
-  readonly rows = signal<{ code: string; title: string }[]>([]);
+  readonly rows = signal<ApplicationCodeRow[]>([]);
   readonly errors = signal<ErrorItem[]>([]);
   readonly loading = signal(false);
   readonly hasSearched = signal(false);
@@ -173,6 +178,16 @@ export class ApplicationCodesComponent {
     this.load(0);
   }
 
+  view(row: ApplicationCodeRow): void {
+    if (!row.applicationCodeId) {
+      return;
+    }
+    void this.router.navigate(
+      ['/reference-data/application-codes', row.applicationCodeId],
+      { queryParams: { date: row.date } },
+    );
+  }
+
   clear(): void {
     this.searchState.snapshot = null;
     this.request?.unsubscribe();
@@ -228,6 +243,9 @@ export class ApplicationCodesComponent {
             page.content.map((item) => ({
               code: item.applicationCode,
               title: item.title,
+              isFeeDue: item.isFeeDue ? 'Yes' : 'No',
+              applicationCodeId: item.applicationCodeId,
+              date: this.appliedFilters.date,
             })),
           );
           this.totalPages.set(
