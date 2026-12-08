@@ -88,34 +88,34 @@ export class ApplicantSectionComponent {
   readonly entryTypeOptions = computed(() => this.applicantEntryTypeOptions);
   readonly historicalSavedApplicantCode = signal<string | null>(null);
   private readonly standardApplicantLookupFailed = signal(false);
+
   readonly standardApplicantSummary = computed(() => {
     const code = this.savedStandardApplicantCode()?.trim() || null;
     const name = this.savedStandardApplicantName()?.trim() || null;
 
-    if (!code || !name) {
-      return null;
+    let displayText: string;
+
+    switch (true) {
+      case code !== null && name !== null:
+        displayText = `${code} ${name}`;
+        break;
+      case code !== null:
+        displayText = code;
+        break;
+      case name !== null:
+        displayText = name;
+        break;
+      case !name && !code:
+        displayText = 'No code or name found';
+        break;
+      default:
+        return null;
     }
 
     return {
       code,
       name,
-      displayText: `${code} ${name}`,
-    };
-  });
-  readonly savedStandardApplicantFallback = computed(() => {
-    const code = this.savedStandardApplicantCode()?.trim() || null;
-
-    if (
-      !code ||
-      !this.savedStandardApplicantDetailsUnavailable() ||
-      this.standardApplicantLookupFailed()
-    ) {
-      return null;
-    }
-
-    return {
-      code,
-      displayText: code,
+      displayText,
     };
   });
 
@@ -187,7 +187,7 @@ export class ApplicantSectionComponent {
                 applicant.code.trim().toUpperCase() === code.toUpperCase(),
             );
             if (
-              !current ||
+              !current?.standardApplicantId ||
               (current.standardApplicantId !== undefined &&
                 current.standardApplicantId !== savedId)
             ) {

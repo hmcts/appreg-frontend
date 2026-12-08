@@ -181,20 +181,26 @@ describe('ApplicantSectionComponent', () => {
     );
   });
 
-  it('renders the saved standard applicant tag and text when saved values exist', () => {
-    fixture.componentRef.setInput('applicantType', 'standard');
-    fixture.componentRef.setInput('savedStandardApplicantCode', 'SA-123');
-    fixture.componentRef.setInput('savedStandardApplicantName', 'Example Org');
-    fixture.detectChanges();
+  it.each([
+    ['SA-123', 'Example Org', 'SA-123 Example Org'],
+    ['SA-123', null, 'SA-123'],
+    [null, 'Example Org', 'Example Org'],
+  ])(
+    'renders the saved standard applicant with code %s and name %s',
+    (code, name, expectedText) => {
+      fixture.componentRef.setInput('applicantType', 'standard');
+      fixture.componentRef.setInput('savedStandardApplicantCode', code);
+      fixture.componentRef.setInput('savedStandardApplicantName', name);
+      fixture.detectChanges();
 
-    const tag = fixture.debugElement.query(By.css('.govuk-tag'));
-    const summaryText = tag?.nativeElement.closest('p')?.textContent ?? '';
+      const tag = fixture.debugElement.query(By.css('.govuk-tag'));
+      const summaryText = tag?.nativeElement.nextElementSibling?.textContent;
 
-    expect(tag).toBeTruthy();
-    expect(tag.nativeElement.textContent).toContain('Saved');
-    expect(summaryText).toContain('SA-123');
-    expect(summaryText).toContain('Example Org');
-  });
+      expect(tag).toBeTruthy();
+      expect(tag.nativeElement.textContent.trim()).toBe('Saved');
+      expect(summaryText?.trim()).toBe(expectedText);
+    },
+  );
 
   it('renders the current standard applicant tag and text when current values exist', () => {
     fixture.componentRef.setInput('applicantType', 'standard');
@@ -232,41 +238,49 @@ describe('ApplicantSectionComponent', () => {
     expect(tags[0].nativeElement.textContent).toContain('Saved');
   });
 
-  it('does not render saved standard applicant text without a saved name', () => {
+  it('renders fallback text for the saved standard applicant without a code or name', () => {
     fixture.componentRef.setInput('applicantType', 'standard');
-    fixture.componentRef.setInput('savedStandardApplicantCode', 'SA-123');
     fixture.detectChanges();
 
-    expect(fixture.debugElement.query(By.css('.govuk-tag'))).toBeNull();
+    const tag = fixture.debugElement.query(By.css('.govuk-tag'));
+    const summaryText = tag?.nativeElement.nextElementSibling?.textContent;
+
+    expect(tag?.nativeElement.textContent.trim()).toBe('Saved');
+    expect(summaryText?.trim()).toBe('No code or name found');
   });
 
-  it('keeps lookup failures separate from historical-version notices', () => {
+  it('shows the historical alert when saved details are unavailable and the saved code has no current match', () => {
+    getStandardApplicants.mockReturnValue(
+      of({
+        pageNumber: 0,
+        pageSize: 100,
+        totalElements: 0,
+        totalPages: 0,
+        elementsOnPage: 0,
+        content: [],
+      } satisfies StandardApplicantPage),
+    );
     fixture.componentRef.setInput('applicantType', 'standard');
     fixture.componentRef.setInput('savedStandardApplicantCode', 'SA-123');
+    fixture.componentRef.setInput('savedStandardApplicantId', 10);
     fixture.componentRef.setInput(
       'savedStandardApplicantDetailsUnavailable',
       true,
     );
     fixture.detectChanges();
 
-    const alert = fixture.debugElement.query(By.directive(AlertComponent));
-
-    expect(alert).toBeTruthy();
-    expect(alert.componentInstance.alertType()).toBe('warning');
-    expect(
-      alert.nativeElement.querySelector('.moj-alert--warning'),
-    ).toBeTruthy();
-    expect(alert.nativeElement.textContent).toContain(
-      'Only the saved Standard Applicant code is available: SA-123',
-    );
-    expect(fixture.nativeElement.textContent).not.toContain(
-      'may have been removed or a new version exists',
+    const alerts = fixture.debugElement.queryAll(By.directive(AlertComponent));
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].componentInstance.alertType()).toBe('information');
+    expect(alerts[0].nativeElement.textContent).toContain(
+      'The saved applicant SA-123 shown here may have been removed or a new version exists.',
     );
   });
 
   it.each([
     ['a newer current version', 11, true],
     ['the same saved version', 10, false],
+    ['a matching code with no applicant ID', undefined, true],
   ])('checks the saved applicant against %s', (_, currentId, historical) => {
     getStandardApplicants.mockReturnValue(
       of({
@@ -277,7 +291,9 @@ describe('ApplicantSectionComponent', () => {
         elementsOnPage: 1,
         content: [
           {
-            standardApplicantId: currentId,
+            ...(currentId === undefined
+              ? {}
+              : { standardApplicantId: currentId }),
             code: 'SA-123',
             name: 'Current organisation',
             startDate: '2025-01-01',
@@ -307,25 +323,6 @@ describe('ApplicantSectionComponent', () => {
     expect(
       fixture.nativeElement.textContent.includes('may have been removed'),
     ).toBe(historical);
-  });
-
-  it('shows a historical notice when no current applicant has the saved code', () => {
-    getStandardApplicants.mockReturnValue(
-      of({
-        pageNumber: 0,
-        pageSize: 100,
-        totalElements: 0,
-        totalPages: 0,
-        elementsOnPage: 0,
-        content: [],
-      } satisfies StandardApplicantPage),
-    );
-    fixture.componentRef.setInput('applicantType', 'standard');
-    fixture.componentRef.setInput('savedStandardApplicantCode', 'SA-123');
-    fixture.componentRef.setInput('savedStandardApplicantId', 10);
-    fixture.detectChanges();
-
-    expect(component.historicalSavedApplicantCode()).toBe('SA-123');
   });
 
   it('waits for every page before deciding the saved applicant was removed', () => {
@@ -377,7 +374,7 @@ describe('ApplicantSectionComponent', () => {
     expect(component.historicalSavedApplicantCode()).toBeNull();
   });
 
-  it('clears the saved code fallback when the current lookup fails', () => {
+  it('shows the historical notice when the next lookup succeeds and finds no match', () => {
     getStandardApplicants.mockReturnValue(
       throwError(() => new Error('lookup failed')),
     );
@@ -390,10 +387,7 @@ describe('ApplicantSectionComponent', () => {
     );
     fixture.detectChanges();
 
-    expect(component.savedStandardApplicantFallback()).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain(
-      'Only the saved Standard Applicant code is available',
-    );
+    expect(fixture.debugElement.query(By.directive(AlertComponent))).toBeNull();
 
     getStandardApplicants.mockReturnValue(
       of({
@@ -408,10 +402,12 @@ describe('ApplicantSectionComponent', () => {
     fixture.componentRef.setInput('savedStandardApplicantCode', 'SA-456');
     fixture.detectChanges();
 
-    expect(component.savedStandardApplicantFallback()).toEqual({
-      code: 'SA-456',
-      displayText: 'SA-456',
-    });
+    const alerts = fixture.debugElement.queryAll(By.directive(AlertComponent));
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].componentInstance.alertType()).toBe('information');
+    expect(alerts[0].nativeElement.textContent).toContain(
+      'The saved applicant SA-456 shown here may have been removed or a new version exists.',
+    );
   });
 
   it('emits updateClicked when the update button is clicked', () => {
