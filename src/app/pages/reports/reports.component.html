@@ -123,7 +123,7 @@
       [externalErrors]="vm().errorSummary"
     />
   }
-  <!-- Duration section -->
+  <!-- Duration and combined application list use the same filters -->
   @case ('duration') {
     <app-duration-section
       [group]="durationGroup"
@@ -132,6 +132,44 @@
       [errorMap]="errorMap"
       [externalErrors]="vm().errorSummary"
     />
+  }
+  @case ('combined-application-list') {
+    <app-duration-section
+      heading="Combined application list"
+      [group]="form.controls.combinedApplicationList"
+      [suggestions]="suggestionsFacade"
+      [submitted]="vm().submitted"
+      [errorMap]="errorMap"
+      [externalErrors]="vm().errorSummary"
+    >
+      <div class="govuk-form-group" reportsAdvancedFieldsAfterLocation>
+        <div class="govuk-checkboxes" data-module="govuk-checkboxes">
+          <div class="govuk-checkboxes__item">
+            <input
+              class="govuk-checkboxes__input"
+              id="repeat-list-details"
+              type="checkbox"
+              [formControl]="
+                form.controls.combinedApplicationList.controls.repeatListDetails
+              "
+              aria-describedby="repeat-list-details-hint"
+            />
+            <label
+              class="govuk-label govuk-checkboxes__label"
+              for="repeat-list-details"
+            >
+              Repeat list details on every row
+            </label>
+            <div
+              class="govuk-hint govuk-checkboxes__hint"
+              id="repeat-list-details-hint"
+            >
+              Select this if you plan to sort or filter the CSV in Excel.
+            </div>
+          </div>
+        </div>
+      </div>
+    </app-duration-section>
   }
   <!-- Private prosecutors index section -->
   @case ('private-prosecutors-index') {

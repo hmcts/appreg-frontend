@@ -55,6 +55,7 @@ const refFacadeStub: Pick<
 const reportsApiMock = {
   getRecentReports: jest.fn(),
   createDurationReport: jest.fn(),
+  createCombinedApplicationListReport: jest.fn(),
   createFeesReport: jest.fn(),
   createListMaintenanceReport: jest.fn(),
   createPrivateProsecutorsIndexReport: jest.fn(),
@@ -428,6 +429,7 @@ describe('ReportsComponent', () => {
     [JobType.SEARCH_WARRANTS_REPORT, 'Search warrants'],
     [JobType.WORKLOAD_REPORT, 'Workload'],
     [JobType.DURATION_REPORT, 'Duration'],
+    [JobType.COMBINED_APPLICATION_LIST_REPORT, 'Combined application list'],
     [JobType.PRIVATE_PROSECUTORS_INDEX_REPORT, 'Private prosecutors index'],
   ])(
     'identifies %s independently of the selected form',
@@ -1891,73 +1893,115 @@ describe('ReportsComponent', () => {
     });
   });
 
-  it('creates, polls, and downloads a duration report CSV', () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date('2026-05-22T09:30:00'));
-    reportsApiMock.createDurationReport.mockReturnValue(
-      of(new HttpResponse({ body: jobAcknowledgement, status: 202 })),
-    );
-    jobPollingFacadeMock.watchJob.mockReturnValue(of(completedJob));
-    reportsApiMock.downloadReport.mockReturnValue(
-      of(
-        new HttpResponse({
-          body: new Blob(['header\n'], { type: 'text/csv' }),
-          headers: new HttpHeaders({
-            'content-disposition': 'attachment; filename="duration.csv"',
+  it.each([
+    ['duration', 'duration', 'createDurationReport', 'duration', false],
+    [
+      'combined-application-list',
+      'combinedApplicationList',
+      'createCombinedApplicationListReport',
+      'combined application list',
+      false,
+    ],
+    [
+      'combined-application-list',
+      'combinedApplicationList',
+      'createCombinedApplicationListReport',
+      'combined application list',
+      true,
+    ],
+  ] as const)(
+    'creates, polls, and downloads the %s report CSV',
+    (report, group, createMethod, label, repeatListDetails) => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-05-22T09:30:00'));
+      reportsApiMock[createMethod].mockReturnValue(
+        of(new HttpResponse({ body: jobAcknowledgement, status: 202 })),
+      );
+      jobPollingFacadeMock.watchJob.mockReturnValue(of(completedJob));
+      reportsApiMock.downloadReport.mockReturnValue(
+        of(
+          new HttpResponse({
+            body: new Blob(['header\n'], { type: 'text/csv' }),
+            headers: new HttpHeaders({
+              'content-disposition': 'attachment; filename="duration.csv"',
+            }),
+            status: 200,
           }),
-          status: 200,
-        }),
-      ),
-    );
+        ),
+      );
 
-    component.form.controls.report.setValue('duration');
-    component.durationGroup.patchValue({
-      dateFrom: '2026-01-01',
-      dateTo: '2026-01-31',
-      otherLocation: '  Annex  ',
-      cja: ' C1 ',
-    });
-    fixture.detectChanges();
+      component.form.controls.report.setValue(report);
+      component.form.controls[group].patchValue({
+        dateFrom: '2026-01-01',
+        dateTo: '2026-01-31',
+        otherLocation: '  Annex  ',
+        cja: ' C1 ',
+      });
+      fixture.detectChanges();
+      if (group === 'combinedApplicationList') {
+        const checkbox: HTMLInputElement = fixture.nativeElement.querySelector(
+          '#repeat-list-details',
+        );
+        const advanced = checkbox.closest('details');
+        expect(advanced?.querySelector('summary')?.textContent).toContain(
+          'Advanced',
+        );
+        const labels = advanced?.querySelectorAll('label');
+        expect(labels?.[labels.length - 1]?.htmlFor).toBe(
+          'repeat-list-details',
+        );
+        expect(checkbox.checked).toBe(false);
+        if (repeatListDetails) {
+          checkbox.click();
+        }
+      }
 
-    component.onDownload();
-    fixture.detectChanges();
+      component.onDownload();
+      fixture.detectChanges();
 
-    expect(reportsApiMock.createDurationReport).toHaveBeenCalledWith(
-      {
-        durationFilterDto: {
-          dateFrom: '2026-01-01',
-          dateTo: '2026-01-31',
-          location: {
-            otherLocationDescription: 'Annex',
-            cjaCode: 'C1',
-          },
+      const dateAndLocation = {
+        dateFrom: '2026-01-01',
+        dateTo: '2026-01-31',
+        location: {
+          otherLocationDescription: 'Annex',
+          cjaCode: 'C1',
         },
-      },
-      'response',
-      false,
-      {
-        httpHeaderAccept: 'application/vnd.hmcts.appreg.v1+json',
-        transferCache: false,
-      },
-    );
-    expect(jobPollingFacadeMock.watchJob).toHaveBeenCalledWith('job-1', 2000);
-    expect(reportsApiMock.downloadReport).toHaveBeenCalledWith(
-      { jobId: 'job-1' },
-      'response',
-      false,
-      { httpHeaderAccept: 'text/csv', transferCache: false },
-    );
-    expect(createObjectUrlSpy).toHaveBeenCalledWith(expect.any(Blob));
-    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
-    expect(
-      (anchorClickSpy.mock.contexts[0] as HTMLAnchorElement).download,
-    ).toBe('duration-report-2026-05-22.csv');
-    expect(component.vm().reportFeedback).toEqual({
-      kind: 'success',
-      heading: 'Report downloaded',
-      body: 'The duration report has downloaded.',
-    });
-  });
+      };
+      expect(reportsApiMock[createMethod]).toHaveBeenCalledWith(
+        group === 'combinedApplicationList'
+          ? {
+              combinedApplicationListFilterDto: {
+                ...dateAndLocation,
+                repeatListDetails,
+              },
+            }
+          : { durationFilterDto: dateAndLocation },
+        'response',
+        false,
+        {
+          httpHeaderAccept: 'application/vnd.hmcts.appreg.v1+json',
+          transferCache: false,
+        },
+      );
+      expect(jobPollingFacadeMock.watchJob).toHaveBeenCalledWith('job-1', 2000);
+      expect(reportsApiMock.downloadReport).toHaveBeenCalledWith(
+        { jobId: 'job-1' },
+        'response',
+        false,
+        { httpHeaderAccept: 'text/csv', transferCache: false },
+      );
+      expect(createObjectUrlSpy).toHaveBeenCalledWith(expect.any(Blob));
+      expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+      expect(
+        (anchorClickSpy.mock.contexts[0] as HTMLAnchorElement).download,
+      ).toBe(`${report}-report-2026-05-22.csv`);
+      expect(component.vm().reportFeedback).toEqual({
+        kind: 'success',
+        heading: 'Report downloaded',
+        body: `The ${label} report has downloaded.`,
+      });
+    },
+  );
 
   it.each<[string, PolledJobStatus['state'], string, string]>([
     [

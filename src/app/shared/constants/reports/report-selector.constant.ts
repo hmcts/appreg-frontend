@@ -2,6 +2,11 @@ import { ReportOption } from '@components/report-option/report-selector.componen
 
 export const reportOptions: ReportOption[] = [
   {
+    id: 'combined-application-list',
+    label: 'Combined application list',
+    hint: 'Open and closed lists with application and fee details.',
+  },
+  {
     id: 'activity-audit',
     label: 'Activity audit',
     hint: 'Provides a report of all user activity for a given period and optionally filtered by username.',

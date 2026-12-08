@@ -5,4 +5,5 @@ export type ReportId =
   | 'search-warrants'
   | 'workload'
   | 'duration'
+  | 'combined-application-list'
   | 'private-prosecutors-index';
