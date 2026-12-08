@@ -1,0 +1,92 @@
+<nav class="moj-sub-navigation" aria-label="Reference data">
+  <ul class="moj-sub-navigation__list">
+    <li
+      class="moj-sub-navigation__item"
+      routerLinkActive
+      #section="routerLinkActive"
+      [routerLinkActiveOptions]="{
+        paths: 'subset',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      }"
+    >
+      <a
+        class="moj-sub-navigation__link"
+        routerLink="/reference-data/standard-applicants"
+        routerLinkActive
+        #page="routerLinkActive"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        [attr.aria-current]="
+          page.isActive ? 'page' : section.isActive ? 'true' : null
+        "
+        >Standard applicants</a
+      >
+    </li>
+    <li
+      class="moj-sub-navigation__item"
+      routerLinkActive
+      #codesSection="routerLinkActive"
+      [routerLinkActiveOptions]="{
+        paths: 'subset',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      }"
+    >
+      <a
+        class="moj-sub-navigation__link"
+        routerLink="/reference-data/application-codes"
+        routerLinkActive
+        #codesPage="routerLinkActive"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        [attr.aria-current]="
+          codesPage.isActive ? 'page' : codesSection.isActive ? 'true' : null
+        "
+        >Application codes</a
+      >
+    </li>
+
+    <li class="moj-sub-navigation__item">
+      <a
+        class="moj-sub-navigation__link"
+        routerLink="/reference-data/result-codes"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        >Result codes</a
+      >
+    </li>
+    <li class="moj-sub-navigation__item">
+      <a
+        class="moj-sub-navigation__link"
+        routerLink="/reference-data/court-locations"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        >Court locations</a
+      >
+    </li>
+  </ul>
+</nav>
+<router-outlet />

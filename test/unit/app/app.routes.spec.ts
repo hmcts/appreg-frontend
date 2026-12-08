@@ -77,9 +77,9 @@ describe('app.routes', () => {
     const applicationsRoute = routes.find(
       (route) => route.path === 'applications',
     );
-    const standardApplicantsRoute = routes.find(
-      (route) => route.path === 'standard-applicants',
-    );
+    const standardApplicantsRoute = routes
+      .find((route) => route.path === 'reference-data')
+      ?.children?.find((route) => route.path === 'standard-applicants');
     const standardApplicantsIndexRoute =
       standardApplicantsRoute?.children?.find((route) => route.path === '');
     const standardApplicantsDetailRoute =

@@ -74,13 +74,13 @@
             class="govuk-service-navigation__item"
             routerLinkActive="govuk-service-navigation__item--active"
             [routerLinkActiveOptions]="{ exact: false }"
-            #applicantsSection="routerLinkActive"
+            #referenceDataSection="routerLinkActive"
           >
             <a
-              routerLink="/standard-applicants"
+              routerLink="/reference-data"
               class="govuk-service-navigation__link"
               routerLinkActive
-              #applicantsPage="routerLinkActive"
+              #referenceDataPage="routerLinkActive"
               [routerLinkActiveOptions]="{
                 paths: 'exact',
                 queryParams: 'ignored',
@@ -88,14 +88,14 @@
                 matrixParams: 'ignored',
               }"
               [attr.aria-current]="
-                applicantsPage.isActive
+                referenceDataPage.isActive
                   ? 'page'
-                  : applicantsSection.isActive
+                  : referenceDataSection.isActive
                     ? 'true'
                     : null
               "
             >
-              Standard applicants
+              Reference data
             </a>
           </li>
           <li

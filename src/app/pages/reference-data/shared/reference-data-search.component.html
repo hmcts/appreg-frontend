@@ -1,0 +1,87 @@
+@if (search().errors().length) {
+  <app-error-summary
+    [items]="search().errors()"
+    [focusKey]="search().submitAttempt()"
+    title="There is a problem"
+  />
+}
+<h1 class="govuk-heading-xl">{{ heading() }}</h1>
+<ng-content select="[searchHelp]" />
+<hr
+  aria-hidden="true"
+  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
+/>
+<form [formGroup]="search().form" (ngSubmit)="search().search()">
+  <div class="govuk-grid-row">
+    <app-text-input
+      formControlName="code"
+      label="Code"
+      idPrefix="code"
+      [error]="search().fieldErrors.errorFor('code')?.text ?? null"
+      containerWidthClass="govuk-grid-column-one-half"
+    />
+  </div>
+  <div class="govuk-grid-row">
+    <app-text-input
+      [formControlName]="nameField()"
+      [label]="nameField() === 'name' ? 'Name' : 'Title'"
+      [idPrefix]="nameField()"
+      [charLimit]="0"
+      [error]="search().fieldErrors.errorFor(nameField())?.text ?? null"
+      widthClass=""
+      containerWidthClass="govuk-grid-column-two-thirds"
+    />
+  </div>
+  <ng-content select="[searchFields]" />
+  <div class="govuk-button-group">
+    <button type="submit" class="govuk-button" [disabled]="search().loading()">
+      Search
+    </button>
+    <button
+      type="button"
+      class="govuk-button govuk-button--secondary"
+      (click)="search().clear()"
+    >
+      Clear search
+    </button>
+  </div>
+</form>
+<hr
+  aria-hidden="true"
+  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
+/>
+@if (
+  search().hasSearched() &&
+  !search().loading() &&
+  !search().errors().length &&
+  !search().rows().length
+) {
+  <p class="govuk-body" role="status">
+    No {{ heading().toLowerCase() }} found. Try different filters.
+  </p>
+}
+@if (search().hasSearched() && search().rows().length) {
+  <app-sortable-table
+    [id]="tableId()"
+    [caption]="heading()"
+    [columns]="columns()"
+    [data]="search().rows()"
+    [loading]="search().loading()"
+    [clientOrServerSort]="'server'"
+    [sortKey]="search().sort().key"
+    [sortDirection]="search().sort().direction"
+    (sortChange)="search().onSortChange($event)"
+  >
+    <ng-template #actionsTemplate let-row>
+      <ng-container
+        [ngTemplateOutlet]="actions() ?? null"
+        [ngTemplateOutletContext]="{ $implicit: row }"
+      />
+    </ng-template>
+  </app-sortable-table>
+  <app-pagination
+    [currentPage]="search().currentPage()"
+    [totalPages]="search().totalPages()"
+    (pageChange)="search().onPageChange($event)"
+  />
+}

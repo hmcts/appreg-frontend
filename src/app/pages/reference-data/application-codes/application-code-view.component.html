@@ -1,0 +1,54 @@
+<app-breadcrumbs
+  [items]="[
+    { label: 'Application codes', link: '/reference-data/application-codes' },
+  ]"
+/>
+@if (error()) {
+  <app-error-summary [items]="[{ text: error() }]" />
+}
+<h1 class="govuk-heading-xl">Application code details</h1>
+@if (loading()) {
+  <p class="govuk-body" role="status">Loading application code details…</p>
+}
+@if (error() && canRetry()) {
+  <button class="govuk-button" type="button" (click)="load()">Try again</button>
+}
+@if (detail()) {
+  <dl class="govuk-summary-list">
+    @for (field of fields(); track field.label) {
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">{{ field.label }}</dt>
+        <dd class="govuk-summary-list__value">{{ field.value }}</dd>
+      </div>
+    }
+  </dl>
+  <h2 class="govuk-heading-l">Associated fees</h2>
+  <p class="govuk-body">Fee information for {{ formatDate(date()) }}.</p>
+  @if (!hasAssociatedFee()) {
+    <p class="govuk-body">
+      There is no associated fee for this application code on the selected date.
+    </p>
+  } @else {
+    @for (fee of fees(); track fee.label) {
+      <h3 class="govuk-heading-m">{{ fee.label }}</h3>
+      <dl class="govuk-summary-list">
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">Reference</dt>
+          <dd class="govuk-summary-list__value">
+            {{ fee.reference || 'Not available' }}
+          </dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">Description</dt>
+          <dd class="govuk-summary-list__value">
+            {{ fee.description || 'Not available' }}
+          </dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">Amount</dt>
+          <dd class="govuk-summary-list__value">{{ fee.amount }}</dd>
+        </div>
+      </dl>
+    }
+  }
+}

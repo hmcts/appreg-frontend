@@ -105,7 +105,7 @@ const initialStandardApplicantsState: StandardApplicantsState = {
 
 /**
  * Standard Applicants
- * Main Component for page /standard-applicants
+ * Main Component for page /reference-data/standard-applicants
  *
  * Functionality:
  * onSubmit():

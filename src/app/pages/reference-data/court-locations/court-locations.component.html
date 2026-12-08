@@ -1,0 +1,21 @@
+<app-reference-data-search
+  [search]="this"
+  heading="Court locations"
+  tableId="reference-court-locations"
+  [columns]="columns"
+  nameField="name"
+>
+  <app-help-details searchHelp summary="Help with court locations">
+    <p class="govuk-body">
+      Use this page to search for court locations by code and/or name.
+    </p>
+    <ul class="govuk-list govuk-list--bullet">
+      <li>Leave Code and Name blank to find all available court locations.</li>
+      <li>
+        Your search and results are retained when switching between reference
+        data tabs.
+      </li>
+      <li>Court locations cannot be created or amended on this page.</li>
+    </ul>
+  </app-help-details>
+</app-reference-data-search>

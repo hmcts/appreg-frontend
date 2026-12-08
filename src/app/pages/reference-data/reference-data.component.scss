@@ -1,0 +1,33 @@
+@use 'govuk-frontend/dist/govuk/base' as govuk;
+
+// MoJ styles the current page; retain its indicator for a dataset's detail pages.
+.moj-sub-navigation__link[aria-current='true'] {
+  color: govuk.$govuk-link-active-colour;
+
+  &::before {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 5px;
+    height: 100%;
+    background-color: govuk.$govuk-link-colour;
+    content: '';
+
+    @include govuk.govuk-media-query($from: tablet) {
+      width: 100%;
+      height: 5px;
+    }
+  }
+
+  &:hover {
+    color: govuk.$govuk-link-hover-colour;
+  }
+
+  &:focus {
+    color: govuk.govuk-colour('black');
+  }
+
+  &:focus::before {
+    background-color: govuk.govuk-colour('black');
+  }
+}
