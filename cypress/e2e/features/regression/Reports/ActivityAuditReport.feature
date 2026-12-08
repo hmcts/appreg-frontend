@@ -87,7 +87,7 @@ Feature: Activity Audit Report
       | Report type    |
       | Activity audit |
     When User Starts Monitoring Report Generation Requests
-    When User Clicks "Download" Button In Row Of Table "Recently completed reports" With:
+    When User Clicks "Select" Then "Download" Button From Menu In Row Of Table "Recently completed reports" With:
       | Report type    |
       | Activity audit |
     Then User Verifies CSV "activity_audit_report-" Is Downloaded
