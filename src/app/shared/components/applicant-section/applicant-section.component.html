@@ -72,13 +72,6 @@
         </p>
       }
 
-      @if (savedStandardApplicantFallback(); as fallback) {
-        <app-alert
-          alertType="warning"
-          [message]="`Only the saved Standard Applicant code is available: ${fallback.displayText}`"
-        />
-      }
-
       @if (historicalSavedApplicantCode(); as code) {
         <app-alert
           alertType="information"
