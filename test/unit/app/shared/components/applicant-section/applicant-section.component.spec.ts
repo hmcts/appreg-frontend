@@ -238,11 +238,15 @@ describe('ApplicantSectionComponent', () => {
     expect(tags[0].nativeElement.textContent).toContain('Saved');
   });
 
-  it('does not render saved standard applicant text without a code or name', () => {
+  it('renders fallback text for the saved standard applicant without a code or name', () => {
     fixture.componentRef.setInput('applicantType', 'standard');
     fixture.detectChanges();
 
-    expect(fixture.debugElement.query(By.css('.govuk-tag'))).toBeNull();
+    const tag = fixture.debugElement.query(By.css('.govuk-tag'));
+    const summaryText = tag?.nativeElement.nextElementSibling?.textContent;
+
+    expect(tag?.nativeElement.textContent.trim()).toBe('Saved');
+    expect(summaryText?.trim()).toBe('No code or name found');
   });
 
   it('shows the historical alert when saved details are unavailable and the saved code has no current match', () => {
