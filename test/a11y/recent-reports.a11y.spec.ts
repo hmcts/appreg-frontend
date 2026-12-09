@@ -84,15 +84,24 @@ describe('Recent reports in a browser', () => {
     await page.goto(`${baseUrl}/applications`);
     await page.waitForSelector('a[routerlink="/reports"]');
     await page.click('a[routerlink="/reports"]');
-    const button = '#recent-reports-heading + p + table tbody button';
-    await page.waitForSelector(button);
-    const names = await page.$$eval(button, (buttons) =>
-      buttons.map((b) => b.textContent),
+    const row = '#recent-reports-heading + p + table tbody tr';
+    const toggle = `${row}:first-child .moj-button-menu__toggle-button`;
+    const download = `${row}:first-child button.moj-button-menu__item`;
+
+    await page.waitForSelector(toggle);
+
+    const rows = await page.$$eval(row, (elements) =>
+      elements.map((element) => element.textContent),
     );
-    expect(names[0]).toContain('Fees');
-    expect(names[0]).toContain('7 Oct 2026 at 13:30');
-    expect(names[1]).toContain('7 Oct 2026 at 12:30');
-    await page.focus(button);
+    expect(rows[0]).toContain('Fees');
+    expect(rows[0]).toContain('7 Oct 2026 at 13:30');
+    expect(rows[1]).toContain('7 Oct 2026 at 12:30');
+
+    await page.focus(toggle);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(`${toggle}[aria-expanded="true"]`);
+
+    await page.focus(download);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() =>
       document
@@ -106,10 +115,13 @@ describe('Recent reports in a browser', () => {
     await page.click('a[routerlink="/applications"]');
     await page.waitForSelector('#recent-reports-heading', { hidden: true });
     await page.click('a[routerlink="/reports"]');
-    await page.waitForSelector(button);
+    await page.waitForSelector(toggle);
     expect(listRequests).toBeGreaterThan(initialLists);
-    await page.focus(button);
-    await page.keyboard.press('Enter');
+    await page.focus(toggle);
+    await page.keyboard.press('Enter'); // Open select
+    await page.waitForSelector(`${toggle}[aria-expanded="true"]`);
+    await page.focus(download);
+    await page.keyboard.press('Enter'); // Activate Download
     await page.waitForFunction(() =>
       document
         .querySelector(
@@ -119,7 +131,7 @@ describe('Recent reports in a browser', () => {
     );
     expect(downloaded).toHaveLength(2);
     await page.reload();
-    await page.waitForSelector(button);
+    await page.waitForSelector(toggle);
     expect(generationRequests).toBe(0);
   });
 });

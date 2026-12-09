@@ -6,6 +6,16 @@ import { canLeavePageGuard } from '../../../src/app/guards/can-leave-page.guard'
 import { sessionGuard } from '../../../src/app/guards/session.guard';
 
 describe('app.routes', () => {
+  it('protects and lazy loads the report preview route', async () => {
+    const preview = routes.find(
+      (route) => route.path === 'reports/:jobId/preview',
+    );
+
+    expect(preview?.canActivate).toEqual([sessionGuard]);
+    expect(preview?.data?.['preview']).toBe(true);
+    expect(typeof (await preview?.loadComponent?.())).toBe('function');
+  });
+
   it('protects the independent preview route and lazy loads its component', async () => {
     const parent = routes.find((route) => route.path === 'applications-list');
     const preview = parent?.children?.find(

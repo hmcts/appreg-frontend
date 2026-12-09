@@ -301,6 +301,23 @@ describe('ErrorMessageService', () => {
       expect(svc.errorMessage()?.status).toBe(400);
     });
 
+    it.each([404, 500])(
+      'keeps report preview HTTP %s on the preview page',
+      (status) => {
+        const id = '123e4567-e89b-12d3-a456-426614174000';
+        const err = makeErr({
+          status,
+          url: `https://local/reports/jobs/${id}/preview`,
+          error: { title: 'Report preview failed', status },
+        });
+
+        svc.handleErrorMessage(err);
+
+        expect(router.navigateByUrl).not.toHaveBeenCalled();
+        expect(svc.errorMessage()?.status).toBe(status);
+      },
+    );
+
     it('treats report download endpoint failures as subscribed (no navigation)', () => {
       const id = '123e4567-e89b-12d3-a456-426614174000';
       const err = makeErr({
