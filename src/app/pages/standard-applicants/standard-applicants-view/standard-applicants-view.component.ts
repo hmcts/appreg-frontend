@@ -49,7 +49,7 @@ export class StandardApplicantsViewComponent implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
 
   code = signal('');
-  summaryListValues: StandardApplicantSummaryListValues = {};
+  readonly summaryListValues = signal<StandardApplicantSummaryListValues>({});
 
   ngOnInit(): void {
     const code = this.route.snapshot.paramMap.get('id') ?? undefined;
@@ -71,7 +71,7 @@ export class StandardApplicantsViewComponent implements OnInit {
       })
       .subscribe({
         next: (response) => {
-          this.summaryListValues = this.mapResponseToSummaryList(response);
+          this.summaryListValues.set(this.mapResponseToSummaryList(response));
         },
         error: (err) => {
           const errMsg = getProblemText(err);
