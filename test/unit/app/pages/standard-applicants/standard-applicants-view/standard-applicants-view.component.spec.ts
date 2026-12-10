@@ -1,12 +1,18 @@
 import { PLATFORM_ID } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  ComponentFixtureAutoDetect,
+  TestBed,
+} from '@angular/core/testing';
 import {
   ActivatedRoute,
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { of } from 'rxjs';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject, of } from 'rxjs';
 
+import { ReferenceDataComponent } from '@components/reference-data/reference-data.component';
 import { StandardApplicantsViewComponent } from '@components/standard-applicants/standard-applicants-view/standard-applicants-view.component';
 import {
   Applicant,
@@ -62,11 +68,61 @@ describe('StandardApplicantsViewComponent', () => {
       endDate: null,
     });
 
-    expect(component.summaryListValues).toEqual({
+    expect(component.summaryListValues()).toEqual({
       standardApplicantName: 'Reference organisation',
       useFrom: '1 Jan 2026',
       useTo: '—',
     });
+  });
+
+  it('renders details after a delayed API response under the reference data shell', async () => {
+    const response = new Subject<StandardApplicantGetDetailDto>();
+    getStandardApplicantByCodeMock.mockReset().mockReturnValue(response);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ComponentFixtureAutoDetect, useValue: true },
+        provideRouter([
+          {
+            path: 'reference-data',
+            component: ReferenceDataComponent,
+            children: [
+              {
+                path: 'standard-applicants/:id',
+                component: StandardApplicantsViewComponent,
+              },
+            ],
+          },
+        ]),
+        { provide: StandardApplicantsApi, useValue: apiStub },
+      ],
+    });
+
+    const harness = await RouterTestingHarness.create(
+      '/reference-data/standard-applicants/SA01',
+    );
+    await harness.fixture.whenStable();
+    const shell = harness.routeNativeElement as HTMLElement;
+    const values = () =>
+      Array.from(shell.querySelectorAll('dd'), (value) =>
+        value.textContent?.trim(),
+      );
+    expect(values()).toEqual(['SA01', '', '', '']);
+
+    response.next({
+      code: 'SA01',
+      name: 'Reference organisation',
+      startDate: '2026-01-01',
+      endDate: null,
+    });
+    response.complete();
+    await harness.fixture.whenStable();
+
+    expect(values()).toEqual([
+      'SA01',
+      'Reference organisation',
+      '1 Jan 2026',
+      '—',
+    ]);
   });
 
   it('links back to the reference-data search page', async () => {
@@ -96,7 +152,7 @@ describe('StandardApplicantsViewComponent', () => {
 
     expect(component.code()).toBe('SA01');
     expect(getStandardApplicantByCodeMock).not.toHaveBeenCalled();
-    expect(component.summaryListValues).toEqual({});
+    expect(component.summaryListValues()).toEqual({});
   });
 
   it('supports the legacy organisation name without exposing its address', async () => {
@@ -112,7 +168,7 @@ describe('StandardApplicantsViewComponent', () => {
       endDate: null,
     });
 
-    expect(component.summaryListValues.standardApplicantName).toBe(
+    expect(component.summaryListValues().standardApplicantName).toBe(
       'Legacy organisation',
     );
     expect(fixture.nativeElement.textContent).not.toContain(
@@ -171,7 +227,7 @@ describe('StandardApplicantsViewComponent', () => {
       endDate: null,
     });
 
-    expect(component.summaryListValues).toEqual({
+    expect(component.summaryListValues()).toEqual({
       standardApplicantName: 'Applicant Org',
       useFrom: '1 Jan 2026',
       useTo: '—',
@@ -206,7 +262,7 @@ describe('StandardApplicantsViewComponent', () => {
       endDate: '2026-12-31',
     });
 
-    expect(component.summaryListValues).toEqual({
+    expect(component.summaryListValues()).toEqual({
       standardApplicantName: 'Alex Taylor',
       useFrom: '3 Feb 2026',
       useTo: '31 Dec 2026',
