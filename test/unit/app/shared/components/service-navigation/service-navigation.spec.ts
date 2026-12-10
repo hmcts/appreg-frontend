@@ -45,7 +45,7 @@ describe('ServiceNavigationComponent', () => {
           ...[
             'applications-list',
             'applications',
-            'standard-applicants',
+            'reference-data',
             'reports',
           ].map((path) => ({
             path,
@@ -133,6 +133,19 @@ describe('ServiceNavigationComponent', () => {
     expect(component.showMenu()).toBe(false);
   });
 
+  it('links to Reference data from the main menu', async () => {
+    await createAt('/reference-data/detail');
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      'a[href="/reference-data"]',
+    ) as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('Reference data');
+    expect(link.getAttribute('aria-current')).toBe('true');
+    expect(
+      fixture.nativeElement.querySelector('a[href="/standard-applicants"]'),
+    ).toBeNull();
+  });
+
   it('renders sign out as a POST form', async () => {
     document.cookie = 'XSRF-TOKEN=test-token; path=/';
     await createAt('/lists');
@@ -155,12 +168,7 @@ describe('ServiceNavigationComponent', () => {
     expect(button?.textContent?.trim()).toBe('Sign out');
   });
 
-  it.each([
-    'applications-list',
-    'applications',
-    'standard-applicants',
-    'reports',
-  ])(
+  it.each(['applications-list', 'applications', 'reference-data', 'reports'])(
     'marks only the current %s link and clears the previous state on navigation',
     async (path) => {
       await createAt('/');
@@ -186,7 +194,7 @@ describe('ServiceNavigationComponent', () => {
     },
   );
 
-  it.each(['applications-list', 'applications', 'standard-applicants'])(
+  it.each(['applications-list', 'applications', 'reference-data'])(
     'marks %s as the current section on a child page',
     async (path) => {
       await createAt(`/${path}/detail`);

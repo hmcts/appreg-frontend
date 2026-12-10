@@ -1,0 +1,47 @@
+<app-reference-data-search
+  [search]="this"
+  heading="Application codes"
+  tableId="reference-application-codes"
+  [columns]="columns"
+>
+  <app-help-details searchHelp summary="Help with application codes">
+    <p class="govuk-body">
+      Use this page to search for application codes by code and/or title.
+    </p>
+    <ul class="govuk-list govuk-list--bullet">
+      <li>Select View to see an application code and its associated fees.</li>
+      <li>
+        Active on defaults to today. Choose another date to find codes active on
+        that date.
+      </li>
+      <li>
+        Leave Code and Title blank to find all application codes active on the
+        selected date.
+      </li>
+      <li>Application codes cannot be created or amended on this page.</li>
+    </ul>
+  </app-help-details>
+  <div searchFields [formGroup]="form" class="govuk-grid-row">
+    <app-date-input
+      formControlName="date"
+      label="Active on"
+      idPrefix="active-on"
+      [submitted]="submitted()"
+    />
+  </div>
+  <ng-template #actionsTemplate let-row>
+    @if (row.applicationCodeId) {
+      <div class="govuk-button-group">
+        <button
+          type="button"
+          class="govuk-button moj-button-menu__item"
+          (click)="view(row)"
+        >
+          View<span class="govuk-visually-hidden"> {{ row.code }}</span>
+        </button>
+      </div>
+    } @else {
+      <span>Details unavailable</span>
+    }
+  </ng-template>
+</app-reference-data-search>

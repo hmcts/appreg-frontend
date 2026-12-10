@@ -805,7 +805,11 @@ async function main() {
       const headers = isCsv
         ? {
             'Content-Type': 'text/csv',
-            'Content-Disposition': `attachment; filename="${REPORT_CSV_FILENAME}"`,
+            ...(op.operationId === 'previewReport'
+              ? { 'Cache-Control': 'no-store' }
+              : {
+                  'Content-Disposition': `attachment; filename="${REPORT_CSV_FILENAME}"`,
+                }),
             Vary: 'Accept',
           }
         : houseRuleResponseHeaders(statusCode);
@@ -888,6 +892,32 @@ async function main() {
       );
       await safeWriteJson(file, successMapping);
     }
+  }
+
+  if (!spec.paths['/reports/jobs/{jobId}/preview']) {
+    const reportsDir = path.join(MAPPINGS_DIR, 'reports');
+    await ensureDir(reportsDir);
+
+    await safeWriteJson(path.join(reportsDir, 'preview-report-200.json'), {
+      name: 'previewReport',
+      priority: 5,
+      request: {
+        method: 'GET',
+        urlPathPattern: '^/reports/jobs/[^/]+/preview$',
+        headers: {
+          Accept: { contains: 'text/csv' },
+        },
+      },
+      response: {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv',
+          'Cache-Control': 'no-store',
+          Vary: 'Accept',
+        },
+        bodyFileName: REPORT_CSV_DEFAULT,
+      },
+    });
   }
 }
 

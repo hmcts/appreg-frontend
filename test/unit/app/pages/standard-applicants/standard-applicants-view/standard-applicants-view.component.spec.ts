@@ -69,6 +69,20 @@ describe('StandardApplicantsViewComponent', () => {
     });
   });
 
+  it('links back to the reference-data search page', async () => {
+    await createComponent({
+      code: 'TEST',
+      name: 'Reference organisation',
+      startDate: '2026-01-01',
+      endDate: null,
+    });
+    expect(
+      fixture.nativeElement.querySelector(
+        'a[href="/reference-data/standard-applicants"]',
+      ),
+    ).not.toBeNull();
+  });
+
   it('does not request standard-applicant detail during SSR', async () => {
     await createComponent(
       {
