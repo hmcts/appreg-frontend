@@ -121,6 +121,21 @@ const REPORT_LOCATION_RESET_VALUE = {
   cja: '',
 } as const;
 
+function createDateAndLocationControls() {
+  // Each report needs its own controls; sharing instances would share form state.
+  return {
+    dateFrom: new FormControl<string | null>(null, {
+      validators: [(c) => Validators.required(c)],
+    }),
+    dateTo: new FormControl<string | null>(null, {
+      validators: [(c) => Validators.required(c)],
+    }),
+    court: new FormControl<string | null>(''),
+    otherLocation: new FormControl<string | null>(''),
+    cja: new FormControl<string | null>(''),
+  };
+}
+
 /**
  * Reports
  * Main Component for page /reports
@@ -247,17 +262,9 @@ export class Reports extends PlaceFieldsBase implements OnInit {
 
     fees: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
+        ...createDateAndLocationControls(),
         standardApplicantCode: new FormControl<string | null>(''),
         surnameOrOrg: new FormControl<string | null>(''),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
       },
       {
         validators: REPORT_DATE_RANGE_VALIDATORS,
@@ -266,84 +273,29 @@ export class Reports extends PlaceFieldsBase implements OnInit {
 
     listMaintenance: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
+        ...createDateAndLocationControls(),
         description: new FormControl<string | null>(''),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
       },
       {
         validators: REPORT_DATE_RANGE_VALIDATORS,
       },
     ),
 
-    searchWarrants: new FormGroup(
-      {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
-      },
-      {
-        validators: REPORT_DATE_RANGE_VALIDATORS,
-      },
-    ),
+    searchWarrants: new FormGroup(createDateAndLocationControls(), {
+      validators: REPORT_DATE_RANGE_VALIDATORS,
+    }),
 
-    workload: new FormGroup(
-      {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
-      },
-      {
-        validators: REPORT_DATE_RANGE_VALIDATORS,
-      },
-    ),
+    workload: new FormGroup(createDateAndLocationControls(), {
+      validators: REPORT_DATE_RANGE_VALIDATORS,
+    }),
 
-    duration: new FormGroup(
-      {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
-      },
-      {
-        validators: REPORT_DATE_RANGE_VALIDATORS,
-      },
-    ),
+    duration: new FormGroup(createDateAndLocationControls(), {
+      validators: REPORT_DATE_RANGE_VALIDATORS,
+    }),
 
     combinedApplicationList: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
+        ...createDateAndLocationControls(),
         repeatListDetails: new FormControl(false, { nonNullable: true }),
       },
       { validators: REPORT_DATE_RANGE_VALIDATORS },
@@ -351,12 +303,7 @@ export class Reports extends PlaceFieldsBase implements OnInit {
 
     privateProsecutorsIndex: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
+        ...createDateAndLocationControls(),
         applicantOrg: new FormControl<string | null>(''),
         applicantFirst: new FormControl<string | null>(''),
         applicantLast: new FormControl<string | null>(''),
@@ -364,9 +311,6 @@ export class Reports extends PlaceFieldsBase implements OnInit {
         respondentFirst: new FormControl<string | null>(''),
         respondentSurname: new FormControl<string | null>(''),
         respondentOrg: new FormControl<string | null>(''),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
       },
       {
         validators: REPORT_DATE_RANGE_VALIDATORS,

@@ -153,6 +153,110 @@ describe('ReportsComponent', () => {
     jest.useRealTimers();
   });
 
+  it.each([
+    'fees',
+    'listMaintenance',
+    'searchWarrants',
+    'workload',
+    'duration',
+    'combinedApplicationList',
+    'privateProsecutorsIndex',
+  ] as const)(
+    'preserves date and location defaults and validation for %s',
+    (name) => {
+      const group = component.form.controls[name];
+      expect(group.getRawValue()).toEqual(
+        expect.objectContaining({
+          dateFrom: null,
+          dateTo: null,
+          court: '',
+          otherLocation: '',
+          cja: '',
+        }),
+      );
+      group.enable({ emitEvent: false });
+      expect(group.controls.dateFrom.hasError('required')).toBe(true);
+      expect(group.controls.dateTo.hasError('required')).toBe(true);
+
+      group.controls.dateFrom.setValue('2026-06-02');
+      group.controls.dateTo.setValue('2026-06-01');
+      expect(group.hasError('dateRange')).toBe(true);
+      group.controls.dateTo.setValue('2026-06-02');
+      expect(group.hasError('dateRange')).toBe(false);
+      expect(group.controls.dateFrom.hasError('required')).toBe(false);
+      expect(group.controls.dateTo.hasError('required')).toBe(false);
+    },
+  );
+
+  it('creates independent date and location controls for each report', () => {
+    const groups = [
+      component.form.controls.fees,
+      component.form.controls.listMaintenance,
+      component.form.controls.searchWarrants,
+      component.form.controls.workload,
+      component.form.controls.duration,
+      component.form.controls.combinedApplicationList,
+      component.form.controls.privateProsecutorsIndex,
+    ];
+    for (const field of [
+      'dateFrom',
+      'dateTo',
+      'court',
+      'otherLocation',
+      'cja',
+    ] as const) {
+      const controls = groups.map((group) => group.controls[field]);
+      expect(new Set(controls).size).toBe(groups.length);
+    }
+  });
+
+  it('preserves the report option order, identifiers, labels and hints', () => {
+    expect(
+      component.reportOptions.map(({ id, label, hint }) => [id, label, hint]),
+    ).toEqual([
+      [
+        'combined-application-list',
+        'Combined application list',
+        'Open and closed lists with application and fee details.',
+      ],
+      [
+        'activity-audit',
+        'Activity audit',
+        'Provides a report of all user activity for a given period and optionally filtered by username.',
+      ],
+      [
+        'fees',
+        'Fees',
+        'Report of dealt-with applications with fee details for a date range and optional filters.',
+      ],
+      [
+        'list-maintenance',
+        'List maintenance',
+        "Provides a report of all 'open' lists that are older than a specified date.",
+      ],
+      [
+        'search-warrants',
+        'Search warrants',
+        'Provides an index of all search warrants by date and location filters.',
+      ],
+      [
+        'workload',
+        'Workload',
+        'Closed lists by date and location within a specified period.',
+      ],
+      [
+        'duration',
+        'Duration',
+        'Closed lists with recorded duration for a date range and location filters.',
+      ],
+      [
+        'private-prosecutors-index',
+        'Private prosecutors index',
+        'Index of applications for MX99010 (private prosecutors).',
+      ],
+    ]);
+  });
+
   it('shows a reference data error before a report is selected and refreshes after rendering', async () => {
     fixture.destroy();
     referenceDataLoadError.set(true);
