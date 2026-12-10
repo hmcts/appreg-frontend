@@ -121,6 +121,21 @@ const REPORT_LOCATION_RESET_VALUE = {
   cja: '',
 } as const;
 
+function createDateAndLocationControls() {
+  // Each report needs its own controls; sharing instances would share form state.
+  return {
+    dateFrom: new FormControl<string | null>(null, {
+      validators: [(c) => Validators.required(c)],
+    }),
+    dateTo: new FormControl<string | null>(null, {
+      validators: [(c) => Validators.required(c)],
+    }),
+    court: new FormControl<string | null>(''),
+    otherLocation: new FormControl<string | null>(''),
+    cja: new FormControl<string | null>(''),
+  };
+}
+
 /**
  * Reports
  * Main Component for page /reports
@@ -193,8 +208,11 @@ export class Reports extends PlaceFieldsBase implements OnInit {
   private reportPollingSub: Subscription | null = null;
   readonly pendingReportJobId = signal<string | null>(null);
 
-  private readonly createDurationReportRequest =
-    signal<CreateDurationReportRequestParams | null>(null);
+  private readonly createDurationReportRequest = signal<{
+    params: CreateDurationReportRequestParams;
+    combined: boolean;
+    repeatListDetails: boolean;
+  } | null>(null);
   private readonly createFeesReportRequest =
     signal<CreateFeesReportRequestParams | null>(null);
   private readonly createListMaintenanceReportRequest =
@@ -244,17 +262,9 @@ export class Reports extends PlaceFieldsBase implements OnInit {
 
     fees: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
+        ...createDateAndLocationControls(),
         standardApplicantCode: new FormControl<string | null>(''),
         surnameOrOrg: new FormControl<string | null>(''),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
       },
       {
         validators: REPORT_DATE_RANGE_VALIDATORS,
@@ -263,81 +273,37 @@ export class Reports extends PlaceFieldsBase implements OnInit {
 
     listMaintenance: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
+        ...createDateAndLocationControls(),
         description: new FormControl<string | null>(''),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
       },
       {
         validators: REPORT_DATE_RANGE_VALIDATORS,
       },
     ),
 
-    searchWarrants: new FormGroup(
-      {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
-      },
-      {
-        validators: REPORT_DATE_RANGE_VALIDATORS,
-      },
-    ),
+    searchWarrants: new FormGroup(createDateAndLocationControls(), {
+      validators: REPORT_DATE_RANGE_VALIDATORS,
+    }),
 
-    workload: new FormGroup(
-      {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
-      },
-      {
-        validators: REPORT_DATE_RANGE_VALIDATORS,
-      },
-    ),
+    workload: new FormGroup(createDateAndLocationControls(), {
+      validators: REPORT_DATE_RANGE_VALIDATORS,
+    }),
 
-    duration: new FormGroup(
+    duration: new FormGroup(createDateAndLocationControls(), {
+      validators: REPORT_DATE_RANGE_VALIDATORS,
+    }),
+
+    combinedApplicationList: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
+        ...createDateAndLocationControls(),
+        repeatListDetails: new FormControl(false, { nonNullable: true }),
       },
-      {
-        validators: REPORT_DATE_RANGE_VALIDATORS,
-      },
+      { validators: REPORT_DATE_RANGE_VALIDATORS },
     ),
 
     privateProsecutorsIndex: new FormGroup(
       {
-        dateFrom: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
-        dateTo: new FormControl<string | null>(null, {
-          validators: [(c) => Validators.required(c)],
-        }),
+        ...createDateAndLocationControls(),
         applicantOrg: new FormControl<string | null>(''),
         applicantFirst: new FormControl<string | null>(''),
         applicantLast: new FormControl<string | null>(''),
@@ -345,9 +311,6 @@ export class Reports extends PlaceFieldsBase implements OnInit {
         respondentFirst: new FormControl<string | null>(''),
         respondentSurname: new FormControl<string | null>(''),
         respondentOrg: new FormControl<string | null>(''),
-        court: new FormControl<string | null>(''),
-        otherLocation: new FormControl<string | null>(''),
-        cja: new FormControl<string | null>(''),
       },
       {
         validators: REPORT_DATE_RANGE_VALIDATORS,
@@ -593,7 +556,14 @@ export class Reports extends PlaceFieldsBase implements OnInit {
     }
 
     if (this.form.controls.report.value === 'duration') {
-      this.createDurationReport();
+      this.startCreateDurationReport(this.durationGroup, false);
+    }
+
+    if (this.form.controls.report.value === 'combined-application-list') {
+      this.startCreateDurationReport(
+        this.form.controls.combinedApplicationList,
+        true,
+      );
     }
 
     if (this.form.controls.report.value === 'private-prosecutors-index') {
@@ -667,13 +637,18 @@ export class Reports extends PlaceFieldsBase implements OnInit {
     this.createFeesReportRequest.set(request);
   }
 
-  private startCreateDurationReport(
-    request: CreateDurationReportRequestParams,
-  ): void {
+  private startCreateDurationReport(group: FormGroup, combined: boolean): void {
     this.stopReportCreate();
     this.stopReportPolling();
     this.showReportProgress();
-    this.createDurationReportRequest.set(request);
+    this.createDurationReportRequest.set({
+      params: mapDurationGroupToDurationReportRequestParams(group),
+      combined,
+      repeatListDetails:
+        combined &&
+        this.form.controls.combinedApplicationList.controls.repeatListDetails
+          .value,
+    });
   }
 
   private startCreateSearchWarrantsReport(
@@ -718,17 +693,29 @@ export class Reports extends PlaceFieldsBase implements OnInit {
    * acknowledgements into polling; API and response-body errors update feedback.
    */
   private setupEffects(): void {
-    // POST /reports/duration/jobs
+    // Duration and Combined Application List share date and location inputs.
     setupLoadEffect(
       {
         request: this.createDurationReportRequest,
-        load: (request) =>
-          this.reportsApi.createDurationReport(
-            request,
-            'response',
-            false,
-            REPORT_JSON_OPTIONS,
-          ),
+        load: ({ params, combined, repeatListDetails }) =>
+          combined
+            ? this.reportsApi.createCombinedApplicationListReport(
+                {
+                  combinedApplicationListFilterDto: {
+                    ...params.durationFilterDto,
+                    repeatListDetails,
+                  },
+                },
+                'response',
+                false,
+                REPORT_JSON_OPTIONS,
+              )
+            : this.reportsApi.createDurationReport(
+                params,
+                'response',
+                false,
+                REPORT_JSON_OPTIONS,
+              ),
         onSuccess: (response) => {
           this.createDurationReportRequest.set(null);
           this.handleReportJobCreated(response);
@@ -971,6 +958,12 @@ export class Reports extends PlaceFieldsBase implements OnInit {
           ...REPORT_DATE_RESET_VALUE,
           ...REPORT_LOCATION_RESET_VALUE,
         };
+      case 'combined-application-list':
+        return {
+          ...REPORT_DATE_RESET_VALUE,
+          ...REPORT_LOCATION_RESET_VALUE,
+          repeatListDetails: false,
+        };
       case 'private-prosecutors-index':
         return {
           ...REPORT_DATE_RESET_VALUE,
@@ -1003,12 +996,6 @@ export class Reports extends PlaceFieldsBase implements OnInit {
       mapListMaintenanceGroupToListMaintenanceReportRequestParams(
         this.listMaintenanceGroup,
       ),
-    );
-  }
-
-  private createDurationReport(): void {
-    this.startCreateDurationReport(
-      mapDurationGroupToDurationReportRequestParams(this.durationGroup),
     );
   }
 
@@ -1356,6 +1343,8 @@ export class Reports extends PlaceFieldsBase implements OnInit {
         return this.workloadGroup;
       case 'duration':
         return this.durationGroup;
+      case 'combined-application-list':
+        return this.form.controls.combinedApplicationList;
       case 'private-prosecutors-index':
         return this.ppiGroup;
       default:

@@ -1,4 +1,4 @@
-<h2 class="govuk-heading-l">Duration</h2>
+<h2 class="govuk-heading-l">{{ heading() }}</h2>
 
 <hr
   aria-hidden="true"
@@ -13,4 +13,8 @@
   [errorMap]="errorMap()"
   [externalErrors]="externalErrors()"
   [advancedFilters]="true"
-/>
+>
+  <ng-container reportsAdvancedFieldsAfterLocation>
+    <ng-content select="[reportsAdvancedFieldsAfterLocation]"></ng-content>
+  </ng-container>
+</app-reports-shared-form>

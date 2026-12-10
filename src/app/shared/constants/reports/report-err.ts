@@ -55,6 +55,12 @@ export const REPORT_ERROR_HREFS: Record<ReportId, Record<string, string>> = {
     court: '#court',
     cja: '#cja',
   },
+  'combined-application-list': {
+    dateFrom: '#list-date-from',
+    dateTo: '#list-date-to',
+    court: '#court',
+    cja: '#cja',
+  },
   'private-prosecutors-index': {
     dateFrom: '#list-date-from',
     dateTo: '#list-date-to',

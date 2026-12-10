@@ -26,6 +26,7 @@ export class DurationSectionComponent {
   readonly group = input.required<FormGroup>();
 
   suggestions = input.required<SuggestionsFacade>();
+  heading = input('Duration');
   submitted = input(false);
   readonly errorMap = input.required<ErrorMessageMap>();
   readonly externalErrors = input<readonly ErrorItem[]>([]);

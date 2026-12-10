@@ -1,0 +1,6 @@
+{
+  "id": "{{randomValue type='UUID'}}",
+  "type": "COMBINED_APPLICATION_LIST_REPORT",
+  "status": "ACCEPTED",
+  "submittedAt": "{{now format='yyyy-MM-dd'T'HH:mm:ssXXX'}}"
+}
