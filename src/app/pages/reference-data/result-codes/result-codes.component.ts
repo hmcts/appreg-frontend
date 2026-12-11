@@ -2,6 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { map } from 'rxjs';
 
+import {
+  buildReferenceDateSearchErrors,
+  createReferenceDateControl,
+  ukToday,
+} from '../shared/reference-data-date-filter';
 import { ReferenceDataSearchBase } from '../shared/reference-data-search.base';
 import { ReferenceDataSearchComponent } from '../shared/reference-data-search.component';
 
@@ -15,7 +20,6 @@ import {
 import { HelpDetailsComponent } from '@components/help-details/help-details.component';
 import { TableColumn } from '@components/sortable-table/sortable-table.component';
 import { ResultCodesApi } from '@openapi';
-import { buildFormErrorSummary } from '@util/error-summary';
 
 @Component({
   selector: 'app-reference-result-codes',
@@ -39,6 +43,7 @@ export class ResultCodesComponent extends ReferenceDataSearchBase<
       nonNullable: true,
       validators: [Validators.maxLength(500)],
     }),
+    date: createReferenceDateControl(),
   });
   readonly columns: TableColumn[] = [
     { header: 'Code', field: 'code', sortable: true },
@@ -50,17 +55,23 @@ export class ResultCodesComponent extends ReferenceDataSearchBase<
     this.initialise({
       store: inject(ResultCodesStateService),
       readForm: () => this.form.getRawValue(),
-      writeForm: (value) => this.form.setValue(value),
-      resetForm: () => this.form.reset({ code: '', title: '' }),
+      writeForm: (value) => {
+        const date = value.date ?? ukToday();
+        this.form.setValue({ ...value, date });
+        return date === value.date ? undefined : ['date'];
+      },
+      resetForm: () =>
+        this.form.reset({ code: '', title: '', date: ukToday() }),
       filters: () => {
-        const { code, title } = this.form.getRawValue();
+        const { code, title, date } = this.form.getRawValue();
         return {
           code: code.trim() || undefined,
           title: title.trim() || undefined,
+          date: date ?? undefined,
         };
       },
       validate: () =>
-        buildFormErrorSummary(this.form, {
+        buildReferenceDateSearchErrors(this.form, {
           code: { maxlength: 'Code must be 10 characters or fewer' },
           title: { maxlength: 'Title must be 500 characters or fewer' },
         }),

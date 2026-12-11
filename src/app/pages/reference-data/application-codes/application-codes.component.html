@@ -21,14 +21,6 @@
       <li>Application codes cannot be created or amended on this page.</li>
     </ul>
   </app-help-details>
-  <div searchFields [formGroup]="form" class="govuk-grid-row">
-    <app-date-input
-      formControlName="date"
-      label="Active on"
-      idPrefix="active-on"
-      [submitted]="submitted()"
-    />
-  </div>
   <ng-template #actionsTemplate let-row>
     @if (row.applicationCodeId) {
       <div class="govuk-button-group">

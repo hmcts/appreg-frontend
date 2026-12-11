@@ -10,6 +10,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 
 import { ReferenceDataSearchView } from './reference-data-search.base';
 
+import { DateInputComponent } from '@components/date-input/date-input.component';
 import { ErrorSummaryComponent } from '@components/error-summary/error-summary.component';
 import { PaginationComponent } from '@components/pagination/pagination.component';
 import {
@@ -25,6 +26,7 @@ import { Row } from '@core-types/table/row.types';
   imports: [
     ReactiveFormsModule,
     NgTemplateOutlet,
+    DateInputComponent,
     ErrorSummaryComponent,
     PaginationComponent,
     SortableTableComponent,

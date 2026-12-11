@@ -2,12 +2,15 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   PLATFORM_ID,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { EMPTY, switchMap } from 'rxjs';
 
 import { BreadcrumbsComponent } from '@components/breadcrumbs/breadcrumbs.component';
 import {
@@ -47,45 +50,56 @@ export class StandardApplicantsViewComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly saApi = inject(StandardApplicantsApi);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
 
   code = signal('');
   readonly summaryListValues = signal<StandardApplicantSummaryListValues>({});
 
   ngOnInit(): void {
-    const code = this.route.snapshot.paramMap.get('id') ?? undefined;
-
-    if (!code) {
-      void this.router.navigate(['/reference-data/standard-applicants']);
-      return;
-    }
-
-    this.code.set(code);
-
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
-    this.saApi
-      .getStandardApplicantByCode({ code: this.code() }, undefined, undefined, {
-        transferCache: false,
-      })
+    this.route.paramMap
+      .pipe(
+        switchMap((params) => {
+          this.code.set('');
+          this.summaryListValues.set({});
+
+          const rawId = params.get('id') ?? '';
+          const id = Number(rawId);
+
+          // Test ID validity
+          if (!/^\d+$/.test(rawId) || !Number.isSafeInteger(id) || id <= 0) {
+            this.returnToSearch(
+              'The standard applicant link is invalid. Search again to open their details.',
+            );
+            return EMPTY;
+          }
+
+          return this.saApi.getStandardApplicantById({ id });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (response) => {
+          if (!response) {
+            this.returnToSearch('The standard applicant could not be found.');
+            return;
+          }
+
+          this.code.set(response.code);
           this.summaryListValues.set(this.mapResponseToSummaryList(response));
         },
-        error: (err) => {
-          const errMsg = getProblemText(err);
-
-          void this.router.navigate(['/reference-data/standard-applicants'], {
-            queryParams: {
-              applicantDetailFailedToLoad: 'error',
-            },
-            state: {
-              loadError: errMsg,
-            },
-          });
-        },
+        error: (err: unknown) => this.returnToSearch(getProblemText(err)),
       });
+  }
+
+  private returnToSearch(loadError: string): void {
+    void this.router.navigate(['/reference-data/standard-applicants'], {
+      queryParams: { applicantDetailFailedToLoad: 'error' },
+      state: { loadError },
+    });
   }
 
   private mapResponseToSummaryList(

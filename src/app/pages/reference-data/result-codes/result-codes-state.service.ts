@@ -6,9 +6,14 @@ import { GetResultCodesRequestParams } from '@openapi';
 
 export type ResultCodeFilters = Pick<
   GetResultCodesRequestParams,
-  'code' | 'title'
+  'code' | 'title' | 'date'
 >;
-export type ResultCodeFormValue = { code: string; title: string };
+
+export type ResultCodeFormValue = {
+  code: string;
+  title: string;
+  date: string | null;
+};
 export type ResultCodeRow = { code: string; title: string };
 
 @Injectable({ providedIn: 'root' })
