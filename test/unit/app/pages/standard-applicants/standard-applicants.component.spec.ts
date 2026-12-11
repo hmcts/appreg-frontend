@@ -11,8 +11,10 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { axe } from 'jest-axe';
 import { Observable, Subject, of, throwError } from 'rxjs';
 
+import { DateInputComponent } from '@components/date-input/date-input.component';
 import { StandardApplicants } from '@components/standard-applicants/standard-applicants.component';
 import { APPLICATIONS_LIST_ERROR_MESSAGES } from '@constants/applications-list/applications-list.constants';
 import { PdfService } from '@core/services/pdf.service';
@@ -270,7 +272,10 @@ describe('StandardApplicantsComponent', () => {
     );
     fixture.detectChanges();
     expect(code.value).toBe('SA30');
-    expect(component.form.getRawValue()).toEqual({ code: 'SA30', name: '' });
+    expect(component.form.getRawValue()).toMatchObject({
+      code: 'SA30',
+      name: '',
+    });
 
     const name = typeSuggestion('name', 'org');
     expect(
@@ -279,7 +284,7 @@ describe('StandardApplicantsComponent', () => {
     options('name')[0].nativeElement.click();
     fixture.detectChanges();
     expect(name.value).toBe('Test organisation');
-    expect(component.form.getRawValue()).toEqual({
+    expect(component.form.getRawValue()).toMatchObject({
       code: 'SA30',
       name: 'Test organisation',
     });
@@ -323,6 +328,7 @@ describe('StandardApplicantsComponent', () => {
 
   it('restores saved form values and reruns the saved search on init', async () => {
     searchForm.setState({
+      date: '2024-01-01',
       code: 'SA01',
       name: 'Applicant Org',
     });
@@ -332,6 +338,7 @@ describe('StandardApplicantsComponent', () => {
       pageSize: 10,
       sortField: { key: 'name', direction: 'desc' },
       appliedFilters: {
+        to: '2025-03-12',
         code: 'SA01',
         name: 'Applicant Org',
       },
@@ -342,6 +349,7 @@ describe('StandardApplicantsComponent', () => {
     await flushSignalEffects(fixture);
 
     expect(component.form.getRawValue()).toEqual({
+      date: '2024-01-01',
       code: 'SA01',
       name: 'Applicant Org',
     });
@@ -355,6 +363,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: 'SA01',
         name: 'Applicant Org',
+        to: '2025-03-12',
         pageNumber: 1,
         pageSize: 10,
         sort: ['name,desc'],
@@ -367,12 +376,62 @@ describe('StandardApplicantsComponent', () => {
     );
   });
 
+  it('defaults to today in UK time and allows a date-only search', async () => {
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/London',
+    }).format(new Date());
+    expect(component.form.controls.date.value).toBe(today);
+    expect(
+      fixture.nativeElement
+        .querySelector('app-date-input legend')
+        .textContent.trim(),
+    ).toBe('Active on');
+    expect(getStandardApplicantsMock).not.toHaveBeenCalled();
+    component.onSubmit(new SubmitEvent('submit'));
+    await flushSignalEffects(fixture);
+    expect(getStandardApplicantsMock.mock.lastCall?.[0]).toEqual({
+      to: today,
+      pageNumber: 0,
+      pageSize: 10,
+      sort: ['code,asc'],
+    });
+    expect((await axe(fixture.nativeElement)).violations).toEqual([]);
+    component.form.controls.date.setValue('2024-01-01');
+    component.clearSearch();
+    expect(component.form.controls.date.value).toBe(today);
+  });
+
+  it.each([
+    ['', '', '', 'Enter day, month and year'],
+    ['1', '', '2025', 'Enter month'],
+    ['31', '2', '2025', 'Enter a valid date'],
+  ])(
+    'rejects %s/%s/%s with a linked date error',
+    async (day, month, year, message) => {
+      const date = fixture.debugElement.query(By.directive(DateInputComponent))
+        .componentInstance as DateInputComponent;
+      date.dateForm.setValue({ day, month, year });
+      component.onSubmit(new SubmitEvent('submit'));
+      await flushSignalEffects(fixture);
+      expect(getStandardApplicantsMock).not.toHaveBeenCalled();
+      expect(component.vm().searchErrors).toContainEqual({
+        id: 'date',
+        href: '#active-on-day',
+        text: message,
+      });
+      expect(
+        fixture.nativeElement.querySelector('#active-on-error').textContent,
+      ).toContain(message);
+    },
+  );
+
   it('submits search and requests first page with trimmed filters', async () => {
     component.form.patchValue({
       code: '  ABC  ',
       name: '  Test Applicant  ',
     });
 
+    component.form.controls.date.setValue('2025-03-12');
     component.onSubmit(new SubmitEvent('submit'));
     await flushSignalEffects(fixture);
 
@@ -380,6 +439,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: 'ABC',
         name: 'Test Applicant',
+        to: '2025-03-12',
         pageNumber: 0,
         pageSize: 10,
         sort: ['code,asc'],
@@ -651,7 +711,7 @@ describe('StandardApplicantsComponent', () => {
     clearButton.nativeElement.click();
     await flushSignalEffects(fixture);
 
-    expect(component.form.getRawValue()).toEqual({ code: '', name: '' });
+    expect(component.form.getRawValue()).toMatchObject({ code: '', name: '' });
     expect(component.vm()).toEqual(
       expect.objectContaining({
         hasSearched: false,
@@ -759,6 +819,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        to: component.form.controls.date.value,
         pageNumber: 3,
         pageSize: 10,
         sort: ['code,asc'],
@@ -854,6 +915,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        to: component.form.controls.date.value,
         pageNumber: 0,
         pageSize: 10,
         sort: ['from,desc'],
@@ -927,6 +989,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        to: component.form.controls.date.value,
         pageNumber: 0,
         pageSize: 10,
         sort: ['from,desc'],
@@ -956,6 +1019,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        to: component.form.controls.date.value,
         pageNumber: 0,
         pageSize: 10,
         sort: ['from,desc'],
@@ -988,6 +1052,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        to: component.form.controls.date.value,
         pageNumber: 3,
         pageSize: 10,
         sort: ['code,asc'],
@@ -1196,7 +1261,7 @@ describe('StandardApplicantsComponent', () => {
   ])(
     'exports and prints all matches using applied filters %o and selected sort',
     async (filters) => {
-      component.form.patchValue(filters);
+      component.form.patchValue({ ...filters, date: '2025-03-12' });
       component.onSubmit(new SubmitEvent('submit'));
       await flushSignalEffects(fixture);
       component.onSortChange({ key: 'name', direction: 'desc' });
@@ -1206,6 +1271,7 @@ describe('StandardApplicantsComponent', () => {
       component.form.patchValue({
         code: 'unsubmitted-invalid-code',
         name: 'Not searched',
+        date: '2024-01-01',
       });
 
       component.onExportButtonClick();
@@ -1213,6 +1279,11 @@ describe('StandardApplicantsComponent', () => {
       component.onPrintButtonClick();
       await flushSignalEffects(fixture);
 
+      expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+        to: '2025-03-12',
+        pageNumber: 1,
+        sort: ['name,desc'],
+      });
       const expected = { ...filters, sort: ['name,desc'] };
       expect(standardApplicantsExportMock).toHaveBeenCalledWith(
         expected,
@@ -1223,7 +1294,10 @@ describe('StandardApplicantsComponent', () => {
           transferCache: false,
         },
       );
-      expect(printStandardApplicantsMock).toHaveBeenCalledWith(expected);
+      expect(printStandardApplicantsMock).toHaveBeenCalledWith({
+        ...expected,
+        to: '2025-03-12',
+      });
       expect(component.vm().searchErrors).toEqual([]);
     },
   );
@@ -1238,6 +1312,7 @@ describe('StandardApplicantsComponent', () => {
 
     expect(printStandardApplicantsMock).toHaveBeenCalledWith({
       name: 'Applicant Org',
+      to: component.form.controls.date.value,
       sort: ['code,asc'],
     });
     expect(generateStandardApplicantsPdfMock).toHaveBeenCalledWith(
@@ -1349,11 +1424,11 @@ describe('StandardApplicantsComponent', () => {
     ]);
   });
 
-  it('shows an error and does not navigate when onViewClick is called without a code', async () => {
+  it('shows an error and does not navigate when a result has no ID', async () => {
     const navigateSpy = jest.spyOn(router, 'navigate');
 
     await component.onViewClick({
-      code: '',
+      code: 'SA01',
       name: 'Applicant Org',
       useFrom: '1 Jan 2026',
       useTo: '31 Dec 2026',
@@ -1361,13 +1436,14 @@ describe('StandardApplicantsComponent', () => {
 
     expect(navigateSpy).not.toHaveBeenCalled();
     expect(component.vm().searchErrors).toEqual([
-      { text: 'Failed to load standard applicant. No code found' },
+      { text: 'Failed to load standard applicant. No valid ID found' },
     ]);
   });
 
-  it('navigates to the standard applicant view with row state when onViewClick is called with a code', async () => {
+  it('navigates to the selected standard applicant by ID', async () => {
     const row = {
       code: 'SA01',
+      standardApplicantId: 17,
       name: 'Applicant Org',
       useFrom: '1 Jan 2026',
       useTo: '31 Dec 2026',
@@ -1377,9 +1453,8 @@ describe('StandardApplicantsComponent', () => {
     await component.onViewClick(row);
 
     expect(component.vm().searchErrors).toEqual([]);
-    expect(navigateSpy).toHaveBeenCalledWith(['SA01'], {
+    expect(navigateSpy).toHaveBeenCalledWith([17], {
       relativeTo: route,
-      state: row,
     });
   });
 
@@ -1410,6 +1485,7 @@ describe('StandardApplicantsComponent', () => {
     component.form.patchValue({
       code: ' SA01 ',
       name: ' Applicant Org ',
+      date: '2025-03-12',
     });
 
     component.onSubmit(new SubmitEvent('submit'));
@@ -1417,17 +1493,22 @@ describe('StandardApplicantsComponent', () => {
 
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    await component.onViewClick({
+    const row = {
       code: 'SA01',
+      standardApplicantId: 17,
       name: 'Applicant Org',
       useFrom: '1 Jan 2026',
       useTo: '31 Dec 2026',
-    });
+    };
+    await component.onViewClick(row);
 
-    expect(navigateSpy).toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith([17], {
+      relativeTo: route,
+    });
     expect(searchForm.state()).toEqual({
       code: ' SA01 ',
       name: ' Applicant Org ',
+      date: '2025-03-12',
     });
     expect(searchState.state()).toEqual({
       hasSearched: true,
@@ -1435,6 +1516,7 @@ describe('StandardApplicantsComponent', () => {
       pageSize: 10,
       sortField: { key: 'code', direction: 'asc' },
       appliedFilters: {
+        to: '2025-03-12',
         code: 'SA01',
         name: 'Applicant Org',
       },
