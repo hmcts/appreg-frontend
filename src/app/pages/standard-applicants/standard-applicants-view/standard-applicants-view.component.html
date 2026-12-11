@@ -20,18 +20,20 @@
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">Standard applicant name</dt>
         <dd class="govuk-summary-list__value">
-          {{ summaryListValues.standardApplicantName }}
+          {{ summaryListValues().standardApplicantName }}
         </dd>
       </div>
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">Use from</dt>
         <dd class="govuk-summary-list__value">
-          {{ summaryListValues.useFrom }}
+          {{ summaryListValues().useFrom }}
         </dd>
       </div>
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">Use to</dt>
-        <dd class="govuk-summary-list__value">{{ summaryListValues.useTo }}</dd>
+        <dd class="govuk-summary-list__value">
+          {{ summaryListValues().useTo }}
+        </dd>
       </div>
     </dl>
   </section>
