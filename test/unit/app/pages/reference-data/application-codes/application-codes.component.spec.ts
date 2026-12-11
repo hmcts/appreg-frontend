@@ -214,6 +214,37 @@ describe('Reference application codes', () => {
     await fixture.whenStable();
   }
 
+  it.each([
+    ['blank', { day: '', month: '', year: '' }],
+    ['incomplete', { day: '12', month: '', year: '2025' }],
+  ])(
+    'defaults to today when returning to the tab with %s date input',
+    async (_, parts) => {
+      component.form.controls.date.setValue('2025-03-12');
+      component.search();
+      const date = fixture.debugElement.query(By.directive(DateInputComponent))
+        .componentInstance as DateInputComponent;
+      date.dateForm.setValue(parts);
+      component.search();
+      expect(component.form.controls.date.value).toBeNull();
+      expect(component.fieldErrors.errorFor('date')).toBeDefined();
+
+      await returnToTab();
+
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/London',
+      }).format(new Date());
+      expect(component.form.controls.date.value).toBe(today);
+      expect(component.errors()).toEqual([]);
+      expect(component.fieldErrors.errorFor('date')).toBeUndefined();
+      expect(search).toHaveBeenCalledTimes(1);
+      component.onPageChange(1);
+      expect(search).toHaveBeenLastCalledWith(
+        expect.objectContaining({ date: '2025-03-12', pageNumber: 1 }),
+      );
+    },
+  );
+
   it('restores results, filters, page and sort when returning to the tab without refetching', async () => {
     component.form.setValue({
       code: 'TEST',

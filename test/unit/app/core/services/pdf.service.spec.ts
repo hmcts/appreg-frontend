@@ -377,6 +377,32 @@ describe('PdfService.generateStandardApplicantsPdf', () => {
     );
   });
 
+  it('prints the Active on date when it is the only search criterion', async () => {
+    await service.generateStandardApplicantsPdf({
+      reportTitle: 'Standard Applicants',
+      searchCriteria: {
+        code: null,
+        name: null,
+        from: null,
+        to: '2026-11-26',
+      },
+      generatedAt: '2026-03-10T10:00:00Z',
+      recordCount: 1,
+      applicants: [
+        {
+          code: 'SA001',
+          name: 'Sample applicant',
+          useFrom: '2020-01-01',
+          useTo: null,
+        },
+      ],
+    });
+
+    expect(textCallsContain('Search criteria: Active on: 26 Nov 2026')).toBe(
+      true,
+    );
+  });
+
   it('does not create a document for a missing DTO', async () => {
     const { jsPDF } = getJsPDF();
 
@@ -403,16 +429,18 @@ describe('PdfService.generateStandardApplicantsPdf', () => {
 
     const priv = (s: PdfService): PrivateFns => s as unknown as PrivateFns;
 
-    it('formats populated code and name criteria', () => {
+    it('formats populated code, name and Active on criteria', () => {
       expect(
         priv(service).standardApplicantSearchCriteria({
           code: 'SA001',
           name: 'Citizen Advice Manchester',
           addressLine1: null,
           from: null,
-          to: null,
+          to: '2025-03-12',
         }),
-      ).toBe('Code: SA001, Name: Citizen Advice Manchester');
+      ).toBe(
+        'Code: SA001, Name: Citizen Advice Manchester, Active on: 12 Mar 2025',
+      );
     });
 
     it('omits blank criteria and returns an empty string when none are supplied', () => {
@@ -421,7 +449,7 @@ describe('PdfService.generateStandardApplicantsPdf', () => {
         name: '\n\t',
         addressLine1: 'ignored',
         from: 'ignored',
-        to: 'ignored',
+        to: '   ',
       };
 
       expect(priv(service).standardApplicantSearchCriteria(emptyCriteria)).toBe(

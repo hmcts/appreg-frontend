@@ -6,11 +6,12 @@ import {
 } from '@angular/core/testing';
 import {
   ActivatedRoute,
+  Router,
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { ReferenceDataComponent } from '@components/reference-data/reference-data.component';
 import { StandardApplicantsViewComponent } from '@components/standard-applicants/standard-applicants-view/standard-applicants-view.component';
@@ -24,24 +25,21 @@ describe('StandardApplicantsViewComponent', () => {
   let component!: StandardApplicantsViewComponent;
   let fixture!: ComponentFixture<StandardApplicantsViewComponent>;
 
-  const getStandardApplicantByCodeMock = jest.fn();
+  const getStandardApplicantByIdMock = jest.fn();
 
-  const apiStub: Pick<StandardApplicantsApi, 'getStandardApplicantByCode'> = {
-    getStandardApplicantByCode: getStandardApplicantByCodeMock,
+  const apiStub: Pick<StandardApplicantsApi, 'getStandardApplicantById'> = {
+    getStandardApplicantById: getStandardApplicantByIdMock,
   };
 
   const routeStub: Partial<ActivatedRoute> = {
-    snapshot: {
-      paramMap: convertToParamMap({ id: 'SA01' }),
-    } as ActivatedRoute['snapshot'],
+    paramMap: of(convertToParamMap({ id: '17' })),
   };
 
   const createComponent = async (
     response: StandardApplicantGetDetailDto & { applicant?: Applicant },
     platformId: 'browser' | 'server' = 'browser',
   ): Promise<void> => {
-    getStandardApplicantByCodeMock.mockReset();
-    getStandardApplicantByCodeMock.mockReturnValue(of(response));
+    getStandardApplicantByIdMock.mockReset().mockReturnValue(of(response));
 
     await TestBed.configureTestingModule({
       imports: [StandardApplicantsViewComponent],
@@ -75,9 +73,7 @@ describe('StandardApplicantsViewComponent', () => {
     });
   });
 
-  it('renders details after a delayed API response under the reference data shell', async () => {
-    const response = new Subject<StandardApplicantGetDetailDto>();
-    getStandardApplicantByCodeMock.mockReset().mockReturnValue(response);
+  function configureReferenceDataRoutes(): void {
     TestBed.configureTestingModule({
       providers: [
         { provide: ComponentFixtureAutoDetect, useValue: true },
@@ -96,9 +92,14 @@ describe('StandardApplicantsViewComponent', () => {
         { provide: StandardApplicantsApi, useValue: apiStub },
       ],
     });
+  }
 
+  it('renders details after a delayed API response under the reference data shell', async () => {
+    const response = new Subject<StandardApplicantGetDetailDto>();
+    getStandardApplicantByIdMock.mockReset().mockReturnValue(response);
+    configureReferenceDataRoutes();
     const harness = await RouterTestingHarness.create(
-      '/reference-data/standard-applicants/SA01',
+      '/reference-data/standard-applicants/17',
     );
     await harness.fixture.whenStable();
     const shell = harness.routeNativeElement as HTMLElement;
@@ -106,7 +107,7 @@ describe('StandardApplicantsViewComponent', () => {
       Array.from(shell.querySelectorAll('dd'), (value) =>
         value.textContent?.trim(),
       );
-    expect(values()).toEqual(['SA01', '', '', '']);
+    expect(values()).toEqual(['', '', '', '']);
 
     response.next({
       code: 'SA01',
@@ -123,6 +124,77 @@ describe('StandardApplicantsViewComponent', () => {
       '1 Jan 2026',
       '—',
     ]);
+  });
+
+  it('loads each version by ID when two details links have the same code', async () => {
+    getStandardApplicantByIdMock
+      .mockReset()
+      .mockReturnValueOnce(
+        of({
+          code: 'SA01',
+          name: 'Earlier applicant',
+          startDate: '2020-01-01',
+        }),
+      )
+      .mockReturnValueOnce(
+        of({ code: 'SA01', name: 'Latest applicant', startDate: '2026-01-01' }),
+      );
+    configureReferenceDataRoutes();
+    const harness = await RouterTestingHarness.create(
+      '/reference-data/standard-applicants/17',
+    );
+    const shell = harness.routeNativeElement as HTMLElement;
+
+    expect(shell.textContent).toContain('Earlier applicant');
+    expect(shell.textContent).toContain('1 Jan 2020');
+    await harness.navigateByUrl('/reference-data/standard-applicants/18');
+    expect(shell.textContent).toContain('Latest applicant');
+    expect(shell.textContent).toContain('1 Jan 2026');
+    expect(
+      getStandardApplicantByIdMock.mock.calls.map(([params]) => params),
+    ).toEqual([{ id: 17 }, { id: 18 }]);
+  });
+
+  it('returns to search when the selected ID cannot be loaded', async () => {
+    getStandardApplicantByIdMock
+      .mockReset()
+      .mockReturnValue(
+        throwError(() => ({ detail: 'Applicant version was not found' })),
+      );
+    configureReferenceDataRoutes();
+    const navigate = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+
+    await RouterTestingHarness.create('/reference-data/standard-applicants/99');
+
+    expect(navigate).toHaveBeenCalledWith(
+      ['/reference-data/standard-applicants'],
+      {
+        queryParams: { applicantDetailFailedToLoad: 'error' },
+        state: { loadError: 'Applicant version was not found' },
+      },
+    );
+  });
+
+  it('returns a code-only link to search without requesting details', async () => {
+    getStandardApplicantByIdMock.mockReset();
+    configureReferenceDataRoutes();
+    const navigate = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+
+    await RouterTestingHarness.create(
+      '/reference-data/standard-applicants/SA01',
+    );
+
+    expect(navigate).toHaveBeenCalledWith(
+      ['/reference-data/standard-applicants'],
+      expect.objectContaining({
+        queryParams: { applicantDetailFailedToLoad: 'error' },
+      }),
+    );
+    expect(getStandardApplicantByIdMock).not.toHaveBeenCalled();
   });
 
   it('links back to the reference-data search page', async () => {
@@ -150,8 +222,7 @@ describe('StandardApplicantsViewComponent', () => {
       'server',
     );
 
-    expect(component.code()).toBe('SA01');
-    expect(getStandardApplicantByCodeMock).not.toHaveBeenCalled();
+    expect(getStandardApplicantByIdMock).not.toHaveBeenCalled();
     expect(component.summaryListValues()).toEqual({});
   });
 
