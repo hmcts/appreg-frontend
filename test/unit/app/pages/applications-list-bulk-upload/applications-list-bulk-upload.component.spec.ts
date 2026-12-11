@@ -764,7 +764,7 @@ describe('ApplicationsListBulkUpload', () => {
         await flushSignalEffects(fixture);
         const element: HTMLElement = fixture.nativeElement;
         const headers = Array.from(
-          element.querySelectorAll('#error-table th'),
+          element.querySelectorAll('#error-table thead th'),
         ).map((header) => header.textContent?.trim());
         expect(headers).toEqual(
           rejectedValue
