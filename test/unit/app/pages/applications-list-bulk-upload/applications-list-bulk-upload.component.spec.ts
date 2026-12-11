@@ -768,8 +768,8 @@ describe('ApplicationsListBulkUpload', () => {
         ).map((header) => header.textContent?.trim());
         expect(headers).toEqual(
           rejectedValue
-            ? ['CSV header', 'Error', 'Rejected value']
-            : ['CSV header', 'Error'],
+            ? ['CSV row', 'Field', 'Error', 'Rejected value']
+            : ['CSV row', 'Field', 'Error'],
         );
         expect(element.querySelector('#error-table')?.textContent).toContain(
           'Header errors cannot be corrected on this page.',
@@ -834,16 +834,15 @@ describe('ApplicationsListBulkUpload', () => {
 
         expect(component.headerErrorsOnly()).toBe(false);
         expect(
+          component.paginatedErrorRows().map((row) => row['rowNumber']),
+        ).toEqual(['Header', 4]);
+        component.onSortChange({ key: 'rowNumber', direction: 'desc' });
+        expect(
+          component.paginatedErrorRows().map((row) => row['rowNumber']),
+        ).toEqual(['Header', 4]);
+        expect(
           component.fallbackColumns().map((column) => column.header),
-        ).toEqual([
-          'Error type',
-          'Row',
-          'Affected column',
-          'Message',
-          'Applicant',
-          'Address line 1',
-          'Rejected value',
-        ]);
+        ).toEqual(['CSV row', 'Field', 'Error', 'Rejected value']);
         expect(component.errorRows()).toEqual([
           {
             errorType: 'Data error',
@@ -856,7 +855,7 @@ describe('ApplicationsListBulkUpload', () => {
           },
           {
             errorType: 'Header error',
-            rowNumber: '—',
+            rowNumber: 'Header',
             location: '—',
             message: '—',
             name: '—',
@@ -938,24 +937,19 @@ describe('ApplicationsListBulkUpload', () => {
 
     it('sorts all error rows before selecting the current page', () => {
       component.errorRows.set([
-        { name: 'Zulu' },
-        { name: 'Charlie' },
-        { name: 'Echo' },
-        { name: 'Foxtrot' },
-        { name: 'Golf' },
-        { name: 'Alpha' },
+        { location: 'Zulu' },
+        { location: 'Charlie' },
+        { location: 'Echo' },
+        { location: 'Foxtrot' },
+        { location: 'Golf' },
+        { location: 'Alpha' },
       ]);
 
-      component.onSortChange({ key: 'name', direction: 'asc' });
+      component.onSortChange({ key: 'location', direction: 'asc' });
 
-      expect(component.paginatedErrorRows().map((row) => row['name'])).toEqual([
-        'Alpha',
-        'Charlie',
-        'Echo',
-        'Foxtrot',
-        'Golf',
-        'Zulu',
-      ]);
+      expect(
+        component.paginatedErrorRows().map((row) => row['location']),
+      ).toEqual(['Alpha', 'Charlie', 'Echo', 'Foxtrot', 'Golf', 'Zulu']);
       expect(component.vm().currentPage).toBe(0);
     });
 
