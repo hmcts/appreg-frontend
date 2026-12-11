@@ -1,24 +1,16 @@
 import { Injectable } from '@angular/core';
 
+import type {
+  ReferenceCodeFilters,
+  ReferenceCodeFormValue,
+} from '../shared/reference-code-search.base';
 import { ReferenceDataSearchState } from '../shared/reference-data-search-state';
 
-import { GetResultCodesRequestParams } from '@openapi';
-
-export type ResultCodeFilters = Pick<
-  GetResultCodesRequestParams,
-  'code' | 'title' | 'date'
->;
-
-export type ResultCodeFormValue = {
-  code: string;
-  title: string;
-  date: string | null;
-};
 export type ResultCodeRow = { code: string; title: string };
 
 @Injectable({ providedIn: 'root' })
 export class ResultCodesStateService extends ReferenceDataSearchState<
-  ResultCodeFilters,
-  ResultCodeFormValue,
+  ReferenceCodeFilters,
+  ReferenceCodeFormValue,
   ResultCodeRow
 > {}

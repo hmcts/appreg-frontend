@@ -131,6 +131,18 @@ describe('Reference result codes', () => {
     );
   });
 
+  it('allows paging when the response omits the total page count', () => {
+    search.mockReturnValue(of({ ...page, totalPages: undefined }));
+
+    component.search();
+
+    expect(component.totalPages()).toBe(2);
+    component.onPageChange(1);
+    expect(search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageNumber: 1 }),
+    );
+  });
+
   it('validates the title limit without truncating user input', () => {
     const input = fixture.nativeElement.querySelector(
       'input#title',
