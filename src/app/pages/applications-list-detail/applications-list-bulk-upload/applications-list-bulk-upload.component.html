@@ -143,6 +143,11 @@
               Selected file: {{ selectedFileName() }}
             }
           </div>
+          <div role="status">
+            @if (replacementNotice()) {
+              <p class="govuk-body">{{ replacementNotice() }}</p>
+            }
+          </div>
           <button
             type="submit"
             class="govuk-button govuk-!-margin-top-5"
@@ -341,4 +346,13 @@
         ? 'Your unsaved record changes will be lost.'
         : 'Your saved corrections have not been uploaded successfully. Leaving this page or replacing the file will discard them.'
   "
+/>
+
+<app-confirmation-dialog
+  #replacementDialog
+  idPrefix="replace-upload-file"
+  heading="Replace the current file?"
+  message="Replacing the file will discard the corrections and error details currently shown. Your downloaded CSV will not be affected."
+  cancelLabel="Keep current corrections"
+  confirmLabel="Replace file"
 />

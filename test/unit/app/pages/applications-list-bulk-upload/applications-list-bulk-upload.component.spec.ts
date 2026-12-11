@@ -1337,21 +1337,59 @@ describe('ApplicationsListBulkUpload', () => {
       expect(component.corrections.hasChangesSinceValidation()).toBe(false);
     });
 
-    it('retains saved corrections when replacing the file is cancelled', async () => {
-      prepareCorrection();
-      component.corrections.save(2, new Map([[1, 'FIXED']]));
-      fixture.detectChanges();
-      const dialog = fixture.debugElement.query(
-        By.directive(ConfirmationDialogComponent),
-      ).componentInstance as ConfirmationDialogComponent;
-      jest.spyOn(dialog, 'confirm').mockReturnValue(of(false));
-      await component.onFileSelected({
-        target: { files: [new File(['new'], 'new.csv')] },
-      } as unknown as Event);
-      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
-      expect(component.vm().file).toBe(file);
-      expect(component.selectedFileName()).toBe('test.csv');
-    });
+    it.each([false, true])(
+      'handles replacing an edited file without navigation: %s',
+      async (replace) => {
+        prepareCorrection();
+        component.corrections.save(2, new Map([[1, 'FIXED']]));
+        fixture.detectChanges();
+        const dialog = fixture.debugElement
+          .queryAll(By.directive(ConfirmationDialogComponent))
+          .map(
+            (element) =>
+              element.componentInstance as ConfirmationDialogComponent,
+          )
+          .find((item) => item.idPrefix() === 'replace-upload-file')!;
+        expect(dialog.heading()).toBe('Replace the current file?');
+        expect(dialog.cancelLabel()).toBe('Keep current corrections');
+        expect(dialog.confirmLabel()).toBe('Replace file');
+        jest.spyOn(dialog, 'confirm').mockReturnValue(of(replace));
+        const replacement = new File([source], 'edited.csv', {
+          type: 'text/csv',
+        });
+        Object.defineProperty(replacement, 'arrayBuffer', {
+          value: () => Promise.resolve(new TextEncoder().encode(source).buffer),
+        });
+        const input = { files: [replacement], value: 'edited.csv' };
+        await component.onFileSelected({ target: input } as unknown as Event);
+        fixture.detectChanges();
+        const upload = (
+          fixture.nativeElement as HTMLElement
+        ).querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        if (replace) {
+          expect(component.vm().file).toBe(replacement);
+          expect(component.selectedFileName()).toBe('edited.csv');
+          expect(component.corrections.errors()).toEqual([]);
+          expect(component.corrections.hasChanges()).toBe(false);
+          expect(component.replacementNotice()).toBe('');
+          expect(upload.disabled).toBe(false);
+        } else {
+          expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+          expect(component.corrections.errors()).toEqual(validationErrors);
+          expect(component.vm().file).toBe(file);
+          expect(component.selectedFileName()).toBe('test.csv');
+          expect(input.value).toBe('');
+          expect(component.replacementNotice()).toContain(
+            'new file was not selected',
+          );
+          expect(upload.disabled).toBe(true);
+        }
+        const ids = Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll('[id]'),
+        ).map((element) => element.id);
+        expect(new Set(ids).size).toBe(ids.length);
+      },
+    );
 
     it('preserves corrections and blocks both uploads after an invalid replacement', async () => {
       prepareCorrection();

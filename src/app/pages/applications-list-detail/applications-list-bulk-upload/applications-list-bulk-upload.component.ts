@@ -15,7 +15,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, firstValueFrom, take } from 'rxjs';
+import { Observable, firstValueFrom, of, take } from 'rxjs';
 
 import { CorrectRecordComponent } from './correct-record/correct-record.component';
 import {
@@ -35,6 +35,7 @@ import {
   BreadcrumbItem,
   BreadcrumbsComponent,
 } from '@components/breadcrumbs/breadcrumbs.component';
+import { ConfirmationDialogComponent } from '@components/confirmation-dialog/confirmation-dialog.component';
 import { ErrorSummaryComponent } from '@components/error-summary/error-summary.component';
 import { HelpDetailsComponent } from '@components/help-details/help-details.component';
 import { NavigationWarningComponent } from '@components/navigation-warning/navigation-warning.component';
@@ -141,6 +142,7 @@ Functionality:
     AsyncJobProgressComponent,
     NotificationBannerComponent,
     NavigationWarningComponent,
+    ConfirmationDialogComponent,
     SortableTableComponent,
     PaginationComponent,
   ],
@@ -159,6 +161,9 @@ export class ApplicationsListBulkUpload implements OnInit {
   private readonly componentDestroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
+  private readonly replacementDialog =
+    viewChild<ConfirmationDialogComponent>('replacementDialog');
+  readonly replacementNotice = signal('');
   private readonly navigationWarning = viewChild(NavigationWarningComponent);
 
   // Initialise signal state
@@ -579,11 +584,15 @@ export class ApplicationsListBulkUpload implements OnInit {
     if (
       (this.corrections.hasChanges() ||
         this.corrections.hasChangesSinceValidation()) &&
-      !(await this.confirmDiscard())
+      !(await firstValueFrom(this.replacementDialog()?.confirm() ?? of(false)))
     ) {
+      this.replacementNotice.set(
+        'The new file was not selected. Your current corrections have been kept.',
+      );
       input.value = '';
       return;
     }
+    this.replacementNotice.set('');
     this.selectedFileName.set(file.name);
     this.returningFromEditor.set(false);
     const version = ++this.fileSelectionVersion;
