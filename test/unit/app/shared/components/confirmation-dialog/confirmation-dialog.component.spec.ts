@@ -42,6 +42,29 @@ describe('ConfirmationDialogComponent', () => {
     expect(dialog.querySelector('[autofocus]')).toBeNull();
   });
 
+  it('retains navigation labels by default and supports replacement-specific labels and IDs', () => {
+    const labels = () =>
+      Array.from(dialog.querySelectorAll('.govuk-button-group button')).map(
+        (button) => button.textContent?.trim(),
+      );
+    expect(labels()).toEqual(['Stay on this page', 'Leave this page']);
+    fixture.componentRef.setInput('cancelLabel', 'Keep current corrections');
+    fixture.componentRef.setInput('confirmLabel', 'Replace file');
+    fixture.componentRef.setInput('idPrefix', 'replace-upload-file');
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Keep current corrections', 'Replace file']);
+    expect(dialog.getAttribute('aria-labelledby')).toBe(
+      'replace-upload-file-title',
+    );
+    expect(dialog.querySelector('#replace-upload-file-title')).not.toBeNull();
+    expect(dialog.getAttribute('aria-describedby')).toBe(
+      'replace-upload-file-description',
+    );
+    expect(
+      dialog.querySelector('#replace-upload-file-description'),
+    ).not.toBeNull();
+  });
+
   it('focuses the heading after opening, including when reopened', () => {
     const heading = dialog.querySelector('h2')!;
     const focus = jest.spyOn(heading, 'focus');

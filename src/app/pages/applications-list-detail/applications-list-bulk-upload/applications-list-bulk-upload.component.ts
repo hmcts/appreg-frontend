@@ -15,7 +15,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, firstValueFrom, take } from 'rxjs';
+import { Observable, firstValueFrom, of, take } from 'rxjs';
 
 import { CorrectRecordComponent } from './correct-record/correct-record.component';
 import {
@@ -35,6 +35,7 @@ import {
   BreadcrumbItem,
   BreadcrumbsComponent,
 } from '@components/breadcrumbs/breadcrumbs.component';
+import { ConfirmationDialogComponent } from '@components/confirmation-dialog/confirmation-dialog.component';
 import { ErrorSummaryComponent } from '@components/error-summary/error-summary.component';
 import { HelpDetailsComponent } from '@components/help-details/help-details.component';
 import { NavigationWarningComponent } from '@components/navigation-warning/navigation-warning.component';
@@ -69,23 +70,9 @@ const UPLOAD_IN_PROGRESS_FEEDBACK = {
 } as const;
 
 const BulkUploadErrorTableColumns: TableColumn[] = [
-  { header: 'Error type', field: 'errorType', wrap: false },
-  { header: 'Row', field: 'rowNumber' },
-  { header: 'Affected column', field: 'location' },
-  { header: 'Message', field: 'message', minWidth: '10rem', maxWidth: '28rem' },
-  { header: 'Applicant', field: 'name' },
-  {
-    header: 'Address line 1',
-    field: 'addressLine1',
-    minWidth: '10rem',
-    maxWidth: '28rem',
-  },
-  {
-    header: 'Rejected value',
-    field: 'rejectedValue',
-    minWidth: '10rem',
-    maxWidth: '28rem',
-  },
+  { header: 'CSV row', field: 'rowNumber' },
+  { header: 'Field', field: 'location' },
+  { header: 'Error', field: 'message', wrap: true },
 ];
 
 interface ErrorDescription {
@@ -141,6 +128,7 @@ Functionality:
     AsyncJobProgressComponent,
     NotificationBannerComponent,
     NavigationWarningComponent,
+    ConfirmationDialogComponent,
     SortableTableComponent,
     PaginationComponent,
   ],
@@ -159,6 +147,9 @@ export class ApplicationsListBulkUpload implements OnInit {
   private readonly componentDestroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
+  private readonly replacementDialog =
+    viewChild<ConfirmationDialogComponent>('replacementDialog');
+  readonly replacementNotice = signal('');
   private readonly navigationWarning = viewChild(NavigationWarningComponent);
 
   // Initialise signal state
@@ -233,7 +224,29 @@ export class ApplicationsListBulkUpload implements OnInit {
   );
   private fileSelectionVersion = 0;
 
-  columns = BulkUploadErrorTableColumns;
+  readonly headerErrorsOnly = computed(
+    () =>
+      this.errorRows().length > 0 &&
+      this.corrections.errors().length === this.errorRows().length &&
+      this.corrections
+        .errors()
+        .every((error) => error.errorType === 'HEADER_ERROR'),
+  );
+  readonly fallbackColumns = computed<TableColumn[]>(() => {
+    const columns = [...BulkUploadErrorTableColumns];
+    if (
+      this.errorRows().some(
+        (row) => row['rejectedValue'] && row['rejectedValue'] !== '—',
+      )
+    ) {
+      columns.push({
+        header: 'Rejected value',
+        field: 'rejectedValue',
+        wrap: true,
+      });
+    }
+    return columns;
+  });
 
   jobId: string = '';
   readonly errorRows = signal<Row[]>([]);
@@ -243,16 +256,29 @@ export class ApplicationsListBulkUpload implements OnInit {
     direction: 'asc',
   });
 
+  readonly fallbackSort = computed(() =>
+    this.fallbackColumns().some(
+      (column) => column.field === this.errorSort().key,
+    )
+      ? this.errorSort()
+      : { key: '', direction: 'asc' as const },
+  );
+
   readonly totalPages = computed(() =>
     Math.ceil(this.errorRows().length / this.pageSize),
   );
 
   // Sort all returned rows before paginating them.
   readonly sortedErrorRows = computed(() => {
-    const { key, direction: sortDirection } = this.errorSort();
-    return key
+    const { key, direction: sortDirection } = this.fallbackSort();
+    const rows = key
       ? sortRows(this.errorRows(), { key, direction: sortDirection })
       : this.errorRows();
+    // Keep structural errors first, including when a user sorts another column.
+    return [
+      ...rows.filter((row) => row['errorType'] === 'Header error'),
+      ...rows.filter((row) => row['errorType'] !== 'Header error'),
+    ];
   });
 
   readonly paginatedErrorRows = computed(() => {
@@ -478,7 +504,12 @@ export class ApplicationsListBulkUpload implements OnInit {
           rejectedValue,
         }) => ({
           errorType: errorType === 'DATA_ERROR' ? 'Data error' : 'Header error',
-          rowNumber: rowNumber === -1 ? '—' : (rowNumber ?? '—'),
+          rowNumber:
+            errorType === 'HEADER_ERROR'
+              ? 'Header'
+              : rowNumber === -1
+                ? '—'
+                : (rowNumber ?? '—'),
           location: this.errorColumnReadable(trimToUndefined(location) ?? '—'),
           message: trimToUndefined(message) ?? '—',
           name: trimToUndefined(code) ?? '—',
@@ -579,11 +610,15 @@ export class ApplicationsListBulkUpload implements OnInit {
     if (
       (this.corrections.hasChanges() ||
         this.corrections.hasChangesSinceValidation()) &&
-      !(await this.confirmDiscard())
+      !(await firstValueFrom(this.replacementDialog()?.confirm() ?? of(false)))
     ) {
+      this.replacementNotice.set(
+        'The new file was not selected. Your current corrections have been kept.',
+      );
       input.value = '';
       return;
     }
+    this.replacementNotice.set('');
     this.selectedFileName.set(file.name);
     this.returningFromEditor.set(false);
     const version = ++this.fileSelectionVersion;

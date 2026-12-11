@@ -740,6 +740,54 @@ describe('ApplicationsListBulkUpload', () => {
       },
     );
 
+    it.each([null, 'UNRECOGNISED_HEADER'])(
+      'renders a compact header-only table and optional rejected value: %s',
+      async (rejectedValue) => {
+        jobPollingFacadeMock.watchJob.mockReturnValue(
+          of(
+            terminalJob({
+              state: 'failed',
+              rawStatus: 'FAILED',
+              message: JSON.stringify([
+                {
+                  errorType: 'HEADER_ERROR',
+                  rowNumber: -1,
+                  location: 'APPLICANT_CODE',
+                  message: 'Check this header',
+                  rejectedValue,
+                },
+              ]),
+            }),
+          ),
+        );
+        startBulkUploadPolling();
+        await flushSignalEffects(fixture);
+        const element: HTMLElement = fixture.nativeElement;
+        const headers = Array.from(
+          element.querySelectorAll('#error-table thead th'),
+        ).map((header) => header.textContent?.trim());
+        expect(headers).toEqual(
+          rejectedValue
+            ? ['CSV row', 'Field', 'Error', 'Rejected value']
+            : ['CSV row', 'Field', 'Error'],
+        );
+        expect(element.querySelector('#error-table')?.textContent).toContain(
+          'Header errors cannot be corrected on this page.',
+        );
+        expect(
+          element.querySelector('#upload-error-heading')?.textContent,
+        ).toContain('No applications were uploaded');
+        expect(element.querySelector('#error-table')?.textContent).toContain(
+          'Errors found in this upload',
+        );
+        expect(
+          element.querySelector('#error-table')?.textContent,
+        ).not.toContain('Edit record');
+        component.onSortChange({ key: 'name', direction: 'desc' });
+        expect(component.fallbackSort().key).toBe('');
+      },
+    );
+
     it.each([-1, null])(
       'maps structured backend errors with header row %s and renders the export action',
       async (headerRowNumber) => {
@@ -784,6 +832,17 @@ describe('ApplicationsListBulkUpload', () => {
         startBulkUploadPolling();
         await flushSignalEffects(fixture);
 
+        expect(component.headerErrorsOnly()).toBe(false);
+        expect(
+          component.paginatedErrorRows().map((row) => row['rowNumber']),
+        ).toEqual(['Header', 4]);
+        component.onSortChange({ key: 'rowNumber', direction: 'desc' });
+        expect(
+          component.paginatedErrorRows().map((row) => row['rowNumber']),
+        ).toEqual(['Header', 4]);
+        expect(
+          component.fallbackColumns().map((column) => column.header),
+        ).toEqual(['CSV row', 'Field', 'Error', 'Rejected value']);
         expect(component.errorRows()).toEqual([
           {
             errorType: 'Data error',
@@ -796,7 +855,7 @@ describe('ApplicationsListBulkUpload', () => {
           },
           {
             errorType: 'Header error',
-            rowNumber: '—',
+            rowNumber: 'Header',
             location: '—',
             message: '—',
             name: '—',
@@ -878,24 +937,19 @@ describe('ApplicationsListBulkUpload', () => {
 
     it('sorts all error rows before selecting the current page', () => {
       component.errorRows.set([
-        { name: 'Zulu' },
-        { name: 'Charlie' },
-        { name: 'Echo' },
-        { name: 'Foxtrot' },
-        { name: 'Golf' },
-        { name: 'Alpha' },
+        { location: 'Zulu' },
+        { location: 'Charlie' },
+        { location: 'Echo' },
+        { location: 'Foxtrot' },
+        { location: 'Golf' },
+        { location: 'Alpha' },
       ]);
 
-      component.onSortChange({ key: 'name', direction: 'asc' });
+      component.onSortChange({ key: 'location', direction: 'asc' });
 
-      expect(component.paginatedErrorRows().map((row) => row['name'])).toEqual([
-        'Alpha',
-        'Charlie',
-        'Echo',
-        'Foxtrot',
-        'Golf',
-        'Zulu',
-      ]);
+      expect(
+        component.paginatedErrorRows().map((row) => row['location']),
+      ).toEqual(['Alpha', 'Charlie', 'Echo', 'Foxtrot', 'Golf', 'Zulu']);
       expect(component.vm().currentPage).toBe(0);
     });
 
@@ -1337,21 +1391,59 @@ describe('ApplicationsListBulkUpload', () => {
       expect(component.corrections.hasChangesSinceValidation()).toBe(false);
     });
 
-    it('retains saved corrections when replacing the file is cancelled', async () => {
-      prepareCorrection();
-      component.corrections.save(2, new Map([[1, 'FIXED']]));
-      fixture.detectChanges();
-      const dialog = fixture.debugElement.query(
-        By.directive(ConfirmationDialogComponent),
-      ).componentInstance as ConfirmationDialogComponent;
-      jest.spyOn(dialog, 'confirm').mockReturnValue(of(false));
-      await component.onFileSelected({
-        target: { files: [new File(['new'], 'new.csv')] },
-      } as unknown as Event);
-      expect(component.corrections.fields(2)[1].value).toBe('FIXED');
-      expect(component.vm().file).toBe(file);
-      expect(component.selectedFileName()).toBe('test.csv');
-    });
+    it.each([false, true])(
+      'handles replacing an edited file without navigation: %s',
+      async (replace) => {
+        prepareCorrection();
+        component.corrections.save(2, new Map([[1, 'FIXED']]));
+        fixture.detectChanges();
+        const dialog = fixture.debugElement
+          .queryAll(By.directive(ConfirmationDialogComponent))
+          .map(
+            (element) =>
+              element.componentInstance as ConfirmationDialogComponent,
+          )
+          .find((item) => item.idPrefix() === 'replace-upload-file')!;
+        expect(dialog.heading()).toBe('Replace the current file?');
+        expect(dialog.cancelLabel()).toBe('Keep current corrections');
+        expect(dialog.confirmLabel()).toBe('Replace file');
+        jest.spyOn(dialog, 'confirm').mockReturnValue(of(replace));
+        const replacement = new File([source], 'edited.csv', {
+          type: 'text/csv',
+        });
+        Object.defineProperty(replacement, 'arrayBuffer', {
+          value: () => Promise.resolve(new TextEncoder().encode(source).buffer),
+        });
+        const input = { files: [replacement], value: 'edited.csv' };
+        await component.onFileSelected({ target: input } as unknown as Event);
+        fixture.detectChanges();
+        const upload = (
+          fixture.nativeElement as HTMLElement
+        ).querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        if (replace) {
+          expect(component.vm().file).toBe(replacement);
+          expect(component.selectedFileName()).toBe('edited.csv');
+          expect(component.corrections.errors()).toEqual([]);
+          expect(component.corrections.hasChanges()).toBe(false);
+          expect(component.replacementNotice()).toBe('');
+          expect(upload.disabled).toBe(false);
+        } else {
+          expect(component.corrections.fields(2)[1].value).toBe('FIXED');
+          expect(component.corrections.errors()).toEqual(validationErrors);
+          expect(component.vm().file).toBe(file);
+          expect(component.selectedFileName()).toBe('test.csv');
+          expect(input.value).toBe('');
+          expect(component.replacementNotice()).toContain(
+            'new file was not selected',
+          );
+          expect(upload.disabled).toBe(true);
+        }
+        const ids = Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll('[id]'),
+        ).map((element) => element.id);
+        expect(new Set(ids).size).toBe(ids.length);
+      },
+    );
 
     it('preserves corrections and blocks both uploads after an invalid replacement', async () => {
       prepareCorrection();

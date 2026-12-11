@@ -143,6 +143,11 @@
               Selected file: {{ selectedFileName() }}
             }
           </div>
+          <div role="status">
+            @if (replacementNotice()) {
+              <p class="govuk-body">{{ replacementNotice() }}</p>
+            }
+          </div>
           <button
             type="submit"
             class="govuk-button govuk-!-margin-top-5"
@@ -240,24 +245,42 @@
       }
     </section>
   } @else if (errorRows().length > 0) {
-    <app-sortable-table
-      caption="Error table"
-      [columns]="columns"
-      [data]="paginatedErrorRows()"
-      [clientOrServerSort]="'server'"
-      [sortState]="errorSort()"
-      (sortChange)="onSortChange($event)"
+    <section
       id="error-table"
       tabindex="-1"
-    />
-
-    @if (errorRows().length > pageSize) {
-      <app-pagination
-        [currentPage]="vm().currentPage"
-        [totalPages]="totalPages()"
-        (pageChange)="onPageChange($event)"
+      aria-labelledby="upload-error-heading"
+    >
+      <h2 class="govuk-heading-m" id="upload-error-heading">
+        No applications were uploaded
+      </h2>
+      @if (headerErrorsOnly()) {
+        <p class="govuk-body">
+          Correct the header errors in your CSV, then select and upload the
+          updated file. Header errors cannot be corrected on this page.
+        </p>
+      } @else {
+        <p class="govuk-body">
+          Correct the errors in your CSV, then select and upload the updated
+          file.
+        </p>
+      }
+      <app-sortable-table
+        caption="Errors found in this upload"
+        [columns]="fallbackColumns()"
+        [data]="paginatedErrorRows()"
+        [clientOrServerSort]="'server'"
+        [sortState]="fallbackSort()"
+        (sortChange)="onSortChange($event)"
       />
-    }
+
+      @if (errorRows().length > pageSize) {
+        <app-pagination
+          [currentPage]="vm().currentPage"
+          [totalPages]="totalPages()"
+          (pageChange)="onPageChange($event)"
+        />
+      }
+    </section>
   }
 
   @if (errorRows().length > 0) {
@@ -341,4 +364,13 @@
         ? 'Your unsaved record changes will be lost.'
         : 'Your saved corrections have not been uploaded successfully. Leaving this page or replacing the file will discard them.'
   "
+/>
+
+<app-confirmation-dialog
+  #replacementDialog
+  idPrefix="replace-upload-file"
+  heading="Replace the current file?"
+  message="Replacing the file will discard the corrections and error details currently shown. Your downloaded CSV will not be affected."
+  cancelLabel="Keep current corrections"
+  confirmLabel="Replace file"
 />
