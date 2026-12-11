@@ -245,24 +245,42 @@
       }
     </section>
   } @else if (errorRows().length > 0) {
-    <app-sortable-table
-      caption="Error table"
-      [columns]="columns"
-      [data]="paginatedErrorRows()"
-      [clientOrServerSort]="'server'"
-      [sortState]="errorSort()"
-      (sortChange)="onSortChange($event)"
+    <section
       id="error-table"
       tabindex="-1"
-    />
-
-    @if (errorRows().length > pageSize) {
-      <app-pagination
-        [currentPage]="vm().currentPage"
-        [totalPages]="totalPages()"
-        (pageChange)="onPageChange($event)"
+      aria-labelledby="upload-error-heading"
+    >
+      <h2 class="govuk-heading-m" id="upload-error-heading">
+        No applications were uploaded
+      </h2>
+      @if (headerErrorsOnly()) {
+        <p class="govuk-body">
+          Correct the header errors in your CSV, then select and upload the
+          updated file. Header errors cannot be corrected on this page.
+        </p>
+      } @else {
+        <p class="govuk-body">
+          Correct the errors in your CSV, then select and upload the updated
+          file.
+        </p>
+      }
+      <app-sortable-table
+        caption="Errors found in this upload"
+        [columns]="fallbackColumns()"
+        [data]="paginatedErrorRows()"
+        [clientOrServerSort]="'server'"
+        [sortState]="fallbackSort()"
+        (sortChange)="onSortChange($event)"
       />
-    }
+
+      @if (errorRows().length > pageSize) {
+        <app-pagination
+          [currentPage]="vm().currentPage"
+          [totalPages]="totalPages()"
+          (pageChange)="onPageChange($event)"
+        />
+      }
+    </section>
   }
 
   @if (errorRows().length > 0) {

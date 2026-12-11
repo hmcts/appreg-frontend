@@ -740,6 +740,54 @@ describe('ApplicationsListBulkUpload', () => {
       },
     );
 
+    it.each([null, 'UNRECOGNISED_HEADER'])(
+      'renders a compact header-only table and optional rejected value: %s',
+      async (rejectedValue) => {
+        jobPollingFacadeMock.watchJob.mockReturnValue(
+          of(
+            terminalJob({
+              state: 'failed',
+              rawStatus: 'FAILED',
+              message: JSON.stringify([
+                {
+                  errorType: 'HEADER_ERROR',
+                  rowNumber: -1,
+                  location: 'APPLICANT_CODE',
+                  message: 'Check this header',
+                  rejectedValue,
+                },
+              ]),
+            }),
+          ),
+        );
+        startBulkUploadPolling();
+        await flushSignalEffects(fixture);
+        const element: HTMLElement = fixture.nativeElement;
+        const headers = Array.from(
+          element.querySelectorAll('#error-table th'),
+        ).map((header) => header.textContent?.trim());
+        expect(headers).toEqual(
+          rejectedValue
+            ? ['CSV header', 'Error', 'Rejected value']
+            : ['CSV header', 'Error'],
+        );
+        expect(element.querySelector('#error-table')?.textContent).toContain(
+          'Header errors cannot be corrected on this page.',
+        );
+        expect(
+          element.querySelector('#upload-error-heading')?.textContent,
+        ).toContain('No applications were uploaded');
+        expect(element.querySelector('#error-table')?.textContent).toContain(
+          'Errors found in this upload',
+        );
+        expect(
+          element.querySelector('#error-table')?.textContent,
+        ).not.toContain('Edit record');
+        component.onSortChange({ key: 'name', direction: 'desc' });
+        expect(component.fallbackSort().key).toBe('');
+      },
+    );
+
     it.each([-1, null])(
       'maps structured backend errors with header row %s and renders the export action',
       async (headerRowNumber) => {
@@ -784,6 +832,18 @@ describe('ApplicationsListBulkUpload', () => {
         startBulkUploadPolling();
         await flushSignalEffects(fixture);
 
+        expect(component.headerErrorsOnly()).toBe(false);
+        expect(
+          component.fallbackColumns().map((column) => column.header),
+        ).toEqual([
+          'Error type',
+          'Row',
+          'Affected column',
+          'Message',
+          'Applicant',
+          'Address line 1',
+          'Rejected value',
+        ]);
         expect(component.errorRows()).toEqual([
           {
             errorType: 'Data error',

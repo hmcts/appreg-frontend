@@ -238,7 +238,35 @@ export class ApplicationsListBulkUpload implements OnInit {
   );
   private fileSelectionVersion = 0;
 
-  columns = BulkUploadErrorTableColumns;
+  readonly headerErrorsOnly = computed(
+    () =>
+      this.errorRows().length > 0 &&
+      this.corrections.errors().length === this.errorRows().length &&
+      this.corrections
+        .errors()
+        .every((error) => error.errorType === 'HEADER_ERROR'),
+  );
+  readonly fallbackColumns = computed<TableColumn[]>(() => {
+    if (!this.headerErrorsOnly()) {
+      return BulkUploadErrorTableColumns;
+    }
+    const columns: TableColumn[] = [
+      { header: 'CSV header', field: 'location' },
+      { header: 'Error', field: 'message', wrap: true },
+    ];
+    if (
+      this.errorRows().some(
+        (row) => row['rejectedValue'] && row['rejectedValue'] !== '—',
+      )
+    ) {
+      columns.push({
+        header: 'Rejected value',
+        field: 'rejectedValue',
+        wrap: true,
+      });
+    }
+    return columns;
+  });
 
   jobId: string = '';
   readonly errorRows = signal<Row[]>([]);
@@ -248,13 +276,21 @@ export class ApplicationsListBulkUpload implements OnInit {
     direction: 'asc',
   });
 
+  readonly fallbackSort = computed(() =>
+    this.fallbackColumns().some(
+      (column) => column.field === this.errorSort().key,
+    )
+      ? this.errorSort()
+      : { key: '', direction: 'asc' as const },
+  );
+
   readonly totalPages = computed(() =>
     Math.ceil(this.errorRows().length / this.pageSize),
   );
 
   // Sort all returned rows before paginating them.
   readonly sortedErrorRows = computed(() => {
-    const { key, direction: sortDirection } = this.errorSort();
+    const { key, direction: sortDirection } = this.fallbackSort();
     return key
       ? sortRows(this.errorRows(), { key, direction: sortDirection })
       : this.errorRows();
