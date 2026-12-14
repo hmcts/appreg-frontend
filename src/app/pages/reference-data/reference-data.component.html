@@ -57,18 +57,35 @@
       >
     </li>
 
-    <li class="moj-sub-navigation__item">
+    <li
+      class="moj-sub-navigation__item"
+      routerLinkActive
+      #resultCodesSection="routerLinkActive"
+      [routerLinkActiveOptions]="{
+        paths: 'subset',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      }"
+    >
       <a
         class="moj-sub-navigation__link"
         routerLink="/reference-data/result-codes"
         routerLinkActive
-        ariaCurrentWhenActive="page"
+        #resultCodesPage="routerLinkActive"
         [routerLinkActiveOptions]="{
           paths: 'exact',
           queryParams: 'ignored',
           fragment: 'ignored',
           matrixParams: 'ignored',
         }"
+        [attr.aria-current]="
+          resultCodesPage.isActive
+            ? 'page'
+            : resultCodesSection.isActive
+              ? 'true'
+              : null
+        "
         >Result codes</a
       >
     </li>

@@ -33,7 +33,6 @@ interface ResultCodeDetails {
 @Component({
   imports: [BreadcrumbsComponent, ErrorSummaryComponent],
   selector: 'app-result-codes-view',
-  styleUrl: './result-codes-view.component.scss',
   templateUrl: './result-codes-view.component.html',
 })
 export class ResultCodesViewComponent implements OnInit {
@@ -50,7 +49,7 @@ export class ResultCodesViewComponent implements OnInit {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? undefined;
 
-    if (!id || Number.isNaN(id)) {
+    if (!id || !Number.isSafeInteger(Number(id))) {
       this.error.set(
         'The result code link is invalid. Return to Result codes and search again.',
       );
