@@ -1,6 +1,26 @@
+{{!-- Match the IDs in get-standard-applicants-200.json. --}}
+{{#parseJson 'applicants'}}
 {
-  "code": "SA002",
-  "name": "Legal Aid Board",
-  "startDate": "2019-05-10",
-  "endDate": null
+  "1": {"code": "SA001", "name": "Citizen Advice Manchester", "startDate": "2020-01-01", "endDate": "2025-03-03"},
+  "2": {"code": "SA002", "name": "Legal Aid Board", "startDate": "2019-05-10", "endDate": null},
+  "3": {"code": "SA003", "name": "Greater Manchester Police", "startDate": "2018-02-20", "endDate": null},
+  "4": {"code": "SA004", "name": "Manchester City Council", "startDate": "2017-07-15", "endDate": null},
+  "5": {"code": "SA005", "name": "Crown Prosecution Service", "startDate": "2021-09-01", "endDate": null},
+  "6": {"code": "SA006", "name": "DVLA", "startDate": "2022-01-12", "endDate": null},
+  "7": {"code": "SA007", "name": "HMRC", "startDate": "2020-06-01", "endDate": null},
+  "8": {"code": "SA008", "name": "Environment Agency", "startDate": "2016-04-04", "endDate": null},
+  "9": {"code": "SA009", "name": "Home Office", "startDate": "2015-03-03", "endDate": null},
+  "10": {"code": "SA010", "name": "NHS Trust", "startDate": "2014-01-01", "endDate": null}
 }
+{{/parseJson}}
+{{val (lookup applicants request.pathSegments.[2]) assign='applicant'}}
+{{#if applicant.code}}
+{
+  "code": {{toJson applicant.code}},
+  "name": {{toJson applicant.name}},
+  "startDate": {{toJson applicant.startDate}},
+  "endDate": {{#if applicant.endDate}}{{toJson applicant.endDate}}{{else}}null{{/if}}
+}
+{{else}}
+null
+{{/if}}

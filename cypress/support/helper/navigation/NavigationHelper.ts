@@ -31,6 +31,13 @@ export class NavigationHelper {
     cy.url({ timeout: 30000 }).should('include', partialUrl);
   }
 
+  static verifyPagePathMatches(pattern: string): void {
+    cy.location('pathname', { timeout: 30000 }).should(
+      'match',
+      new RegExp(pattern),
+    );
+  }
+
   static verifySignOutLinkVisible(): void {
     cy.log('Verifying Sign out link is visible');
     NavigationPage.signOutLink().should('be.visible');

@@ -6,9 +6,14 @@ import { GetCourtLocationsRequestParams } from '@openapi';
 
 export type CourtLocationFilters = Pick<
   GetCourtLocationsRequestParams,
-  'code' | 'name'
+  'code' | 'name' | 'date'
 >;
-export type CourtLocationFormValue = { code: string; name: string };
+
+export type CourtLocationFormValue = {
+  code: string;
+  name: string;
+  date: string | null;
+};
 export type CourtLocationRow = { code: string; name: string };
 
 @Injectable({ providedIn: 'root' })

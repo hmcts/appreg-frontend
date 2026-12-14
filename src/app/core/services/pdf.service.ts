@@ -580,16 +580,25 @@ export class PdfService {
     const margin = 36;
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const columnWidth = (pageWidth - margin * 2) / 4;
+    const tableWidth = pageWidth - margin * 2;
+    const columnWidth = tableWidth / 4;
 
     doc.setFont(PDF_FONT.family, PDF_FONT.normal);
     doc.setFontSize(11);
     doc.text('Standard applicants report', margin, 51);
 
+    const criteriaY = 71;
     const criteria = this.standardApplicantSearchCriteria(dto.searchCriteria);
-    if (criteria) {
-      doc.text(`Search criteria: ${criteria}`, margin, 71);
-    }
+    const criteriaHeight = criteria
+      ? drawTextBlock(
+          doc,
+          toLines(doc, `Search criteria: ${criteria}`, tableWidth),
+          margin,
+          criteriaY,
+          11,
+          13,
+        )
+      : 0;
 
     const labels = [
       ['Code', 'Use from'],
@@ -597,7 +606,7 @@ export class PdfService {
     ] as const;
 
     const rows = dto.applicants ?? [];
-    let startY = criteria ? 89 : 69;
+    let startY = criteriaHeight ? criteriaY + criteriaHeight + 5 : 69;
 
     for (const applicant of rows) {
       const body = labels.map(([leftLabel, rightLabel]) => [
@@ -611,7 +620,7 @@ export class PdfService {
         body,
         startY,
         margin: { left: margin, right: margin, top: margin, bottom: margin },
-        tableWidth: pageWidth - margin * 2,
+        tableWidth,
         pageBreak: 'auto',
         rowPageBreak: 'avoid',
         theme: 'grid',
@@ -885,6 +894,7 @@ export class PdfService {
     return [
       ['Code', criteria.code],
       ['Name', criteria.name],
+      ['Active on', this.dateTimePipe.transform(criteria.to?.trim())],
     ]
       .filter(([, value]) => value?.trim())
       .map(([label, value]) => `${label}: ${value}`)

@@ -26,7 +26,7 @@ export interface ReferenceDataQuery<TFilters> {
 interface SearchDefinition<TFilters, TForm, TRow> {
   store: ReferenceDataSearchState<TFilters, TForm, TRow>;
   readForm: () => TForm;
-  writeForm: (value: TForm) => void;
+  writeForm: (value: TForm) => readonly string[] | void;
   resetForm: () => void;
   filters: () => TFilters;
   validate: () => ErrorItem[];
@@ -97,12 +97,14 @@ export abstract class ReferenceDataSearchBase<
     this.definition = definition;
     const saved = definition.store.read();
     if (saved) {
-      definition.writeForm(saved.form);
+      const defaultedFields = definition.writeForm(saved.form) ?? [];
+      const keepError = ({ id }: ErrorItem) =>
+        id === undefined || !defaultedFields.includes(id);
       this.appliedFilters = saved.appliedFilters;
-      this.fieldErrors.capture(saved.fieldErrors);
+      this.fieldErrors.capture(saved.fieldErrors.filter(keepError));
       this.state.patch({
         rows: saved.rows,
-        errors: saved.errors,
+        errors: saved.errors.filter(keepError),
         hasSearched: saved.hasSearched,
         submitted: saved.submitted,
         currentPage: saved.currentPage,

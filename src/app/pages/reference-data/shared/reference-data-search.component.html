@@ -32,7 +32,14 @@
       containerWidthClass="govuk-grid-column-two-thirds"
     />
   </div>
-  <ng-content select="[searchFields]" />
+  <div class="govuk-grid-row">
+    <app-date-input
+      formControlName="date"
+      label="Active on"
+      idPrefix="active-on"
+      [submitted]="search().submitted()"
+    />
+  </div>
   <div class="govuk-button-group">
     <button type="submit" class="govuk-button" [disabled]="search().loading()">
       Search

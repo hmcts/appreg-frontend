@@ -21,11 +21,13 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 
 import {
-  ErrorMessageMap,
-  buildFormErrorSummary,
-} from '../../core/util/error-summary';
+  buildReferenceDateSearchErrors,
+  createReferenceDateControl,
+  ukToday,
+} from '../reference-data/shared/reference-data-date-filter';
 
 import { AsyncJobProgressComponent } from '@components/async-job-progress/async-job-progress.component';
+import { DateInputComponent } from '@components/date-input/date-input.component';
 import {
   ErrorItem,
   ErrorSummaryComponent,
@@ -72,7 +74,7 @@ import { StandardApplicantRow } from '@util/types/applications-list-entry/types'
 
 export type StandardApplicantFilters = Pick<
   GetStandardApplicantsRequestParams,
-  'code' | 'name'
+  'code' | 'name' | 'to'
 >;
 
 export type StandardApplicantsState = {
@@ -129,6 +131,7 @@ const initialStandardApplicantsState: StandardApplicantsState = {
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    DateInputComponent,
     SuggestionsComponent,
     PaginationComponent,
     SortableTableComponent,
@@ -178,7 +181,6 @@ export class StandardApplicants implements OnInit {
   readonly submitted = signal(false);
   readonly submittedFieldErrors = new SubmittedFieldErrors();
   readonly submitAttempt = signal(0);
-  readonly errorMap: ErrorMessageMap = STANDARD_APPLICANT_SEARCH_ERROR_MESSAGES;
   private appliedFilters: StandardApplicantFilters = {};
   onCreateErrorClick = onCreateErrorClickFn;
 
@@ -191,6 +193,7 @@ export class StandardApplicants implements OnInit {
       nonNullable: true,
       validators: [Validators.maxLength(100)],
     }),
+    date: createReferenceDateControl(),
   });
 
   columns: TableColumn[] = [
@@ -266,10 +269,11 @@ export class StandardApplicants implements OnInit {
       searchErrors: [],
     });
 
-    if (!row.code) {
+    const id = row.standardApplicantId;
+    if (id === undefined || !Number.isSafeInteger(id) || id <= 0) {
       this.signalState.patch({
         searchErrors: [
-          { text: 'Failed to load standard applicant. No code found' },
+          { text: 'Failed to load standard applicant. No valid ID found' },
         ],
       });
       return;
@@ -277,10 +281,7 @@ export class StandardApplicants implements OnInit {
 
     this.persistSearchState();
 
-    await this.router.navigate([row.code], {
-      relativeTo: this.route,
-      state: row,
-    });
+    await this.router.navigate([id], { relativeTo: this.route });
   }
 
   onExportButtonClick(): void {
@@ -302,7 +303,10 @@ export class StandardApplicants implements OnInit {
       searchErrors: [],
       isActionLoading: true,
     });
-    this.printRequest.set(this.getParamsForRequest());
+    this.printRequest.set({
+      ...this.getParamsForRequest(),
+      to: this.appliedFilters.to,
+    });
   }
 
   onSortChange(sort: { key: string; direction: 'desc' | 'asc' }): void {
@@ -328,13 +332,14 @@ export class StandardApplicants implements OnInit {
   }
 
   clearSearch(): void {
-    this.submittedFieldErrors.clear();
+    this.submitted.set(false);
+    this.submittedFieldErrors.clear(this.form);
     this.searchForm.reset();
     this.searchState.reset();
     this.loadRequest.set(null);
     this.exportRequest.set(null);
     this.printRequest.set(null);
-    this.form.reset();
+    this.form.reset({ date: ukToday() });
     this.suggestionSearch.code.set('');
     this.suggestionSearch.name.set('');
     this.appliedFilters = {};
@@ -532,14 +537,14 @@ export class StandardApplicants implements OnInit {
   }
 
   private persistFormState(): void {
-    this.searchForm.setState({
-      code: this.form.controls.code.value,
-      name: this.form.controls.name.value,
-    });
+    this.searchForm.setState(this.form.getRawValue());
   }
 
   private buildErrorSummary(): ErrorItem[] {
-    return buildFormErrorSummary(this.form, this.errorMap);
+    return buildReferenceDateSearchErrors(
+      this.form,
+      STANDARD_APPLICANT_SEARCH_ERROR_MESSAGES,
+    );
   }
 
   private getTrimmedFilters(): StandardApplicantFilters {
@@ -549,6 +554,7 @@ export class StandardApplicants implements OnInit {
     return {
       code: code || undefined,
       name: name || undefined,
+      to: this.form.controls.date.value ?? undefined,
     };
   }
 
@@ -568,6 +574,7 @@ export class StandardApplicants implements OnInit {
     this.loadRequest.set({
       code: filters.code,
       name: filters.name,
+      to: filters.to,
       pageNumber: page,
       pageSize: this.vm().pageSize,
       sort: [`${apiSortKey},${sort.direction}`],
@@ -595,8 +602,7 @@ export class StandardApplicants implements OnInit {
     });
   }
 
-  private getParamsForRequest(): PrintStandardApplicantsRequestParams &
-    StandardApplicantsExportRequestParams {
+  private getParamsForRequest(): StandardApplicantsExportRequestParams {
     const sort = this.vm().sortField;
     return {
       code: trimToUndefined(this.appliedFilters.code),

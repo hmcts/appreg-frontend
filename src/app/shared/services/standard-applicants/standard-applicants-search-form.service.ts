@@ -3,6 +3,7 @@ import { Injectable, signal } from '@angular/core';
 export type StandardApplicantsSearchFormValue = {
   code: string;
   name: string;
+  date?: string | null;
 };
 
 export const DEFAULT_STANDARD_APPLICANTS_SEARCH_FORM: StandardApplicantsSearchFormValue =

@@ -44,10 +44,16 @@
   </p>
 
   <ul class="govuk-list govuk-list--bullet">
+    <li>
+      Active on defaults to today. The search includes applicants who started on
+      or before the selected date, including those whose validity ended before
+      that date.
+    </li>
     <li>Select View to see the details for a standard applicant.</li>
     <li>
       Use Export to download standard applicant search results for use in a
-      spreadsheet.
+      spreadsheet. CSV export includes currently active applicants matching the
+      submitted code and name.
     </li>
     <li>
       Use Print to create a PDF report of standard applicant search results.
@@ -92,6 +98,15 @@
       [errorText]="submittedFieldErrors.errorFor('name')?.text ?? ''"
       widthClass="govuk-input--width-20"
       containerWidthClass="govuk-grid-column-one-half"
+    />
+  </div>
+
+  <div class="govuk-grid-row">
+    <app-date-input
+      formControlName="date"
+      label="Active on"
+      idPrefix="active-on"
+      [submitted]="submitted()"
     />
   </div>
 

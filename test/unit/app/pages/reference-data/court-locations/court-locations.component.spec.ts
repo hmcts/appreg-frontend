@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { axe } from 'jest-axe';
 import { Subject, of, throwError } from 'rxjs';
 
+import { DateInputComponent } from '@components/date-input/date-input.component';
 import { CourtLocationsComponent } from '@components/reference-data/court-locations/court-locations.component';
 import { CourtLocationPage, CourtLocationsApi } from '@openapi';
 
@@ -42,15 +44,54 @@ describe('Reference court locations', () => {
     await fixture.whenStable();
   });
 
-  it('does not fetch before search or show an unsupported date filter', () => {
+  it('defaults to today in UK time and submits a date-only search', () => {
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/London',
+    }).format(new Date());
     expect(search).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('app-date-input')).toBeNull();
+    expect(component.form.controls.date.value).toBe(today);
+    expect(
+      fixture.nativeElement.querySelector('legend').textContent.trim(),
+    ).toBe('Active on');
+
+    component.search();
+    expect(search).toHaveBeenLastCalledWith({
+      date: today,
+      pageNumber: 0,
+      pageSize: 10,
+      sort: ['code,asc'],
+    });
   });
+
+  it.each([
+    ['', '', '', 'Enter day, month and year'],
+    ['1', '', '2025', 'Enter month'],
+    ['31', '2', '2025', 'Enter a valid date'],
+  ])(
+    'rejects %s/%s/%s with a linked date error',
+    (day, month, year, message) => {
+      const date = fixture.debugElement.query(By.directive(DateInputComponent))
+        .componentInstance as DateInputComponent;
+      date.dateForm.setValue({ day, month, year });
+      component.search();
+      fixture.detectChanges();
+      expect(search).not.toHaveBeenCalled();
+      expect(component.errors()).toContainEqual({
+        id: 'date',
+        href: '#active-on-day',
+        text: message,
+      });
+      expect(
+        fixture.nativeElement.querySelector('#active-on-error').textContent,
+      ).toContain(message);
+    },
+  );
 
   it('submits trimmed filters through the form', () => {
     component.form.setValue({
       code: ' TEST ',
       name: ' application ',
+      date: '2025-03-12',
     });
     fixture.nativeElement
       .querySelector('form')
@@ -59,6 +100,7 @@ describe('Reference court locations', () => {
     expect(search).toHaveBeenLastCalledWith({
       code: 'TEST',
       name: 'application',
+      date: '2025-03-12',
       pageNumber: 0,
       pageSize: 10,
       sort: ['code,asc'],
@@ -67,13 +109,14 @@ describe('Reference court locations', () => {
   });
 
   it('uses submitted filters when paging and sorting, resetting the page on sort', () => {
-    component.form.patchValue({ code: 'TEST' });
+    component.form.patchValue({ code: 'TEST', date: '2025-03-12' });
     component.search();
-    component.form.patchValue({ code: 'unsubmitted' });
+    component.form.patchValue({ code: 'unsubmitted', date: '2024-01-01' });
     component.onPageChange(1);
     expect(search).toHaveBeenLastCalledWith(
       expect.objectContaining({
         code: 'TEST',
+        date: '2025-03-12',
         pageNumber: 1,
       }),
     );
@@ -81,6 +124,7 @@ describe('Reference court locations', () => {
     expect(search).toHaveBeenLastCalledWith(
       expect.objectContaining({
         code: 'TEST',
+        date: '2025-03-12',
         pageNumber: 0,
         sort: ['name,desc'],
       }),
@@ -120,9 +164,12 @@ describe('Reference court locations', () => {
   it('cancels pending results on clear and restores initial filters', () => {
     const pending = new Subject<CourtLocationPage>();
     search.mockReturnValue(pending);
+    const today = component.form.controls.date.value;
+    component.form.controls.date.setValue('2025-03-12');
     component.search();
     expect(component.loading()).toBe(true);
     component.clear();
+    expect(component.form.controls.date.value).toBe(today);
     pending.next(page);
     expect(component.rows()).toEqual([]);
     expect(component.loading()).toBe(false);
@@ -173,15 +220,45 @@ describe('Reference court locations', () => {
     await fixture.whenStable();
   }
 
+  it('defaults an incomplete date to today when returning to the tab', async () => {
+    component.form.controls.date.setValue('2025-03-12');
+    component.search();
+    const date = fixture.debugElement.query(By.directive(DateInputComponent))
+      .componentInstance as DateInputComponent;
+    date.dateForm.setValue({ day: '12', month: '', year: '2025' });
+    component.search();
+
+    expect(component.form.controls.date.value).toBeNull();
+    expect(component.errors()).toContainEqual(
+      expect.objectContaining({ id: 'date', text: 'Enter month' }),
+    );
+
+    await returnToTab();
+
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/London',
+    }).format(new Date());
+    expect(component.form.controls.date.value).toBe(today);
+    expect(component.errors()).toEqual([]);
+    expect(component.fieldErrors.errorFor('date')).toBeUndefined();
+    expect(search).toHaveBeenCalledTimes(1);
+    component.onPageChange(1);
+    expect(search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ date: '2025-03-12', pageNumber: 1 }),
+    );
+  });
+
   it('restores results, filters, page and sort when returning to the tab without refetching', async () => {
     component.form.setValue({
       code: 'TEST',
       name: 'application',
+      date: '2025-03-12',
     });
     component.search();
     component.onSortChange({ key: 'name', direction: 'desc' });
     component.onPageChange(1);
     component.form.controls.name.setValue('Draft name');
+    component.form.controls.date.setValue('2024-01-01');
     const calls = search.mock.calls.length;
     await returnToTab();
     expect(search).toHaveBeenCalledTimes(calls);
@@ -191,10 +268,11 @@ describe('Reference court locations', () => {
     expect(component.form.getRawValue()).toEqual({
       code: 'TEST',
       name: 'Draft name',
+      date: '2024-01-01',
     });
     component.onPageChange(0);
     expect(search).toHaveBeenLastCalledWith(
-      expect.objectContaining({ name: 'application' }),
+      expect.objectContaining({ name: 'application', date: '2025-03-12' }),
     );
   });
 
