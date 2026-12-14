@@ -346,6 +346,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'result-codes/:id',
+        title: 'Result codes details - HMCTS Applications register - GOV.UK',
+        loadComponent: () =>
+          import('@components/reference-data/result-codes/result-codes-view/result-codes-view.component').then(
+            (m) => m.ResultCodesViewComponent,
+          ),
+      },
+      {
         path: 'application-codes/:id',
         title:
           'Application code details - HMCTS Applications register - GOV.UK',
