@@ -103,7 +103,7 @@ Feature: Standard Applicants
         When User Clicks "View" Button In Row Of Table "Standard applicants" With:
             | Code | Name                        | Use from   |
             | BGAS | British Gas Trading Limited | 1 Jun 2016 |
-        Then User Verify The Page URL Contains "/reference-data/standard-applicants/BGAS"
+        Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
         Then User Sees Title of Page Contains "Standard applicants details"
         And User Sees Page Heading "Standard applicant details"
         And User Should See Summary List Row With Key "Code" And Value "BGAS"

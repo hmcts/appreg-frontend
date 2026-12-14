@@ -13,3 +13,7 @@ Then('User Verify The Page URL Is {string}', (expectedUrl: string) => {
 Then('User Verify The Page URL Contains {string}', (partialUrl: string) => {
   NavigationHelper.verifyPageUrlContains(partialUrl);
 });
+
+Then('User Verify The Page Path Matches {string}', (pattern: string) => {
+  NavigationHelper.verifyPagePathMatches(pattern);
+});
