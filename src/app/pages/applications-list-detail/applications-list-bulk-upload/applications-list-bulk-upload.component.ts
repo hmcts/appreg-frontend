@@ -86,7 +86,8 @@ interface ErrorDescription {
 }
 
 const AffectedColumn: Record<string, string> = {
-  standardApplicantCode: 'Standard applicant code',
+  standardApplicantCode: 'Applicant code',
+  BULK_UPLOAD_ROW: 'CSV structure',
   applicationCode: 'Application code',
   name: 'Name',
   addressLine1: 'Address line 1',

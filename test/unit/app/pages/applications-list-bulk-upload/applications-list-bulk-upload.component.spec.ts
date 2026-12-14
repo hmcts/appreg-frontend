@@ -788,6 +788,39 @@ describe('ApplicationsListBulkUpload', () => {
       },
     );
 
+    it('uses readable field labels for CSV structure and applicant errors', async () => {
+      jobPollingFacadeMock.watchJob.mockReturnValue(
+        of(
+          terminalJob({
+            state: 'failed',
+            rawStatus: 'FAILED',
+            message: JSON.stringify([
+              {
+                errorType: 'HEADER_ERROR',
+                rowNumber: -1,
+                location: 'BULK_UPLOAD_ROW',
+                message: 'Check the column count',
+              },
+              {
+                errorType: 'DATA_ERROR',
+                rowNumber: 2,
+                location: 'standardApplicantCode',
+                message: 'Check the applicant code',
+              },
+            ]),
+          }),
+        ),
+      );
+      startBulkUploadPolling();
+      await flushSignalEffects(fixture);
+      const element: HTMLElement = fixture.nativeElement;
+      const table = element.querySelector('.upload-errors-table--fallback')!;
+      expect(table.textContent).toContain('CSV structure');
+      expect(table.textContent).toContain('Applicant code');
+      expect(table.textContent).not.toContain('BULK_UPLOAD_ROW');
+      expect(table.textContent).not.toContain('Standard applicant code');
+    });
+
     it.each([-1, null])(
       'maps structured backend errors with header row %s and renders the export action',
       async (headerRowNumber) => {

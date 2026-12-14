@@ -210,6 +210,7 @@
         }
       </ng-template>
       <app-sortable-table
+        class="upload-errors-table"
         caption="Errors found in this upload"
         [columns]="correctionColumns"
         [data]="correctionRows()"
@@ -266,6 +267,7 @@
       }
       <app-sortable-table
         caption="Errors found in this upload"
+        class="upload-errors-table upload-errors-table--fallback"
         [columns]="fallbackColumns()"
         [data]="paginatedErrorRows()"
         [clientOrServerSort]="'server'"
