@@ -1,7 +1,30 @@
 .remove-bot-margin {
-  margin-bottom: 0px;
+  margin-bottom: 0;
 }
 
 .govuk-button__export {
   margin-top: 20px;
+}
+
+// Limit these overrides to the bulk-upload tables, retaining shared scrolling.
+:host ::ng-deep .upload-errors-table tbody .app-sortable-table__cell--wrap {
+  hyphens: none;
+}
+
+:host ::ng-deep .upload-errors-table--fallback .govuk-table {
+  table-layout: fixed;
+  min-width: 44rem;
+}
+
+:host ::ng-deep .upload-errors-table--fallback thead th:nth-child(1) {
+  width: 7rem;
+}
+
+:host ::ng-deep .upload-errors-table--fallback thead th:nth-child(2) {
+  width: 20%;
+}
+
+// Error takes the remaining width, expanding when rejected values are absent.
+:host ::ng-deep .upload-errors-table--fallback thead th:nth-child(4) {
+  width: 24%;
 }

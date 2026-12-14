@@ -97,6 +97,18 @@ export function columnsForError(
   });
 }
 
+function rowErrorMessage(error: UploadRowError, headers: string[]): string {
+  const labels = columnsForError(error.location, headers).map((column) =>
+    csvFieldLabel(headers[column]),
+  );
+  const label = isRespondentError(error.location)
+    ? 'Respondent details'
+    : labels.length
+      ? labels.join(', ')
+      : error.location?.trim() || 'Record';
+  return `${label}: ${error.message ?? 'Check this record.'}`;
+}
+
 /** Component-scoped: upload contents never enter browser storage or router state. */
 @Injectable()
 export class BulkUploadCorrections {
@@ -141,7 +153,7 @@ export class BulkUploadCorrections {
         ...new Set(
           this.errors()
             .filter((error) => error.rowNumber === rowNumber)
-            .map((error) => error.message ?? 'Check this record.'),
+            .map((error) => rowErrorMessage(error, this.csv()?.headers ?? [])),
         ),
       ],
       editable: this.fields(rowNumber).some((field) => field.editable),

@@ -23,8 +23,8 @@ import { Observable } from 'rxjs';
   template: `
     <dialog
       #dialog
-      aria-labelledby="leave-page-title"
-      aria-describedby="leave-page-description"
+      [attr.aria-labelledby]="idPrefix() + '-title'"
+      [attr.aria-describedby]="idPrefix() + '-description'"
       (cancel)="onCancel($event)"
       (close)="onClose()"
     >
@@ -41,23 +41,25 @@ import { Observable } from 'rxjs';
       <div class="dialog-content">
         <h2
           #initialFocus
-          id="leave-page-title"
+          [id]="idPrefix() + '-title'"
           class="govuk-heading-m"
           tabindex="-1"
         >
           {{ heading() }}
         </h2>
-        <p id="leave-page-description" class="govuk-body">{{ message() }}</p>
+        <p [id]="idPrefix() + '-description'" class="govuk-body">
+          {{ message() }}
+        </p>
         <div class="govuk-button-group">
           <button type="button" class="govuk-button" (click)="dismiss()">
-            Stay on this page
+            {{ cancelLabel() }}
           </button>
           <button
             type="button"
             class="govuk-button govuk-button--secondary"
             (click)="answer(true)"
           >
-            Leave this page
+            {{ confirmLabel() }}
           </button>
         </div>
       </div>
@@ -66,6 +68,9 @@ import { Observable } from 'rxjs';
   styleUrl: './confirmation-dialog.component.scss',
 })
 export class ConfirmationDialogComponent implements OnDestroy {
+  readonly idPrefix = input('leave-page');
+  readonly cancelLabel = input('Stay on this page');
+  readonly confirmLabel = input('Leave this page');
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
   private readonly dialog =

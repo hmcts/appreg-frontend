@@ -206,6 +206,64 @@ describe('bulk upload corrections', () => {
     expect(state.hasChanges()).toBe(true);
   });
 
+  it.each(['RESP_SURNAME', 'RESP_LAST_NAME'])(
+    'prefixes row messages with the corresponding field labels for %s',
+    (surnameHeader) => {
+      state.reset(
+        parseUploadCsv(
+          `APPLICANT_CODE|APPLICATION_CODE|${surnameHeader}\nEXAMPLE|TOO_LONG_CODE|`,
+        ),
+      );
+      state.setErrors([
+        {
+          ...error(2, 'applicationCode'),
+          message: 'size must be between 1 and 10',
+        },
+        {
+          ...error(2, 'respondent.person.name.lastName'),
+          message: 'must not be null',
+        },
+        {
+          ...error(2, 'standardApplicantCode'),
+          message: 'The standard applicant does not exist',
+        },
+      ]);
+      expect(state.records()[0].messages).toEqual([
+        'Application code: size must be between 1 and 10',
+        `${surnameHeader === 'RESP_SURNAME' ? 'Respondent surname' : 'Respondent last name'}: must not be null`,
+        'Applicant code: The standard applicant does not exist',
+      ]);
+      expect(state.fields(2)[1].messages).toEqual([
+        'size must be between 1 and 10',
+      ]);
+    },
+  );
+
+  it('keeps identical messages for different fields and deduplicates only the same labelled error', () => {
+    state.setErrors([
+      error(2, 'applicationCode'),
+      error(2, 'standardApplicantCode'),
+      error(2, 'applicationCode'),
+    ]);
+    expect(state.records()[0].messages).toEqual([
+      'Application code: Check the value',
+      'Applicant code: Check the value',
+    ]);
+  });
+
+  it('labels grouped errors and retains unknown or missing error locations', () => {
+    state.setErrors([
+      error(2, 'RESPONDENT'),
+      error(2, 'UNKNOWN_FIELD'),
+      { ...error(2, ''), location: null },
+    ]);
+    expect(state.records()[0].messages).toEqual([
+      'Respondent details: Check the value',
+      'UNKNOWN_FIELD: Check the value',
+      'Record: Check the value',
+    ]);
+  });
+
   it('clears contents and edits when replacing or completing an upload', () => {
     state.setErrors([error(2, 'applicationCode')]);
     state.save(2, new Map([[1, 'FIXED']]));
