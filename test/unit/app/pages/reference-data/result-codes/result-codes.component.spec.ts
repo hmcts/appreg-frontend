@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { axe } from 'jest-axe';
 import { Subject, of, throwError } from 'rxjs';
 
@@ -106,6 +107,36 @@ describe('Reference result codes', () => {
       sort: ['code,asc'],
     });
     expect(fixture.nativeElement.textContent).toContain('Test result');
+  });
+
+  it('navigates to the detail route when view is called with a result code ID', () => {
+    const navigate = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+
+    component.view({ code: 'TEST', title: 'Test result', resultCodeId: 17 });
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/reference-data/result-codes', 17]);
+  });
+
+  it('shows Details unavailable and prevents navigation when a result has no ID', () => {
+    const navigate = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    search.mockReturnValueOnce(
+      of({ ...page, content: [{ ...page.content[0], id: undefined }] }),
+    );
+
+    component.search();
+    fixture.detectChanges();
+
+    const table = fixture.nativeElement.querySelector('app-sortable-table');
+    expect(table.textContent).toContain('Details unavailable');
+    expect(table.querySelector('button.govuk-button')).toBeNull();
+
+    component.view({ code: 'TEST', title: 'Test result' });
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('uses submitted filters when paging and sorting, resetting the page on sort', () => {
@@ -268,7 +299,9 @@ describe('Reference result codes', () => {
     const calls = search.mock.calls.length;
     await returnToTab();
     expect(search).toHaveBeenCalledTimes(calls);
-    expect(component.rows()).toEqual([{ code: 'TEST', title: 'Test result' }]);
+    expect(component.rows()).toEqual([
+      { code: 'TEST', title: 'Test result', resultCodeId: 1 },
+    ]);
     expect(component.currentPage()).toBe(1);
     expect(component.sort()).toEqual({ key: 'title', direction: 'desc' });
     expect(component.form.getRawValue()).toEqual({
