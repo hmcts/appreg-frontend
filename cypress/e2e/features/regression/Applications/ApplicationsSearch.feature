@@ -301,31 +301,46 @@ Feature: Applications Search
         # Status is fixed by the applied filter
         Then User Should See Table "Application list entries" Header "Status" Is Not Sortable
 
-    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868 @ARCPOC-1971
-    Scenario: Search By Application Title, results found
+    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868 @ARCPOC-1971 @ARCPOC-1998
+    Scenario: Search By Application Title; Search By Standard Applicant Code - results found
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
         Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Toggles The Accordion "Advanced search"
-        Then User Selects "<OptionTextApplicationTitle>" From The Textbox "Application title" Autocomplete By Typing "<SearchTextApptitle>"
+        # Search By Application Title
+        Then User Selects "<SearchTextAppTitle>" From The Textbox "Application title" Autocomplete By Typing "<OptionTextApplicationTitle>"
+        When User Clicks On The "Search" Button
+        Then User Should See Table "Application list entries" Has Sortable Headers "Date, Applicant, Respondent, Application title, Fee, Resulted, Status"
+        # Search By Standard Applicant Code
+        When User Clicks On The "Clear search" Button
+        When User Toggles The Accordion "Advanced search"
+        Then User Selects "<SearchTextStdApplicantCode>" From The Textbox "Standard applicant code" Autocomplete By Typing "<OptionTextStandardApplicantCode>"
         When User Clicks On The "Search" Button
         Then User Should See Table "Application list entries" Has Sortable Headers "Date, Applicant, Respondent, Application title, Fee, Resulted, Status"
         Examples:
-            | OptionTextApplicationTitle | SearchTextApptitle              |
-            | Extract                    | Extract from the Court Register |
+            | OptionTextApplicationTitle | SearchTextAppTitle              | OptionTextStandardApplicantCode | SearchTextStdApplicantCode |
+            | Extract                    | Extract from the Court Register | BGA                             | BGAS                       |
 
-    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868 @ARCPOC-1971
-    Scenario: Search By Application Title, no results found
+    @regression @applicationListEntry @ARCPOC-1811 @ARCPOC-1868 @ARCPOC-1971 @ARCPOC-1998
+    Scenario: Search By Application Title; Search By Standard Applicant Code - no results found
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Applications"
         Then User Sees Title of Page Contains "Applications"
         Then User Verify The Page URL Contains "/applications"
         When User Toggles The Accordion "Advanced search"
+        # Search By Application Title
         Then User Selects "<OptionTextApplicationTitle>" From The Textbox "Application title" Autocomplete By Typing "<SearchTextAppTitle>"
         Then User Verifies "<Validation>" Is Visible Under The "Application title" Textbox
         When User Clicks On The "Search" Button
         Then User See "No results found." On The Page
+        Then User Sees Notification Banner "Important No application list entries found Try different filters"
+        # Search By Standard Applicant Code
+        Then User Selects "<OptionTextStandardApplicantCode>" From The Textbox "Standard applicant code" Autocomplete By Typing "<SearchTextStdApplicantCode>"
+        Then User Verifies "<Validation>" Is Visible Under The "Standard applicant code" Textbox
+        When User Clicks On The "Search" Button
+        Then User See "No results found." On The Page
+        Then User Sees Notification Banner "Important No application list entries found Try different filters"
         Examples:
-            | OptionTextApplicationTitle | SearchTextAppTitle | Validation       |
-            |                            | Extracts           | No results found |
+            | OptionTextApplicationTitle | SearchTextAppTitle | Validation       | OptionTextStandardApplicantCode | SearchTextStdApplicantCode |
+            |                            | Extracts           | No results found |                                 | BGAB                       |
