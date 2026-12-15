@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { ReferenceCodeSearchBase } from '../shared/reference-code-search.base';
 import { ReferenceDataSearchComponent } from '../shared/reference-data-search.component';
@@ -21,9 +22,11 @@ import { ResultCodesApi } from '@openapi';
 })
 export class ResultCodesComponent extends ReferenceCodeSearchBase<ResultCodeRow> {
   private readonly api = inject(ResultCodesApi);
+  private readonly router = inject(Router);
   readonly columns: TableColumn[] = [
     { header: 'Code', field: 'code', sortable: true },
     { header: 'Title', field: 'title', sortable: true },
+    { header: 'Actions', field: 'actions', sortable: false },
   ];
 
   constructor() {
@@ -32,7 +35,22 @@ export class ResultCodesComponent extends ReferenceCodeSearchBase<ResultCodeRow>
       store: inject(ResultCodesStateService),
       loadPage: (request) => this.api.getResultCodes(request),
       sortKey: (key) => (key === 'title' ? 'title' : 'code'),
-      toRow: (item) => ({ code: item.resultCode, title: item.title }),
+      toRow: (item) => ({
+        code: item.resultCode,
+        title: item.title,
+        resultCodeId: item.id,
+      }),
     });
+  }
+
+  view(row: ResultCodeRow): void {
+    if (!row.resultCodeId) {
+      return;
+    }
+
+    void this.router.navigate([
+      '/reference-data/result-codes',
+      row.resultCodeId,
+    ]);
   }
 }

@@ -138,6 +138,7 @@ describe('Reference data navigation', () => {
     );
     expect(current).toHaveLength(1);
     expect(current?.[0].textContent?.trim()).toBe('Result codes');
+    expect(current?.[0].getAttribute('aria-current')).toBe('page');
   });
 
   it('opens Court locations and highlights only its navigation link', async () => {
@@ -158,19 +159,26 @@ describe('Reference data navigation', () => {
     expect(current?.[0].textContent?.trim()).toBe('Court locations');
   });
 
-  it('marks Application codes as the current section on its details page', async () => {
-    const harness = await RouterTestingHarness.create(
+  it.each([
+    [
+      'Application codes',
       '/reference-data/application-codes/17?date=2025-03-12',
-    );
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    const current = harness.routeNativeElement?.querySelectorAll(
-      'nav a[aria-current]',
-    );
-    expect(current).toHaveLength(1);
-    expect(current?.[0].textContent?.trim()).toBe('Application codes');
-    expect(current?.[0].getAttribute('aria-current')).toBe('true');
-  });
+    ],
+    ['Result codes', '/reference-data/result-codes/17'],
+  ])(
+    'marks %s as the current section on its details page',
+    async (label, path) => {
+      const harness = await RouterTestingHarness.create(path);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      const current = harness.routeNativeElement?.querySelectorAll(
+        'nav a[aria-current]',
+      );
+      expect(current).toHaveLength(1);
+      expect(current?.[0].textContent?.trim()).toBe(label);
+      expect(current?.[0].getAttribute('aria-current')).toBe('true');
+    },
+  );
 
   it('has no accessibility violations in the section layout', async () => {
     const harness = await RouterTestingHarness.create('/reference-data');

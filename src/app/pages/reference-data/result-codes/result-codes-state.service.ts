@@ -6,7 +6,11 @@ import type {
 } from '../shared/reference-code-search.base';
 import { ReferenceDataSearchState } from '../shared/reference-data-search-state';
 
-export type ResultCodeRow = { code: string; title: string };
+export type ResultCodeRow = {
+  code: string;
+  title: string;
+  resultCodeId?: number;
+};
 
 @Injectable({ providedIn: 'root' })
 export class ResultCodesStateService extends ReferenceDataSearchState<

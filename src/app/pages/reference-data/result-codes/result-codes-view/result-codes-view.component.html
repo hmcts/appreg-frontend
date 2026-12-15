@@ -1,0 +1,52 @@
+<app-breadcrumbs
+  [items]="[
+    {
+      label: 'Result codes',
+      link: '/reference-data/result-codes',
+    },
+  ]"
+/>
+
+@if (error()) {
+  <app-error-summary [items]="[{ text: error() }]" />
+}
+
+<h1 class="govuk-heading-xl">Result code details</h1>
+
+<div class="govuk-grid-row">
+  <section class="govuk-grid-column-one-half">
+    <h2 class="govuk-heading-l">Result code</h2>
+    <dl class="govuk-summary-list">
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Code</dt>
+        <dd class="govuk-summary-list__value">
+          {{ summaryListValues().code }}
+        </dd>
+      </div>
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Title</dt>
+        <dd class="govuk-summary-list__value">
+          {{ summaryListValues().title }}
+        </dd>
+      </div>
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Wording</dt>
+        <dd class="govuk-summary-list__value">
+          {{ summaryListValues().wording }}
+        </dd>
+      </div>
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Start date</dt>
+        <dd class="govuk-summary-list__value">
+          {{ summaryListValues().startDate }}
+        </dd>
+      </div>
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">End date</dt>
+        <dd class="govuk-summary-list__value">
+          {{ summaryListValues().endDate }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+</div>
