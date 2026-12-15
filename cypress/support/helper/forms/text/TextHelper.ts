@@ -53,18 +53,12 @@ export class TextHelper {
    * @param errorMessage The expected error message text
    */
   static verifyFieldError(fieldLabel: string, errorMessage: string): void {
-    TextElement.getTextByContent(fieldLabel)
-      .filter('label, legend')
-      .first()
-      .closest('fieldset, div')
-      .then(($container) => {
-        const $errorMsg = $container.find('[class*="error"]');
-
-        if ($errorMsg.length === 0) {
-          throw new Error(`No error message found for field "${fieldLabel}"`);
-        }
-
-        const errorText = $errorMsg.text().trim();
+    TextElement.getTextByContent(fieldLabel, 'label, legend')
+      .closest('fieldset, .govuk-form-group')
+      .find('.govuk-error-message')
+      .should('be.visible')
+      .and(($errorMessage) => {
+        const errorText = $errorMessage.text().trim();
         const normalizedError = StringUtils.normalizeText(errorText);
         const cleanedText = normalizedError
           .replace(/^(Error:|Error\s*)/i, '')

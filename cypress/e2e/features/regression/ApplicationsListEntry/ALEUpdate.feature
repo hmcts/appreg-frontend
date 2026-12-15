@@ -191,8 +191,8 @@ Feature: Applications List Entry Update
             | feeStatuses.0.paymentStatus                   | <paymentStatus>                     |
             | feeStatuses.0.statusDate                      | <statusDate>                        |
             | hasOffsiteFee                                 | false                               |
-            | caseReference                                 | CASEE1{RANDOM}                      |
-            | accountNumber                                 | ACCSE1{RANDOM}                      |
+            | caseReference                                 | CASEE1{SCENARIO_ID}                 |
+            | accountNumber                                 | ACCSE1{SCENARIO_ID}                 |
             | notes                                         | Entry search person person          |
             | lodgementDate                                 | todayiso                            |
         Then User Verify Response Status Code Should Be "201"
@@ -207,8 +207,8 @@ Feature: Applications List Entry Update
             | todaydisplay | 10:20 | Leeds Combined Court Centre Set 7 | Applications to review at Test_{SCENARIO_ID} | 1       | OPEN   |
         # Search and Open Created Application List Entry
         When User Clicks "Select" Then "Open" Link From Menu In Row Of Table "Entries" With:
-            | Sequence number | Account number | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
-            | 1               | ACCSE1{RANDOM} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
+            | Sequence number | Account number      | Applicant                  | Respondent                | Postcode | Title                      | Fee | Resulted |
+            | 1               | ACCSE1{SCENARIO_ID} | Henry Taylor {SCENARIO_ID} | Emily Clark {SCENARIO_ID} | BS15 5AA | Condemnation of Unfit Food | Yes |          |
         Then User Sees Title of Page Contains "Applications list entry update"
         Then User Sees Page Heading "Applications list entry update"
         Then User See "Summary of application list entry" On The Page
@@ -223,9 +223,9 @@ Feature: Applications List Entry Update
         Then User Should See The Text "Attends to make a statutory declaration that henceforth the applicant will be known as " In The Accordion "Wording"
         Then User Should See Summary List Row With Key "Fee reference" And Value "CO7.2"
         Examples:
-            | paymentStatus | statusDate | paymentReference |
-            | DUE           | todayiso   |                  |
-            | UNDERTAKEN    | todayiso   | PAY-E5-{RANDOM}  |
+            | paymentStatus | statusDate | paymentReference     |
+            | DUE           | todayiso   |                      |
+            | UNDERTAKEN    | todayiso   | PAY-E5-{SCENARIO_ID} |
 
     @applicationListEntry @regression @ARCPOC-1707 @ARCPOC-1950 @ARCPOC-1971
     Scenario Outline: Prevent Application Code Changes for an ALE with a Fee Status of PAID or REMITTED
