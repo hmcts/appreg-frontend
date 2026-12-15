@@ -1,6 +1,6 @@
 Feature: Application List - Export Failed Bulk Upload With Original Data And Validation Errors
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1506 @ARCPOC-1971
+    @regression @applicationsList @applicationListEntry @ARCPOC-1506 @ARCPOC-1971 @ARCPOC-582
     Scenario Outline: Application List - Export Multiple Bulk Upload Validation Errors For Modernised Respondent Data Row Values
         # Application List Setup
         Given User Authenticates Via API As "<User>"
@@ -32,8 +32,8 @@ Feature: Application List - Export Failed Bulk Upload With Original Data And Val
         Then User Sees Validation Error Banner "Bulk upload failed" Containing "The bulk upload could not be completed. See the table below for more details. Please re-try the upload once these errors have been resolved"
         # Verify Error Details (Add all the rows from the CSV to the table)
         Then User Should See Row In Table With Values:
-            | Error type | Row | Affected column         | Message                    | Applicant | Address line 1              | Rejected value |
-            | Data error | 2   | Standard applicant code | Applicant code is required | —         | Organisation Address Line 1 | —              |
+            | CSV row | Applicant code | Errors                     | Status           |
+            | 2       |                | Applicant code is required | Needs correction |
         Then User Should See The Button "Export the file with errors shown" Is Enabled
         Given User Has No Downloaded CSVs
         # Export Bulk Upload Errors

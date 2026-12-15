@@ -3,17 +3,34 @@
 import { ComparisonUtils } from '../../utils/ComparisonUtils';
 import { StringUtils } from '../../utils/StringUtils';
 import { TestDataGenerator } from '../../utils/TestDataGenerator';
+import { ApiBaseHelper } from '../api/apiBase/ApiBaseHelper';
 
 export class PopupWindowHelper {
   private static popupUrl: string | undefined;
+  private static readonly popupStorage = new Map<string, string>();
 
   static captureNextPopup(): void {
     PopupWindowHelper.popupUrl = undefined;
+    PopupWindowHelper.popupStorage.clear();
 
     cy.window().then((window) => {
       const popup = {
         focus: cy.stub().as('popupWindowFocus'),
-      } as unknown as Window;
+        closed: false,
+        close() {
+          this.closed = true;
+        },
+        location: {
+          replace(url: string) {
+            PopupWindowHelper.popupUrl = url;
+          },
+        },
+        sessionStorage: {
+          setItem(key: string, value: string) {
+            PopupWindowHelper.popupStorage.set(key, value);
+          },
+        },
+      };
 
       cy.stub(window, 'open')
         .as('popupWindowOpen')
@@ -25,9 +42,13 @@ export class PopupWindowHelper {
   }
 
   static verifyUrlContains(expectedUrlFragment: string): void {
-    cy.then(() => {
-      expect(PopupWindowHelper.popupUrl).to.include(expectedUrlFragment);
-    });
+    ApiBaseHelper.resolveEndpointPlaceholders(expectedUrlFragment).then(
+      (resolvedFragment) => {
+        cy.get('@popupWindowOpen').should(() => {
+          expect(PopupWindowHelper.popupUrl).to.include(resolvedFragment);
+        });
+      },
+    );
   }
 
   static verifyWindowName(expectedName: string): void {
@@ -39,12 +60,27 @@ export class PopupWindowHelper {
   }
 
   static visitCapturedPopup(): void {
-    cy.then(() => {
-      expect(PopupWindowHelper.popupUrl, 'captured popup URL').to.be.a(
-        'string',
-      );
-      return cy.visit(PopupWindowHelper.popupUrl as string);
-    });
+    cy.get('@popupWindowOpen')
+      .should(() => {
+        expect(PopupWindowHelper.popupUrl, 'captured popup URL')
+          .to.be.a('string')
+          .and.have.length.greaterThan(0);
+      })
+      .then(() => {
+        return cy.visit(PopupWindowHelper.popupUrl as string, {
+          onBeforeLoad(window) {
+            for (const [key, value] of PopupWindowHelper.popupStorage) {
+              window.sessionStorage.setItem(key, value);
+            }
+          },
+        });
+      });
+  }
+
+  static verifyApplicationCount(count: number): void {
+    cy.get('.app-print-preview')
+      .find('.app-print-preview-entry')
+      .should('have.length', count);
   }
 
   static verifyTitle(expectedTitle: string): void {

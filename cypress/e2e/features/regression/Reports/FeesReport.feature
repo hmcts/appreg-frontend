@@ -1,6 +1,6 @@
 Feature: Fees Report
 
-  @regression @reports @ARCPOC-381 @ARCPOC-245 @ARCPOC-1971
+  @regression @reports @ARCPOC-381 @ARCPOC-245 @ARCPOC-1971 @ARCPOC-1998
   Scenario: Fee Report - Download Report for Courts
     Given User Has No Downloaded CSVs
     When User Signs In With Microsoft SSO As "user1"
@@ -15,7 +15,7 @@ Feature: Fees Report
     Then User Sees Validation Error Banner "There is a problem Enter date from Enter date to"
     When User Set Date Field "Date from" To "27/02/2026"
     When User Set Date Field "Date to" To "27/03/2026"
-    Then User Enters "APP001" Into The "Standard applicant code" Textbox
+    Then User Selects "BGAS" From The Textbox "Standard applicant code" Autocomplete By Typing "BG"
     Then User Enters "Smith" Into The "Applicant surname or organisation name" Textbox
     Then User Selects "Cardiff Crown Court Set 4" From The Textbox "Court" Autocomplete By Typing "Cardiff"
     When User Clicks On The "Download CSV" Button
@@ -42,7 +42,7 @@ Feature: Fees Report
       | CSVFileName          |
       | fees-report-todayiso |
 
-  @regression @reports @ARCPOC-381 @ARCPOC-245 @SC2
+  @regression @reports @ARCPOC-381 @ARCPOC-245 @SC2 @ARCPOC-1998
   Scenario: Fee Report - Download Report for Criminal Justice Area
     Given User Has No Downloaded CSVs
     When User Signs In With Microsoft SSO As "user1"
@@ -53,7 +53,7 @@ Feature: Fees Report
     When User Set Date Field "Date from" To "27/02/2026"
     When User Set Date Field "Date to" To "27/03/2026"
     Then User Selects "London" From The Textbox "Criminal Justice Area" Autocomplete By Typing "01"
-    Then User Enters "APP001" Into The "Standard applicant code" Textbox
+    Then User Selects "BGAS" From The Textbox "Standard applicant code" Autocomplete By Typing "BG"
     Then User Enters "Smith" Into The "Applicant surname or organisation name" Textbox
     When User Clicks On The "Download" Button
     Then User Verifies CSV "<CSVFileName>" Is Downloaded
@@ -79,7 +79,7 @@ Feature: Fees Report
       | CSVFileName          |
       | fees-report-todayiso |
 
-  @regression @reports @ARCPOC-1401
+  @regression @reports @ARCPOC-1401 @ARCPOC-1998
   Scenario: Fees Report - verify "Clear search" button functionality
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Reports"
@@ -90,7 +90,7 @@ Feature: Fees Report
     When User Toggles The Accordion "Advanced filters"
     When User Set Date Field "Date from" To "27/02/2026"
     When User Set Date Field "Date to" To "27/03/2026"
-    Then User Enters "APP001" Into The "Standard applicant code" Textbox
+    Then User Selects "BGAS" From The Textbox "Standard applicant code" Autocomplete By Typing "BG"
     Then User Enters "Smith" Into The "Applicant surname or organisation name" Textbox
     Then User Selects "Cardiff Crown Court Set 4" From The Textbox "Court" Autocomplete By Typing "Cardiff"
     When User Clicks On The "Clear filters" Button
@@ -100,7 +100,7 @@ Feature: Fees Report
     Then User Verifies The "Standard applicant code" Textbox Is Empty
     Then User Verifies The "Applicant surname or organisation name" Textbox Is Empty
 
-  @regression @reports @ARCPOC-1401
+  @regression @reports @ARCPOC-1401 @ARCPOC-1998
   Scenario: Fees Report - verify "Clear search" button functionality (CJA + Other location)
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Reports"
@@ -111,7 +111,7 @@ Feature: Fees Report
     When User Toggles The Accordion "Advanced filters"
     When User Set Date Field "Date from" To "27/02/2026"
     When User Set Date Field "Date to" To "27/03/2026"
-    Then User Enters "APP001" Into The "Standard applicant code" Textbox
+    Then User Selects "BGAS" From The Textbox "Standard applicant code" Autocomplete By Typing "BG"
     Then User Enters "Smith" Into The "Applicant surname or organisation name" Textbox
     Then User Selects "London" From The Textbox "Criminal Justice Area" Autocomplete By Typing "01"
     Then User Enters "Other location 1" Into The "Other location description" Textbox
