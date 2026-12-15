@@ -5,21 +5,10 @@
   "cucumberautocomplete.strictGherkinValidation": true,
   "cucumberautocomplete.smartSnippets": true,
   "cucumberautocomplete.stepsInvariants": true,
+
   "axe-linter.exclude": ["cypress/reports/**", "out-tsc/**", "node_modules/**"],
+
   "editor.formatOnSave": true,
-  "editor.inlineSuggest.enabled": true,
-  "editor.quickSuggestions": {
-    "comments": "on",
-    "strings": "on",
-    "other": "on"
-  },
-  "editor.suggestOnTriggerCharacters": true,
-  "github.copilot.enable": {
-    "*": true,
-    "plaintext": false,
-    "markdown": false,
-    "scminput": false
-  },
   "[html]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
@@ -27,7 +16,7 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[typescript]": {
-    "editor.defaultFormatter": "vscode.typescript-language-features"
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[scss]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -41,17 +30,7 @@
   },
   // Make extension use workspace node_modules (ESLint extension does this automatically if installed)
   "eslint.nodePath": "",
-  "eslint.workingDirectories": [
-    {
-      "mode": "auto"
-    }
-  ],
+  "eslint.workingDirectories": [{ "mode": "auto" }],
   // If using TypeScript/TS Server, prefer workspace version:
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "files.autoSave": "onFocusChange",
-  "github.copilot.chat.codesearch.enabled": true,
-  "github.copilot.chat.generateTests.codeLens": true,
-  "vscode-openai.defaultModel": "omni-moderation-latest",
-  "workbench.commandPalette.experimental.suggestCommands": true,
-  "chatgpt.runCodexInWindowsSubsystemForLinux": true
+  "typescript.tsdk": "node_modules/typescript/lib"
 }
