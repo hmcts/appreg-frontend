@@ -2,7 +2,7 @@ import { ErrorSummaryElement } from '../../../pageobjects/generic/errorsummary/E
 import { StringUtils } from '../../../utils/StringUtils';
 
 export class ErrorSummaryHelper {
-  static verifyErrorSummaryIsVisible(messageText: string) {
+  static verifyErrorSummaryIsVisible(messageText: string): void {
     const expectedText = StringUtils.normalizeText(messageText);
 
     ErrorSummaryElement.getErrorSummary()
