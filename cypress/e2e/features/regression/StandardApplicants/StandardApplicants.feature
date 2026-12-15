@@ -52,7 +52,7 @@ Feature: Standard Applicants
             | TableName           |
             | Standard applicants |
 
-    @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1971
+    @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1971 @ARCPOC-1998
     Scenario Outline: Verify Standard Applicant Search functionality
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
@@ -76,25 +76,23 @@ Feature: Standard Applicants
         Then User Should See The Button "Actions" Is Enabled
         When User Clicks "Actions" Then Sees The Caption Menu With Options "Export CSV, Print PDF" In Table "<TableName>"
         When User Clicks On The "Clear search" Button
-        Then User Enters "<Code>" Into The "Code" Textbox
-        Then User Enters "<Name>" Into The "Standard applicant name" Textbox
+        Then User Selects "<Code>" From The Textbox "Code" Autocomplete By Typing "<PartialCode>"
+        Then User Selects "<Name>" From The Textbox "Standard applicant name" Autocomplete By Typing "<PartialName>"
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
         Then User Should See Table "<TableName>" Has Rows
-        # BGAS is an active base CSDS record, not an environment-specific test applicant.
         Examples:
-            | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        |
-            | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited |
+            | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        | PartialCode | PartialName         |
+            | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited | BGA         | British Gas Trading |
 
-    @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971
+    @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2025 @ARCPOC-1998
     Scenario: View a Standard Applicant in read-only mode
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
         Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Title of Page Contains "Standard applicants"
         Then User Sees Page Heading "Standard applicants"
-        Then User Enters "BGAS" Into The "Code" Textbox
-        When User Clicks On The "Search" Button
+        Then User Selects "BGAS" From The Textbox "Code" Autocomplete By Typing "BG"
         Then User Should See The Table "Standard applicants"
         Then User Should See Table "Standard applicants" Has Rows
         And User Should See Row In Table "Standard applicants" With Values:
@@ -110,7 +108,7 @@ Feature: Standard Applicants
         And User Should See Summary List Row With Key "Standard applicant name" And Value "British Gas Trading Limited"
         And User Should See Summary List Row With Key "Use from" And Value "1 Jun 2016"
 
-    @regression @standardApplicants @ARCPOC-243 @ARCPOC-1613 @ARCPOC-1774 @ARCPOC-1823 @ARCPOC-1971
+    @regression @standardApplicants @ARCPOC-243 @ARCPOC-1613 @ARCPOC-1774 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-1998
     Scenario: Export Standard Applicants as a CSV
         Given User Has No Downloaded CSVs
         When User Signs In With Microsoft SSO As "user1"
@@ -133,8 +131,8 @@ Feature: Standard Applicants
         And User Should Not See The Button "Actions"
         When User Clicks On The "Clear search" Button
         # Search and export CSV with combined code and name filters
-        Then User Enters "BGAS" Into The "Code" Textbox
-        Then User Enters "British Gas" Into The "Standard applicant name" Textbox
+        Then User Selects "BGAS" From The Textbox "Code" Autocomplete By Typing "BG"
+        Then User Selects "British Gas Trading Limited" From The Textbox "Standard applicant name" Autocomplete By Typing "British Gas"
         When User Clicks On The "Search" Button
         Then User Should See The Table "Standard applicants"
         Then User Should See Table "Standard applicants" Header "Code" Has Sort Order "ascending"
@@ -150,7 +148,7 @@ Feature: Standard Applicants
             | Use To         |
         And User Verifies Latest Downloaded CSV Contains Text "BGAS"
 
-    @regression @standardApplicants @ARCPOC-242 @ARCPOC-1823 @ARCPOC-1971
+    @regression @standardApplicants @ARCPOC-242 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-1998
     Scenario: Print Standard Applicants as a PDF
         Given User Has No Downloaded PDFs
         When User Signs In With Microsoft SSO As "user1"
@@ -158,7 +156,7 @@ Feature: Standard Applicants
         Then User Sees Title of Page Contains "Standard applicants"
         Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
-        Then User Enters "BGAS" Into The "Code" Textbox
+        Then User Selects "BGAS" From The Textbox "Code" Autocomplete By Typing "BG"
         When User Clicks On The "Search" Button
         Then User Should See The Table "Standard applicants"
         Then User Should See Table "Standard applicants" Header "Code" Has Sort Order "ascending"

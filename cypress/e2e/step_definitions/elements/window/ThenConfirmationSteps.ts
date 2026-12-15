@@ -25,6 +25,13 @@ Then('User Should See Pop Up Window Heading {string}', (heading: string) => {
   PopupWindowHelper.verifyHeading(heading);
 });
 
+Then(
+  'User Should See {int} Application In The Pop Up Window',
+  (count: number) => {
+    PopupWindowHelper.verifyApplicationCount(count);
+  },
+);
+
 Then('User Closes The Pop Up Window', () => {
   PopupWindowHelper.closeCapturedPopup();
 });

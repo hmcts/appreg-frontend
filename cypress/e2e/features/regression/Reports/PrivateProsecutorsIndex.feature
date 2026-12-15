@@ -1,6 +1,6 @@
 Feature: Private prosecutors index Report
 
-    @regression @reports @ARCPOC-250 @ARCPOC-1971
+    @regression @reports @ARCPOC-250 @ARCPOC-1971 @ARCPOC-1998
     Scenario: Private prosecutors index Report - Render report filters
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reports"
@@ -24,8 +24,8 @@ Feature: Private prosecutors index Report
         Then User Should See The Textbox "Criminal justice area"
         Then User Should See The Textbox "Other location description"
 
-    @regression @reports @ARCPOC-250
-    Scenario: Private prosecutors index Report - Validate required dates and location exclusivity
+    @regression @reports @ARCPOC-250 @ARCPOC-1998
+    Scenario: Private prosecutors index Report - Validate required dates and location exclusivity; Standard applicant code autocomplete no results
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reports"
         Then User Verify The Page URL Contains "/reports"
@@ -49,8 +49,10 @@ Feature: Private prosecutors index Report
         Then User Enters "Annex" Into The "Other location description" Textbox
         Then User Should See The Textbox "Court" Is Disabled
         Then User Should See The Textbox "Criminal justice area" Is Enabled
+        Then User Selects " " From The Textbox "Standard applicant name" Autocomplete By Typing "ZZZNOAPPLICANT"
+        Then User Verifies "No results found" Is Visible Under The "Standard applicant name" Textbox
 
-    @regression @reports @ARCPOC-250
+    @regression @reports @ARCPOC-250 @ARCPOC-1998
     Scenario: Private prosecutors index Report - Download completed CSV
         Given User Has No Downloaded CSVs
         When User Signs In With Microsoft SSO As "user1"
@@ -61,6 +63,7 @@ Feature: Private prosecutors index Report
         When User Set Date Field "Date from" To "27/02/2026"
         When User Set Date Field "Date to" To "27/03/2026"
         When User Toggles The Accordion "Advanced filters"
+        Then User Selects "British Gas Trading Limited" From The Textbox "Standard applicant name" Autocomplete By Typing "British"
         Then User Enters "Annex" Into The "Other location description" Textbox
         Then User Should See The Textbox "Court" Is Disabled
         Then User Selects "London" From The Textbox "Criminal justice area" Autocomplete By Typing "01"
@@ -91,7 +94,7 @@ Feature: Private prosecutors index Report
             | CSVFileName                               |
             | private-prosecutors-index-report-todayiso |
 
-    @regression @reports @ARCPOC-1401
+    @regression @reports @ARCPOC-1401 @ARCPOC-1998
     Scenario: Private prosecutors index Report - verify "Clear search" button functionality
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reports"
@@ -105,7 +108,7 @@ Feature: Private prosecutors index Report
         Then User Enters "Test org" Into The "Applicant organisation name" Textbox
         Then User Enters "Test first name" Into The "Applicant first name" Textbox
         Then User Enters "Smith" Into The "Applicant last name" Textbox
-        Then User Enters "John Smith" Into The "Standard applicant name" Textbox
+        Then User Selects "British Gas Trading Limited" From The Textbox "Standard applicant name" Autocomplete By Typing "British"
         Then User Enters "Res first name" Into The "Respondent first name" Textbox
         Then User Enters "Res surname" Into The "Respondent surname" Textbox
         Then User Enters "Res org" Into The "Respondent organisation" Textbox
@@ -122,7 +125,7 @@ Feature: Private prosecutors index Report
         Then User Verifies The "Respondent surname" Textbox Is Empty
         Then User Verifies The "Respondent organisation" Textbox Is Empty
 
-    @regression @reports @ARCPOC-1401
+    @regression @reports @ARCPOC-1401 @ARCPOC-1998
     Scenario: Private prosecutors index Report - verify "Clear search" button functionality (CJA + Other location)
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reports"
@@ -136,7 +139,7 @@ Feature: Private prosecutors index Report
         Then User Enters "Test org" Into The "Applicant organisation name" Textbox
         Then User Enters "Test first name" Into The "Applicant first name" Textbox
         Then User Enters "Smith" Into The "Applicant last name" Textbox
-        Then User Enters "John Smith" Into The "Standard applicant name" Textbox
+        Then User Selects "British Gas Trading Limited" From The Textbox "Standard applicant name" Autocomplete By Typing "British"
         Then User Enters "Res first name" Into The "Respondent first name" Textbox
         Then User Enters "Res surname" Into The "Respondent surname" Textbox
         Then User Enters "Res org" Into The "Respondent organisation" Textbox
