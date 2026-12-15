@@ -90,7 +90,6 @@ export class ResultCodesViewComponent implements OnInit {
   private formatWording(wording: TemplateDetail): string {
     return (wording?.template ?? '')
       .replaceAll(String.raw`\{\{`, '{{')
-      .replaceAll(String.raw`\}\}`, '}}')
-      .replace(/\{\{[ \t]{0,50}[^{}\r\n]{1,256}[ \t]{0,50}\}\}/g, '*');
+      .replaceAll(String.raw`\}\}`, '}}');
   }
 }

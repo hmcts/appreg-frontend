@@ -76,7 +76,7 @@ describe('Result code details', () => {
     expect(values).toEqual([
       'TEST',
       'Test result',
-      'Adjourned until * at *.',
+      'Adjourned until {{ Date }} at {{ Location }}.',
       '1 Jan 2025',
       '31 Mar 2025',
     ]);
