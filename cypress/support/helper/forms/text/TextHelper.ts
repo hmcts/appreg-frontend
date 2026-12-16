@@ -13,6 +13,19 @@ export class TextHelper {
     TextElement.getText(selector).should('contain.text', expectedText);
   }
 
+  static verifyTextPresenceMatchingAny(
+    selector: string,
+    expectedTexts: string[],
+  ): void {
+    TextElement.getText(selector).should(($element) => {
+      const actualText = $element.text();
+      expect(
+        expectedTexts.some((expectedText) => actualText.includes(expectedText)),
+        `Text includes one of: ${expectedTexts.join(' or ')}`,
+      ).to.equal(true);
+    });
+  }
+
   /**
    * Verifies that the page title contains the expected text
    */

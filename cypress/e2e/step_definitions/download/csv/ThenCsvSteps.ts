@@ -12,6 +12,10 @@ Then('User Clears Downloaded CSVs', () => {
   CsvDownloadHelper.clearDownloadsFolder();
 });
 
+Then('No Report Is Downloaded', () => {
+  CsvDownloadHelper.verifyNoCsvDownloaded();
+});
+
 Then(
   'User Verifies The Downloaded CSV Has Headers In Row {int}:',
   (row: number, dataTable: DataTable) => {

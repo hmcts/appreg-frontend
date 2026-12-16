@@ -45,11 +45,14 @@ Feature: Duration Report
       | Duration Hours        |
       | Duration Minutes      |
     Then User Clears Downloaded CSVs
+    Then User Should See Row In Table "Recently completed reports" With Values:
+      | Report type | Completed                   |
+      | Duration    | todaydisplay at timenowhhmm |
     Examples:
       | CSVFileName              |
       | duration-report-todayiso |
 
-  @regression @reports @ARCPOC-249
+  @regression @reports @ARCPOC-249 @tp
   Scenario Outline: Duration Report - Download Report for CJA and Other Location
     Given User Has No Downloaded CSVs
     When User Signs In With Microsoft SSO As "user1"
@@ -76,6 +79,9 @@ Feature: Duration Report
       | Duration Hours        |
       | Duration Minutes      |
     Then User Clears Downloaded CSVs
+    Then User Should See Row In Table "Recently completed reports" With Values:
+      | Report type | Completed                   |
+      | Duration    | todaydisplay at timenowhhmm |
     Examples:
       | CSVFileName              |
       | duration-report-todayiso |
