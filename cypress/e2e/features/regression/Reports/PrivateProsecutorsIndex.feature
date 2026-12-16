@@ -90,6 +90,9 @@ Feature: Private prosecutors index Report
             | Result 4                     |
             | Application Notes            |
         Then User Clears Downloaded CSVs
+        Then User Should See Row In Table "Recently completed reports" With Values:
+            | Report type               | Completed                   |
+            | Private prosecutors index | todaydisplay at timenowhhmm |
         Examples:
             | CSVFileName                               |
             | private-prosecutors-index-report-todayiso |

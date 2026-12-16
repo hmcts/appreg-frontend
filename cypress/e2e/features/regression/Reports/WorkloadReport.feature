@@ -100,6 +100,9 @@ Feature: Workload Report
       | Official                |
       | Auto Closed             |
     Then User Clears Downloaded CSVs
+    Then User Should See Row In Table "Recently completed reports" With Values:
+      | Report type | Completed                   |
+      | Workload    | todaydisplay at timenowhhmm |
     Examples:
       | CSVFileName              |
       | workload-report-todayiso |

@@ -1,11 +1,33 @@
 /// <reference types="cypress" />
 
 import { DOWNLOAD_CONSTANTS } from '../../../constants/ProjectConstants';
+import { ButtonHelper } from '../../forms/button/ButtonHelper';
 import { BaseDownloadHelper } from '../BaseDownloadHelper';
 
 export class CsvDownloadHelper extends BaseDownloadHelper {
   static listCsvFiles(): Cypress.Chainable<string[]> {
     return this.listFiles('listCsvFiles');
+  }
+
+  static verifyNoCsvDownloaded(): Cypress.Chainable<string[]> {
+    return this.listCsvFiles().should('be.empty');
+  }
+
+  static closePreviewAndReturnToReports(): void {
+    cy.location('pathname').should('match', /^\/reports\/[^/]+\/preview$/);
+    cy.window().then((window) => {
+      cy.stub(window, 'close').as('reportPreviewClose');
+    });
+    ButtonHelper.clickButton('Close preview');
+    cy.get('@reportPreviewClose').should('have.been.calledOnce');
+
+    // Cypress visits the popup URL in the Reports window.
+    cy.go('back');
+    cy.location('pathname').should('eq', '/reports');
+  }
+
+  static monitorReportDownloads(): Cypress.Chainable<string[]> {
+    return this.listCsvFiles();
   }
 
   static getLatestCsvOrFail(): Cypress.Chainable<string> {

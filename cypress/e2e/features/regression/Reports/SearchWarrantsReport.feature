@@ -46,6 +46,9 @@ Feature: SearchWarrants Report
       | Application Code         |
       | Application Code Wording |
     Then User Clears Downloaded CSVs
+    Then User Should See Row In Table "Recently completed reports" With Values:
+      | Report type     | Completed                   |
+      | Search warrants | todaydisplay at timenowhhmm |
     Examples:
       | CSVFileName                     |
       | search-warrants-report-todayiso |
@@ -78,6 +81,9 @@ Feature: SearchWarrants Report
       | Application Code         |
       | Application Code Wording |
     Then User Clears Downloaded CSVs
+    Then User Should See Row In Table "Recently completed reports" With Values:
+      | Report type     | Completed                   |
+      | Search warrants | todaydisplay at timenowhhmm |
     Examples:
       | CSVFileName                     |
       | search-warrants-report-todayiso |

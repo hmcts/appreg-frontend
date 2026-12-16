@@ -39,6 +39,26 @@ export class TableSearch {
     );
   }
 
+  static getMatchingRow(
+    columnValues: Record<string, string>,
+    caption: string,
+  ): Cypress.Chainable<JQuery<HTMLElement>> {
+    return TableElement.getTableRows(caption)
+      .filter((_, row) => {
+        const $row = Cypress.$(row);
+        const headers = $row.closest('table').find('thead th');
+        const columnIndexMap = TableSearch.buildColumnIndexMap(headers);
+        return TableSearch.rowMatchesValues(
+          $row,
+          columnValues,
+          columnIndexMap,
+          caption,
+          false,
+        );
+      })
+      .first();
+  }
+
   /**
    * Searches through pages recursively
    */
@@ -137,6 +157,7 @@ export class TableSearch {
     columnValues: Record<string, string>,
     columnIndexMap: Record<string, number>,
     caption?: string,
+    logComparisons = true,
   ): boolean {
     let rowMatches = true;
 
@@ -155,6 +176,10 @@ export class TableSearch {
         parsedExpectedValue,
         2,
       );
+      rowMatches &&= matchResult.matches;
+      if (!logComparisons) {
+        continue;
+      }
 
       if (matchResult.matches) {
         switch (matchResult.matchType) {
@@ -176,7 +201,6 @@ export class TableSearch {
         cy.log(
           `✗ Mismatch in column "${columnName}": expected "${parsedExpectedValue}" (from "${expectedValue}"), found "${cellText}"`,
         );
-        rowMatches = false;
       }
     }
 
