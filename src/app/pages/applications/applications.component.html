@@ -307,13 +307,13 @@
             data-button-classes="govuk-button govuk-button--small govuk-button--primary table-caption__action-button"
           >
             <!-- Result selected -->
-            <button
-              type="button"
+            <a
               class="govuk-button moj-button-menu__item govuk-button--secondary"
-              (click)="onResultSelectedClick()"
+              href="/applications/result-selected"
+              (click)="onResultSelectedClick($event)"
             >
               Result selected
-            </button>
+            </a>
 
             <button
               type="button"
@@ -369,18 +369,18 @@
             Open
           </a>
         </div>
-      } @else {
-        <div data-module="moj-button-menu">
-          <button
-            type="button"
+      } @else if (canUpdateNotes(row)) {
+        <div>
+          <a
             class="govuk-button"
             [attr.aria-label]="
               'Update notes, row ' + (tableRows().indexOf(row) + 1)
             "
-            (click)="onUpdateNotesClick(row)"
+            [href]="updateNotesUrl(row)"
+            (click)="onUpdateNotesClick(row, $event)"
           >
             Update notes
-          </button>
+          </a>
         </div>
       }
     </ng-template>

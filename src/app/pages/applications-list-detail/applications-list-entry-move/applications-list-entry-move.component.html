@@ -126,14 +126,15 @@
 
     <ng-template #actionsTemplate let-row>
       <div class="govuk-button-group">
-        <!-- Open button (only when open) -->
-        <button
-          type="button"
-          class="govuk-button moj-button-menu__item govuk-button--primary"
-          (click)="onSelect(row)"
-        >
-          Select
-        </button>
+        @if (row.id) {
+          <a
+            class="govuk-button moj-button-menu__item govuk-button--primary"
+            [href]="moveConfirmUrl(row)"
+            (click)="onSelect(row, $event)"
+          >
+            Select
+          </a>
+        }
       </div>
     </ng-template>
   </app-sortable-table>

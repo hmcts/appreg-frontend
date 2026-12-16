@@ -24,13 +24,16 @@
   <ng-template #actionsTemplate let-row>
     @if (row.applicationCodeId) {
       <div class="govuk-button-group">
-        <button
-          type="button"
+        <a
           class="govuk-button moj-button-menu__item"
-          (click)="view(row)"
+          [routerLink]="[
+            '/reference-data/application-codes',
+            row.applicationCodeId,
+          ]"
+          [queryParams]="{ date: row.date }"
         >
           View<span class="govuk-visually-hidden"> {{ row.code }}</span>
-        </button>
+        </a>
       </div>
     } @else {
       <span>Details unavailable</span>

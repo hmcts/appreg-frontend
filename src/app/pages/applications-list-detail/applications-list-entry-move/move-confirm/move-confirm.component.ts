@@ -102,12 +102,19 @@ export class MoveConfirmComponent implements OnInit {
     return this.sortedRows().slice(start, start + this.pageSize);
   });
 
+  get canConfirmMove(): boolean {
+    const targetId = this.route.snapshot.queryParamMap?.get('targetListId');
+    return (
+      !!this.originalListId &&
+      !!this.targetList?.id &&
+      this.targetList.id !== this.originalListId &&
+      (!targetId || targetId === this.targetList.id) &&
+      this.entriesToMove.length > 0
+    );
+  }
+
   ngOnInit(): void {
-    if (
-      !this.originalListId ||
-      !this.targetList ||
-      !this.entriesToMove.length
-    ) {
+    if (!this.canConfirmMove) {
       this.goBack();
     }
   }
@@ -116,7 +123,7 @@ export class MoveConfirmComponent implements OnInit {
     const targetList = this.targetList;
     const listId = this.originalListId;
 
-    if (!targetList || !listId || !this.entriesToMove.length) {
+    if (!targetList || !listId || !this.canConfirmMove) {
       this.goBack();
       return;
     }

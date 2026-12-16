@@ -13,7 +13,9 @@
             {
               label: 'Close list',
               variant: 'secondary',
-              onClick: () => onCloseListClick(),
+              href: closeUrl(),
+              internal: true,
+              onClick: (event) => onCloseListClick(event),
             },
           ]
         : []

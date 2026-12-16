@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { ReferenceCodeSearchBase } from '../shared/reference-code-search.base';
 import { ReferenceDataSearchComponent } from '../shared/reference-data-search.component';
@@ -17,13 +17,12 @@ import { toApplicationCodeSortKey } from '@util/application-code-sort-map';
 @Component({
   selector: 'app-reference-application-codes',
   standalone: true,
-  imports: [ReferenceDataSearchComponent, HelpDetailsComponent],
+  imports: [RouterLink, ReferenceDataSearchComponent, HelpDetailsComponent],
   templateUrl: './application-codes.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApplicationCodesComponent extends ReferenceCodeSearchBase<ApplicationCodeRow> {
   private readonly api = inject(ApplicationCodesApi);
-  private readonly router = inject(Router);
   readonly columns: TableColumn[] = [
     { header: 'Code', field: 'code', sortable: true },
     { header: 'Title', field: 'title', sortable: true },
@@ -45,14 +44,5 @@ export class ApplicationCodesComponent extends ReferenceCodeSearchBase<Applicati
         date,
       }),
     });
-  }
-  view(row: ApplicationCodeRow): void {
-    if (!row.applicationCodeId) {
-      return;
-    }
-    void this.router.navigate(
-      ['/reference-data/application-codes', row.applicationCodeId],
-      { queryParams: { date: row.date } },
-    );
   }
 }

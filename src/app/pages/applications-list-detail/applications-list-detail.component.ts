@@ -1061,7 +1061,17 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onUpdateOfficialsButtonClick(): Promise<void> {
+  bulkActionUrl(action: string): string {
+    return this.router.serializeUrl(
+      this.router.createUrlTree(['/applications-list', this.id, action]),
+    );
+  }
+
+  async onUpdateOfficialsButtonClick(event?: MouseEvent): Promise<void> {
+    if (!handleActionLink(event)) {
+      return;
+    }
+
     if (!this.canModifyList()) {
       return;
     }
@@ -1092,7 +1102,11 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onResultButtonClick(): Promise<void> {
+  async onResultButtonClick(event?: MouseEvent): Promise<void> {
+    if (!handleActionLink(event)) {
+      return;
+    }
+
     if (!this.canModifyList()) {
       return;
     }
@@ -1152,7 +1166,11 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onUpdateFeeButtonClick(): Promise<void> {
+  async onUpdateFeeButtonClick(event?: MouseEvent): Promise<void> {
+    if (!handleActionLink(event)) {
+      return;
+    }
+
     if (!this.canModifyList()) {
       return;
     }
@@ -1213,7 +1231,11 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onMoveButtonClick(): Promise<void> {
+  async onMoveButtonClick(event?: MouseEvent): Promise<void> {
+    if (!handleActionLink(event)) {
+      return;
+    }
+
     if (!this.canModifyList()) {
       return;
     }
@@ -1264,6 +1286,8 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     // Set selected Ids as bulkUploadedEntryIds and then let existing function handle the rest
     this.detailSignalState.patch({
       selectedIds: new Set(this.bulkUploadedEntryIds),
+      isFilterSelection: false,
+      excludedEntryIds: new Set<string>(),
     });
 
     void this.onUpdateFeeButtonClick();

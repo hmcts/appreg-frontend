@@ -11,9 +11,10 @@ When(
       .click();
 
     cy.get('.moj-page-header-actions')
-      .contains('button.moj-button-menu__item', menuItemText)
+      .contains('.moj-button-menu__item', menuItemText)
       .should('be.visible')
-      .and('be.enabled')
+      .should('not.be.disabled')
+      .and('not.have.attr', 'aria-disabled', 'true')
       .click();
   },
 );

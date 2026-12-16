@@ -18,7 +18,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
   buildReferenceDateSearchErrors,
@@ -130,6 +130,7 @@ const initialStandardApplicantsState: StandardApplicantsState = {
   selector: 'app-standard-applicants',
   standalone: true,
   imports: [
+    RouterLink,
     ReactiveFormsModule,
     DateInputComponent,
     SuggestionsComponent,
@@ -149,7 +150,6 @@ const initialStandardApplicantsState: StandardApplicantsState = {
 export class StandardApplicants implements OnInit {
   private readonly envInjector = inject(EnvironmentInjector);
   private readonly saApi = inject(StandardApplicantsApi);
-  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly searchForm = inject(StandardApplicantsSearchFormService);
@@ -264,24 +264,14 @@ export class StandardApplicants implements OnInit {
     }
   }
 
-  async onViewClick(row: StandardApplicantRow): Promise<void> {
-    this.signalState.patch({
-      searchErrors: [],
-    });
-
+  validApplicantId(row: StandardApplicantRow): number | null {
     const id = row.standardApplicantId;
-    if (id === undefined || !Number.isSafeInteger(id) || id <= 0) {
-      this.signalState.patch({
-        searchErrors: [
-          { text: 'Failed to load standard applicant. No valid ID found' },
-        ],
-      });
-      return;
-    }
+    return id !== undefined && Number.isSafeInteger(id) && id > 0 ? id : null;
+  }
 
+  onViewClick(): void {
+    this.signalState.patch({ searchErrors: [] });
     this.persistSearchState();
-
-    await this.router.navigate([id], { relativeTo: this.route });
   }
 
   onExportButtonClick(): void {
