@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { axe } from 'jest-axe';
 import { Subject, of, throwError } from 'rxjs';
 
@@ -336,18 +336,13 @@ describe('Reference application codes', () => {
     component.search();
     component.form.controls.date.setValue('2024-01-01');
     fixture.detectChanges();
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), 'navigate')
-      .mockResolvedValue(true);
-    const button = fixture.nativeElement.querySelector(
-      'app-sortable-table button.govuk-button',
-    ) as HTMLButtonElement;
-    expect(button.textContent).toContain('View');
-    expect(button.textContent).toContain('TEST');
-    button.click();
-    expect(navigate).toHaveBeenCalledWith(
-      ['/reference-data/application-codes', 17],
-      { queryParams: { date: '2025-03-12' } },
+    const link = fixture.nativeElement.querySelector(
+      'app-sortable-table a.govuk-button',
+    );
+    expect(link.textContent).toContain('View');
+    expect(link.textContent).toContain('TEST');
+    expect(link.getAttribute('href')).toBe(
+      '/reference-data/application-codes/17?date=2025-03-12',
     );
   });
 

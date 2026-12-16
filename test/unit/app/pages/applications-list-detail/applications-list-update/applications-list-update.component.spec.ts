@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { ApplicationsListUpdateComponent } from '@components/applications-list-detail/applications-list-update/applications-list-update.component';
 import { ApplicationsListDetailState } from '@components/applications-list-detail/util/applications-list-detail.state';
@@ -28,7 +28,7 @@ import { ApplicationListRow } from '@util/types/application-list/types';
 describe('ApplicationsListUpdateComponent', () => {
   let component: ApplicationsListUpdateComponent;
   let fixture: ComponentFixture<ApplicationsListUpdateComponent>;
-  let router: Pick<Router, 'navigate'>;
+  let navigate: jest.SpiedFunction<Router['navigate']>;
   let patchState: jest.Mock;
   let setUpdateRequest: jest.Mock;
   let incrementSubmitAttempt: jest.Mock;
@@ -116,9 +116,6 @@ describe('ApplicationsListUpdateComponent', () => {
     patchState.mock.calls.at(-1)[0] as Partial<ApplicationsListDetailState>;
 
   beforeEach(async () => {
-    router = {
-      navigate: jest.fn().mockResolvedValue(true),
-    };
     patchState = jest.fn();
     setUpdateRequest = jest.fn();
     incrementSubmitAttempt = jest.fn();
@@ -134,11 +131,13 @@ describe('ApplicationsListUpdateComponent', () => {
           provide: ApplicationCodesApi,
           useValue: { getApplicationCodeByCodeAndDate: jest.fn() },
         },
-        { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: {} },
+        provideRouter([]),
       ],
     }).compileComponents();
 
+    navigate = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
     fixture = TestBed.createComponent(ApplicationsListUpdateComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('form', mkForm());
@@ -232,7 +231,7 @@ describe('ApplicationsListUpdateComponent', () => {
     component.onCloseListClick();
     expect(setUpdateRequest).not.toHaveBeenCalled();
     expect(incrementSubmitAttempt).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('disables Update while an update is pending', () => {
@@ -268,6 +267,8 @@ describe('ApplicationsListUpdateComponent', () => {
       {
         label: 'Close list',
         variant: 'secondary',
+        href: '/applications-list/list-1/close',
+        internal: true,
         onClick: expect.any(Function),
       },
     ]);
@@ -342,7 +343,7 @@ describe('ApplicationsListUpdateComponent', () => {
 
     component.onCloseListClick();
 
-    expect(router.navigate).toHaveBeenCalledWith(
+    expect(navigate).toHaveBeenCalledWith(
       ['/applications-list', 'list-1', 'close'],
       {
         state: expect.objectContaining({
@@ -363,7 +364,7 @@ describe('ApplicationsListUpdateComponent', () => {
   it('onCloseListClick does not navigate before the original list detail loads', () => {
     component.onCloseListClick();
 
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('onCloseListClick does not navigate when duration is 00:00', () => {
@@ -384,7 +385,7 @@ describe('ApplicationsListUpdateComponent', () => {
 
     component.onCloseListClick();
 
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
     expect(component.form().errors).toEqual({
       closeNotPermitted: {
         noClose: [CLOSE_MESSAGES.durationNonPositive],
@@ -422,7 +423,7 @@ describe('ApplicationsListUpdateComponent', () => {
 
     expect(incrementSubmitAttempt).toHaveBeenCalledTimes(1);
     expect(setUpdateRequest).toHaveBeenCalledTimes(1);
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('preserves the saved court ID when other list fields change', () => {
@@ -480,7 +481,7 @@ describe('ApplicationsListUpdateComponent', () => {
 
     expect(incrementSubmitAttempt).toHaveBeenCalledTimes(1);
     expect(setUpdateRequest).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
     expect(lastPatch()).toEqual({
       updateInvalid: true,
       errorHint: 'There is a problem',
@@ -501,7 +502,7 @@ describe('ApplicationsListUpdateComponent', () => {
     component.onUpdate();
 
     expect(setUpdateRequest).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
     expect(lastPatch()).toEqual({
       updateInvalid: true,
       errorHint: 'status invalid',

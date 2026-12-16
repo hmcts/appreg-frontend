@@ -2718,6 +2718,10 @@ describe('ApplicationsListDetail', () => {
         of(['entry-1', 'entry-2']) as never,
       );
       component.bulkUploadJobId.set('job-123');
+      patchDetailState({
+        isFilterSelection: true,
+        excludedEntryIds: new Set(['entry-1']),
+      });
 
       const updateFeeSpy = jest
         .spyOn(component, 'onUpdateFeeButtonClick')
@@ -2729,6 +2733,8 @@ describe('ApplicationsListDetail', () => {
         entriesApiStub.getBulkResultApplicationListEntriesByJobId,
       ).toHaveBeenCalledWith({ jobId: 'job-123' });
       expect(vm().selectedIds).toEqual(new Set(['entry-1', 'entry-2']));
+      expect(vm().isFilterSelection).toBe(false);
+      expect(vm().excludedEntryIds.size).toBe(0);
       expect(updateFeeSpy).toHaveBeenCalled();
     });
 

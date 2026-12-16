@@ -252,6 +252,16 @@ describe('MoveConfirmComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/applications-list']);
   });
 
+  it('returns to the move page when the confirmation link has no selection', async () => {
+    await createComponent({ navState: {} });
+
+    expect(routerStub.navigate).toHaveBeenCalledWith(
+      ['/applications-list', '10', 'move'],
+      { state: { entriesToMove: [] } },
+    );
+    expect(moveApplicationListEntriesMock).not.toHaveBeenCalled();
+  });
+
   it('goes back to the move page when a source list id exists', () => {
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 

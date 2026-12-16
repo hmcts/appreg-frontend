@@ -1583,6 +1583,22 @@ describe('ApplicationsComponent', () => {
     });
   });
 
+  it('leaves modified bulk and notes link clicks to the browser', async () => {
+    const event = new MouseEvent('click', { ctrlKey: true, cancelable: true });
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate');
+    bulkActionPreviewMock.mockClear();
+
+    await component.onResultSelectedClick(event);
+    await component.onUpdateNotesClick(
+      makeSelectedRow('entry-1', 'list-1'),
+      event,
+    );
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(bulkActionPreviewMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   describe('onUpdateNotesClick', () => {
     it('navigates to update-notes with the row application context', async () => {
       const router = TestBed.inject(Router);

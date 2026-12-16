@@ -31,10 +31,12 @@ describe('UpdateNotesComponent', () => {
   const entriesApiStub: jest.Mocked<
     Pick<
       ApplicationListEntriesApi,
+      | 'bulkActionPreview'
       | 'getApplicationListEntryFromClosedList'
       | 'updateClosedApplicationListEntry'
     >
   > = {
+    bulkActionPreview: jest.fn(),
     getApplicationListEntryFromClosedList: jest.fn(),
     updateClosedApplicationListEntry: jest.fn(),
   };
@@ -84,6 +86,33 @@ describe('UpdateNotesComponent', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('loads notes from the route without requesting a bulk preview when navigation state is missing', () => {
+    history.replaceState({}, '');
+    entriesApiStub.getApplicationListEntryFromClosedList.mockClear();
+
+    const directVisit = TestBed.createComponent(UpdateNotesComponent);
+    directVisit.detectChanges();
+
+    expect(
+      entriesApiStub.getApplicationListEntryFromClosedList,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      entriesApiStub.getApplicationListEntryFromClosedList,
+    ).toHaveBeenCalledWith({
+      listId: 'list-1',
+      entryId: 'entry-1',
+    });
+    expect(directVisit.componentInstance.hasLoadedEntry()).toBe(true);
+    expect(
+      directVisit.componentInstance.form.controls.applicationNotes.value,
+    ).toBe(entryDetail.notes);
+    expect(directVisit.componentInstance.context()).toMatchObject({
+      applicationCode: entryDetail.applicationCode,
+      title: null,
+    });
+    expect(entriesApiStub.bulkActionPreview).not.toHaveBeenCalled();
   });
 
   it('loads route ids, selected application context and existing application notes', () => {

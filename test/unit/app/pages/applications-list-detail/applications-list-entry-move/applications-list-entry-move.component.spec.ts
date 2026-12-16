@@ -438,6 +438,7 @@ describe('ApplicationsListEntryMoveComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(
       ['/applications-list', 'source-list-id', 'move', 'confirm'],
       {
+        queryParams: { targetListId: targetList.id },
         state: {
           entriesToMove,
           targetList,

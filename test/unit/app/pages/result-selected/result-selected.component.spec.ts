@@ -68,6 +68,18 @@ describe('ResultSelectedComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows the result page with no rows when opened without a selection', () => {
+    history.replaceState({}, '');
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    expect(component.rows).toEqual([]);
+    expect(
+      fixture.nativeElement.querySelector('app-result-wording-section'),
+    ).not.toBeNull();
+    expect(mockApi.bulkResultApplicationListEntries).not.toHaveBeenCalled();
+  });
+
   it('ngOnInit should set rows from history.state and default the removed-applications alert to false', () => {
     const sampleRows = [
       { id: 'r1', sequenceNumber: '1' },
