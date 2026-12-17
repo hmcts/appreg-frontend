@@ -246,6 +246,7 @@
       class="govuk-button govuk-button--secondary"
       type="button"
       data-module="govuk-button"
+      [disabled]="vm().isLoading"
       (click)="clearSearch()"
     >
       Clear search

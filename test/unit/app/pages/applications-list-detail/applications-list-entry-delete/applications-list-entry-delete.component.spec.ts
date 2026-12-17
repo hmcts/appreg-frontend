@@ -41,6 +41,8 @@ describe('ApplicationsListEntryDeleteComponent', () => {
   };
 
   beforeEach(async () => {
+    jest.mocked(apiStub.deleteApplicationListEntry).mockReset();
+    jest.mocked(routerStub.navigate).mockClear();
     (apiStub.getApplicationListEntries as jest.Mock).mockReturnValue(
       throwError(() => new Error('Load failed')),
     );
@@ -192,6 +194,54 @@ describe('ApplicationsListEntryDeleteComponent', () => {
     expect(routerStub.navigate).toHaveBeenCalledWith(
       ['/applications-list', 'list-id'],
       { queryParams: { deleteSuccess: true } },
+    );
+  });
+
+  it('allows one delete and disables confirmation while the request and redirect are pending', () => {
+    const response = new Subject<object>();
+    jest.mocked(apiStub.deleteApplicationListEntry).mockReturnValue(response);
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'app-review-confirm button',
+    );
+
+    expect(button.disabled).toBe(false);
+    button.click();
+    button.click();
+    fixture.detectChanges();
+
+    expect(apiStub.deleteApplicationListEntry).toHaveBeenCalledTimes(1);
+    expect(button.disabled).toBe(true);
+    expect(routerStub.navigate).not.toHaveBeenCalled();
+
+    response.next({});
+    response.complete();
+    fixture.detectChanges();
+
+    expect(button.disabled).toBe(true);
+    expect(routerStub.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses an application-specific message for a delete conflict', () => {
+    jest.mocked(apiStub.deleteApplicationListEntry).mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              detail: 'This list has entries or is in a non-deletable state.',
+            },
+          }),
+      ),
+    );
+
+    component.onDelete();
+
+    expect(routerStub.navigate).toHaveBeenCalledWith(
+      ['/applications-list', 'list-id'],
+      {
+        queryParams: { deleteSuccess: false },
+        state: { deleteError: 'The application could not be deleted.' },
+      },
     );
   });
 
