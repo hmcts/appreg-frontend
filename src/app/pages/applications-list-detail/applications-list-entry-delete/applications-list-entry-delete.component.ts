@@ -19,7 +19,7 @@ import { ReviewConfirmComponent } from '@components/review-confirm/review-confir
 import { TableComponent } from '@components/table/table.component';
 import { appListDetailColumns } from '@constants/application-list-detail-update/form-table-structure';
 import { ApplicationListEntriesApi, ApplicationListStatus } from '@openapi';
-import { getProblemText } from '@util/http-error-to-text';
+import { getHttpStatus, getProblemText } from '@util/http-error-to-text';
 
 /**
  * ApplicationsListEntryDeleteComponent
@@ -39,6 +39,7 @@ export class ApplicationsListEntryDeleteComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly loading = signal(false);
   readonly loadError = signal(false);
+  readonly deleting = signal(false);
 
   private readonly api = inject(ApplicationListEntriesApi);
   private readonly location = inject(Location);
@@ -141,6 +142,7 @@ export class ApplicationsListEntryDeleteComponent implements OnInit {
 
   onDelete(): void {
     if (
+      this.deleting() ||
       !this.entryRow?.id ||
       this.entryRow.id !== this.entryId ||
       !this.listId ||
@@ -151,7 +153,8 @@ export class ApplicationsListEntryDeleteComponent implements OnInit {
     }
 
     const listId = this.listId;
-    const entryId = this.entryRow?.id;
+    const entryId = this.entryRow.id;
+    this.deleting.set(true);
 
     this.api.deleteApplicationListEntry({ listId, entryId }).subscribe({
       next: () => {
@@ -166,8 +169,9 @@ export class ApplicationsListEntryDeleteComponent implements OnInit {
           },
           state: {
             deleteError:
-              getProblemText(err) ??
-              'Could not delete the selected application',
+              getHttpStatus(err) === 409
+                ? 'The application could not be deleted.'
+                : getProblemText(err),
           },
         });
       },

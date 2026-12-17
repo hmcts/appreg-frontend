@@ -8,7 +8,7 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { ApplicationsList } from '@components/applications-list/applications-list.component';
 import {
@@ -708,6 +708,48 @@ describe('ApplicationsList – search', () => {
     content: content as ApplicationListGetSummaryDto[],
     ...extras,
   });
+
+  it.each(['success', 'failure'])(
+    'blocks Clear search until the lists search finishes with %s',
+    async (outcome) => {
+      const response = new Subject<ApplicationListPage>();
+      service.getApplicationLists.mockReturnValue(response);
+      const root: HTMLElement = fixture.nativeElement;
+      const clear = root.querySelector<HTMLButtonElement>(
+        'form .govuk-button-group button[type="button"]',
+      )!;
+      component.form.controls.status.setValue(ApplicationListStatus.OPEN);
+
+      root.querySelector<HTMLButtonElement>('#search')!.click();
+      await flushSignalEffects(fixture);
+
+      expect(clear.disabled).toBe(true);
+      clear.click();
+      expect(component.form.controls.status.value).toBe(
+        ApplicationListStatus.OPEN,
+      );
+
+      if (outcome === 'success') {
+        response.next(
+          pageStub([{ id: 'list-1', status: ApplicationListStatus.OPEN }]),
+        );
+        response.complete();
+      } else {
+        response.error(new Error('Search failed'));
+      }
+      await flushSignalEffects(fixture);
+
+      expect(clear.disabled).toBe(false);
+      if (outcome === 'success') {
+        expect(root.querySelector('app-sortable-table')).not.toBeNull();
+      }
+      clear.click();
+      fixture.detectChanges();
+
+      expect(root.querySelector('app-sortable-table')).toBeNull();
+      expect(component.searchStatus()).toBe('');
+    },
+  );
 
   it('labels the list population radio group', () => {
     const legend = fixture.nativeElement.querySelector(

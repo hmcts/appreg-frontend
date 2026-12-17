@@ -844,6 +844,50 @@ describe('ApplicationsComponent', () => {
       }
     });
 
+    it.each(['success', 'failure'])(
+      'blocks Clear search until the entries search finishes with %s',
+      (outcome) => {
+        const response = new Subject<EntryPage>();
+        getEntriesMock.mockReturnValue(response);
+        const root: HTMLElement = fixture.nativeElement;
+        const clear = root.querySelector<HTMLButtonElement>(
+          'form .govuk-button-group button[type="button"]',
+        )!;
+        component.form.controls.status.setValue(ApplicationListStatus.OPEN);
+
+        root.querySelector<HTMLButtonElement>('#search')!.click();
+        fixture.detectChanges();
+
+        expect(clear.disabled).toBe(true);
+        clear.click();
+        expect(component.form.controls.status.value).toBe(
+          ApplicationListStatus.OPEN,
+        );
+
+        if (outcome === 'success') {
+          response.next({
+            content: [makeEntry({ id: 'entry-1' })],
+            totalElements: 1,
+            totalPages: 1,
+          } as EntryPage);
+          response.complete();
+        } else {
+          response.error(new Error('Search failed'));
+        }
+        fixture.detectChanges();
+
+        expect(clear.disabled).toBe(false);
+        if (outcome === 'success') {
+          expect(root.querySelector('app-sortable-table')).not.toBeNull();
+        }
+        clear.click();
+        fixture.detectChanges();
+
+        expect(root.querySelector('app-sortable-table')).toBeNull();
+        expect(component.searchStatus()).toBe('');
+      },
+    );
+
     it('keeps Search disabled until the entries request succeeds', () => {
       const response = new Subject<HttpResponse<EntryPage>>();
       getEntriesMock.mockReturnValue(response);
