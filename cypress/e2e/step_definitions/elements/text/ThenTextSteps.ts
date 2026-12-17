@@ -3,9 +3,24 @@ import { Then } from '@badeball/cypress-cucumber-preprocessor';
 import { TextHelper } from '../../../../support/helper/forms/text/TextHelper';
 import { TextboxHelper } from '../../../../support/helper/forms/textbox/TextboxHelper';
 import { PageElements } from '../../../../support/pageobjects/pageelements/PageElements';
+import { TestDataGenerator } from '../../../../support/utils/TestDataGenerator';
 
 Then('User See {string} On The Page', (expectedText: string) => {
-  TextHelper.verifyTextPresence(PageElements.body, expectedText);
+  const resolvedText = TestDataGenerator.parseValue(expectedText);
+  const currentMinute = /\btimenowhhmm\b(?![+-]\d)/i;
+
+  if (!currentMinute.test(expectedText)) {
+    TextHelper.verifyTextPresence(PageElements.body, resolvedText);
+    return;
+  }
+
+  const previousMinuteText = TestDataGenerator.parseValue(
+    expectedText.replace(currentMinute, 'timenowhhmm-1m'),
+  );
+  TextHelper.verifyTextPresenceMatchingAny(PageElements.body, [
+    resolvedText,
+    previousMinuteText,
+  ]);
 });
 
 Then('User Sees Title of Page Contains {string}', (expectedText: string) => {

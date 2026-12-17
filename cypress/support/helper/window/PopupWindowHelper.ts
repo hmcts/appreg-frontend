@@ -8,12 +8,16 @@ import { ApiBaseHelper } from '../api/apiBase/ApiBaseHelper';
 export class PopupWindowHelper {
   private static popupUrl: string | undefined;
   private static readonly popupStorage = new Map<string, string>();
+  private static readonly openStubs = new WeakMap<
+    Window,
+    ReturnType<typeof cy.stub>
+  >();
 
   static captureNextPopup(): void {
-    PopupWindowHelper.popupUrl = undefined;
-    PopupWindowHelper.popupStorage.clear();
-
     cy.window().then((window) => {
+      PopupWindowHelper.popupUrl = undefined;
+      PopupWindowHelper.popupStorage.clear();
+
       const popup = {
         focus: cy.stub().as('popupWindowFocus'),
         closed: false,
@@ -32,12 +36,18 @@ export class PopupWindowHelper {
         },
       };
 
-      cy.stub(window, 'open')
-        .as('popupWindowOpen')
-        .callsFake((url: string) => {
-          PopupWindowHelper.popupUrl = url;
-          return popup;
-        });
+      let openStub = PopupWindowHelper.openStubs.get(window);
+      if (openStub && window.open === openStub) {
+        openStub.resetHistory();
+      } else {
+        openStub = cy.stub(window, 'open');
+        PopupWindowHelper.openStubs.set(window, openStub);
+      }
+
+      openStub.as('popupWindowOpen').callsFake((url: string) => {
+        PopupWindowHelper.popupUrl = url;
+        return popup;
+      });
     });
   }
 

@@ -310,6 +310,7 @@ export class DateTimeUtil {
     if (unit === 'm') {
       const isTimeContext = [
         'timenow',
+        'timenowhhmm',
         'time',
         'timestamp',
         'numerictimestamp',

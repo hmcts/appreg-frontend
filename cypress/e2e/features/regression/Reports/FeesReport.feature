@@ -38,6 +38,9 @@ Feature: Fees Report
       | Fee Status Date         |
       | Payment Reference       |
     Then User Clears Downloaded CSVs
+    Then User Should See Row In Table "Recently completed reports" With Values:
+      | Report type | Completed               |
+      | Fees        | todayiso at timenowhhmm |
     Examples:
       | CSVFileName          |
       | fees-report-todayiso |
