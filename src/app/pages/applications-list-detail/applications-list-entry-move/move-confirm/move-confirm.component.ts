@@ -102,19 +102,12 @@ export class MoveConfirmComponent implements OnInit {
     return this.sortedRows().slice(start, start + this.pageSize);
   });
 
-  get canConfirmMove(): boolean {
-    const targetId = this.route.snapshot.queryParamMap?.get('targetListId');
-    return (
-      !!this.originalListId &&
-      !!this.targetList?.id &&
-      this.targetList.id !== this.originalListId &&
-      (!targetId || targetId === this.targetList.id) &&
-      this.entriesToMove.length > 0
-    );
-  }
-
   ngOnInit(): void {
-    if (!this.canConfirmMove) {
+    if (
+      !this.originalListId ||
+      !this.targetList ||
+      !this.entriesToMove.length
+    ) {
       this.goBack();
     }
   }
@@ -123,7 +116,7 @@ export class MoveConfirmComponent implements OnInit {
     const targetList = this.targetList;
     const listId = this.originalListId;
 
-    if (!targetList || !listId || !this.canConfirmMove) {
+    if (!targetList || !listId || !this.entriesToMove.length) {
       this.goBack();
       return;
     }
@@ -168,13 +161,6 @@ export class MoveConfirmComponent implements OnInit {
     const listId = this.originalListId;
     if (!listId) {
       void this.router.navigate(['/applications-list']);
-      return;
-    }
-
-    if (!this.entriesToMove.length) {
-      void this.router.navigate(['/applications-list', listId], {
-        replaceUrl: true,
-      });
       return;
     }
 

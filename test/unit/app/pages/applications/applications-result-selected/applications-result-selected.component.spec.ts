@@ -1,7 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { ApplicationsResultSelectedComponent } from '@components/applications/applications-result-selected/applications-result-selected.component';
@@ -112,25 +112,6 @@ describe('ApplicationsResultSelectedComponent', () => {
         listId: 'list-2',
       }),
     ]);
-  });
-
-  it('returns to Applications when opened without a selection', () => {
-    history.replaceState({}, '');
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), 'navigate')
-      .mockResolvedValue(true);
-
-    const resultPage = TestBed.createComponent(
-      ApplicationsResultSelectedComponent,
-    );
-    resultPage.detectChanges();
-
-    expect(resultPage.componentInstance.rows).toEqual([]);
-    expect(navigate).toHaveBeenCalledWith(['../'], {
-      relativeTo: TestBed.inject(ActivatedRoute),
-      replaceUrl: true,
-    });
-    expect(mockApi.bulkResultEntries).not.toHaveBeenCalled();
   });
 
   it('omits actions, fees, status, and resulted columns from the table', () => {

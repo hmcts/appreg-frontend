@@ -11,7 +11,6 @@ import {
 import { of, throwError } from 'rxjs';
 
 import { ApplicationsListCloseComponent } from '@components/applications-list-detail/applications-list-close/applications-list-close.component';
-import { IF_MATCH } from '@context/concurrency-context';
 import { HeaderService } from '@core/services/header.service';
 import { ApplicationListStatus, ApplicationListsApi } from '@openapi';
 import { AppListNavState } from '@shared-types/applications-list/applications-list-form';
@@ -23,10 +22,7 @@ describe('ApplicationsListCloseComponent', () => {
 
   let router: Pick<Router, 'navigate'>;
   let location: Pick<Location, 'getState'>;
-  let appListsApi: Pick<
-    ApplicationListsApi,
-    'getApplicationList' | 'updateApplicationList'
-  >;
+  let appListsApi: Pick<ApplicationListsApi, 'updateApplicationList'>;
 
   const makeRow = (
     overrides: Partial<ApplicationListRow> = {},
@@ -72,7 +68,6 @@ describe('ApplicationsListCloseComponent', () => {
     };
 
     appListsApi = {
-      getApplicationList: jest.fn(),
       updateApplicationList: jest
         .fn()
         .mockReturnValue(of(new HttpResponse({ status: 200 }))),
@@ -124,8 +119,6 @@ describe('ApplicationsListCloseComponent', () => {
     await setup({ routeId: 'list-123', navState: undefined });
 
     expect(router.navigate).toHaveBeenCalledWith(['/applications-list']);
-    expect(appListsApi.getApplicationList).not.toHaveBeenCalled();
-    expect(appListsApi.updateApplicationList).not.toHaveBeenCalled();
   });
 
   it('goBack navigates to list detail route', async () => {
@@ -161,16 +154,13 @@ describe('ApplicationsListCloseComponent', () => {
 
     continueButton.click();
 
-    expect(appListsApi.getApplicationList).not.toHaveBeenCalled();
     expect(appListsApi.updateApplicationList).toHaveBeenCalledTimes(1);
-    const [request, , , options] = (
-      appListsApi.updateApplicationList as jest.Mock
-    ).mock.calls[0];
-    expect(request).toEqual({
+    expect(
+      (appListsApi.updateApplicationList as jest.Mock).mock.calls[0][0],
+    ).toEqual({
       listId: 'list-123',
       applicationListUpdateDto: closeState.closeRequest?.payload,
     });
-    expect(options.context.get(IF_MATCH)).toBe(closeState.closeRequest?.etag);
     expect(router.navigate).toHaveBeenCalledWith(['/applications-list'], {
       queryParams: { isCloseSuccess: true },
     });

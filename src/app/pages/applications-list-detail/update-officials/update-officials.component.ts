@@ -140,12 +140,12 @@ export class UpdateOfficialsComponent
   }
 
   goBack(): void {
-    void this.router.navigate(
-      this.listId
-        ? ['/applications-list', this.listId]
-        : ['/applications-list'],
-      { replaceUrl: true },
-    );
+    if (this.listId) {
+      void this.router.navigate(['/applications-list', this.listId]);
+      return;
+    }
+
+    void this.router.navigate(['/applications-list']);
   }
 
   private buildOfficialsErrorSummary(): ErrorItem[] {

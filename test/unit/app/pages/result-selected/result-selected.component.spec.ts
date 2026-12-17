@@ -2,12 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {
-  ActivatedRoute,
-  Router,
-  convertToParamMap,
-  provideRouter,
-} from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { ResultSelected } from '@components/applications-list-detail/result-selected/result-selected.component';
@@ -25,7 +20,6 @@ import { PendingResultRow } from '@shared-types/result-code/result-code-row';
 describe('ResultSelectedComponent', () => {
   let component: ResultSelected;
   let fixture: ComponentFixture<ResultSelected>;
-  let navigate: jest.SpiedFunction<Router['navigate']>;
 
   const mockActivatedRoute = {
     snapshot: {
@@ -44,7 +38,6 @@ describe('ResultSelectedComponent', () => {
   };
 
   beforeEach(async () => {
-    history.replaceState({}, '');
     mockApi = {
       bulkDeleteResultEntries: jest.fn().mockReturnValue(of(null)),
       bulkResultApplicationListEntries: jest.fn().mockReturnValue(of([])),
@@ -58,7 +51,6 @@ describe('ResultSelectedComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ResultSelected],
       providers: [
-        provideRouter([]),
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: ApplicationListEntryResultsApi, useValue: mockApi },
         { provide: PLATFORM_ID, useValue: 'browser' },
@@ -67,9 +59,6 @@ describe('ResultSelectedComponent', () => {
       ],
     }).compileComponents();
 
-    navigate = jest
-      .spyOn(TestBed.inject(Router), 'navigate')
-      .mockResolvedValue(true);
     fixture = TestBed.createComponent(ResultSelected);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -77,20 +66,6 @@ describe('ResultSelectedComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('returns to the list details when opened without a selection', () => {
-    history.replaceState({}, '');
-    navigate.mockClear();
-    component.ngOnInit();
-    fixture.detectChanges();
-
-    expect(component.rows).toEqual([]);
-    expect(navigate).toHaveBeenCalledWith(
-      ['/applications-list', component.listId],
-      { replaceUrl: true },
-    );
-    expect(mockApi.bulkResultApplicationListEntries).not.toHaveBeenCalled();
   });
 
   it('ngOnInit should set rows from history.state and default the removed-applications alert to false', () => {

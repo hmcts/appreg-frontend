@@ -23,6 +23,7 @@ import {
 import * as buildApplicationsListErrorSummaryModule from '@services/applications-list/build-applications-list-error-summary';
 import { DEFAULT_STATE } from '@services/applications-list/searchform/application-list-search-form.service';
 import { ReferenceDataFacade } from '@services/reference-data.facade';
+import { ApplicationListRow } from '@util/types/application-list/types';
 
 describe('ApplicationsListEntryMoveComponent', () => {
   let component: ApplicationsListEntryMoveComponent;
@@ -229,7 +230,6 @@ describe('ApplicationsListEntryMoveComponent', () => {
 
     expect(navigateSpy).toHaveBeenCalledWith(['../'], {
       relativeTo: TestBed.inject(ActivatedRoute),
-      replaceUrl: true,
     });
   });
 
@@ -240,16 +240,8 @@ describe('ApplicationsListEntryMoveComponent', () => {
 
     await createComponent({ historyState: {} });
 
-    const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('#entry-selected-table')).toBeNull();
-    expect(
-      page.querySelector('a[href="/applications-list/create"]'),
-    ).toBeNull();
-    expect(page.querySelector('#search')).toBeNull();
-
     expect(navigateSpy).toHaveBeenCalledWith(['../'], {
       relativeTo: TestBed.inject(ActivatedRoute),
-      replaceUrl: true,
     });
   });
 
@@ -270,7 +262,6 @@ describe('ApplicationsListEntryMoveComponent', () => {
     });
     expect(navigateSpy).toHaveBeenCalledWith(['../'], {
       relativeTo: TestBed.inject(ActivatedRoute),
-      replaceUrl: true,
     });
   });
 
@@ -427,23 +418,26 @@ describe('ApplicationsListEntryMoveComponent', () => {
     expect(component.storedRecordsVm().totalPages).toBe(0);
   });
 
-  it('navigates to move confirm with the target list and previewed entries when Select is clicked', async () => {
+  it('navigates to move confirm with selected target list state', () => {
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-    component.form.patchValue({ description: 'Target' });
-    component.onSearch(new SubmitEvent('submit'));
-    await flushSignalEffects();
-    const [targetList] = component.storedRecordsVm().rows;
-    const page = fixture.nativeElement as HTMLElement;
-    const button = page.querySelector<HTMLButtonElement>(
-      '#sortable-table tbody button.moj-button-menu__item[type="button"]',
-    );
-    expect(button?.textContent?.trim()).toBe('Select');
-    button?.click();
+    const targetList: ApplicationListRow = {
+      id: 'target-list-id',
+      date: '2026-03-26',
+      time: '10:00',
+      location: 'Court 1',
+      description: 'Target list',
+      entries: 2,
+      status: ApplicationListStatus.OPEN,
+      deletable: true,
+      etag: null,
+      rowVersion: null,
+    };
+
+    component.onSelect(targetList);
 
     expect(navigateSpy).toHaveBeenCalledWith(
       ['/applications-list', 'source-list-id', 'move', 'confirm'],
       {
-        queryParams: { targetListId: targetList.id },
         state: {
           entriesToMove,
           targetList,

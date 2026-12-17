@@ -1264,8 +1264,6 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     // Set selected Ids as bulkUploadedEntryIds and then let existing function handle the rest
     this.detailSignalState.patch({
       selectedIds: new Set(this.bulkUploadedEntryIds),
-      isFilterSelection: false,
-      excludedEntryIds: new Set<string>(),
     });
 
     void this.onUpdateFeeButtonClick();

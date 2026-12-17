@@ -99,21 +99,27 @@ export class ApplicationsResultSelectedComponent
   );
 
   ngOnInit(): void {
-    const state = isPlatformBrowser(this.platformId)
-      ? (history.state as {
-          entriesToResult?: ApplicationsResultContext[];
-          ignoredSelected?: boolean;
-        } | null)
-      : null;
-    this.rows = state?.entriesToResult ?? [];
-    this.showInfoBanner.set(state?.ignoredSelected ?? false);
+    this.rows = isPlatformBrowser(this.platformId)
+      ? ((
+          history.state as {
+            entriesToResult?: ApplicationsResultContext[];
+          }
+        )?.entriesToResult ?? [])
+      : [];
+
+    const hasExcludedRows = isPlatformBrowser(this.platformId)
+      ? ((
+          history.state as {
+            ignoredSelected?: boolean;
+          }
+        ).ignoredSelected ?? false)
+      : false;
 
     if (!this.rows.length) {
-      void this.router.navigate(['../'], {
-        relativeTo: this.route,
-        replaceUrl: true,
-      });
+      void this.router.navigate(['../'], { relativeTo: this.route });
     }
+
+    this.showInfoBanner.set(hasExcludedRows);
   }
 
   readonly createdEntryResults = computed(() => {

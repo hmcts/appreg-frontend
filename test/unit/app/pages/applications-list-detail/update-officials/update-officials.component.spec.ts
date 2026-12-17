@@ -106,15 +106,15 @@ describe('UpdateOfficialsComponent', () => {
     expect(component.form.controls.mags1Surname.value).toBe('Smith');
   });
 
-  it('replaces the history entry when opened without selected applications', () => {
-    locationState = {};
+  it('navigates back to the list detail page when no applications are provided', () => {
+    locationState = { updateOfficialsApplications: [] };
 
     createComponent();
 
-    expect(routerMock.navigate).toHaveBeenCalledWith(
-      ['/applications-list', 'list-1'],
-      { replaceUrl: true },
-    );
+    expect(routerMock.navigate).toHaveBeenCalledWith([
+      '/applications-list',
+      'list-1',
+    ]);
   });
 
   it('navigates to confirm with selected applications, officials and form state', () => {

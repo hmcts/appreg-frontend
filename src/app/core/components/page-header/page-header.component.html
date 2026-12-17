@@ -87,12 +87,10 @@
       [attr.id]="a.id ?? null"
       [attr.aria-disabled]="a.disabled ? 'true' : null"
       [class.govuk-button--disabled]="a.disabled || null"
-      (click)="a.disabled ? $event.preventDefault() : a.onClick?.($event)"
+      (click)="a.disabled ? $event.preventDefault() : null"
     >
       <span>{{ a.label }}</span>
-      <span class="govuk-visually-hidden">
-        ({{ a.internal ? 'internal' : 'external' }} link)</span
-      >
+      <span class="govuk-visually-hidden"> (external link)</span>
       @if (a.startIcon && !inMenu) {
         <svg
           class="govuk-button__start-icon"

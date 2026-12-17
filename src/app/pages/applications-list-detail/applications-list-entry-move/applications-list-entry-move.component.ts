@@ -229,10 +229,7 @@ export class ApplicationsListEntryMoveComponent
       !this.moveEntryState().listId ||
       !this.moveEntryState().selectedEntries.length
     ) {
-      void this.router.navigate(['../'], {
-        relativeTo: this.route,
-        replaceUrl: true,
-      });
+      void this.router.navigate(['../'], { relativeTo: this.route });
     }
 
     this.setupEffects();
@@ -304,7 +301,6 @@ export class ApplicationsListEntryMoveComponent
     void this.router.navigate(
       ['/applications-list', listId, 'move', 'confirm'],
       {
-        queryParams: { targetListId: targetList.id },
         state: {
           entriesToMove: selectedEntries,
           targetList,

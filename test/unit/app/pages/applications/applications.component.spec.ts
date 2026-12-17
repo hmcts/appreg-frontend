@@ -27,7 +27,6 @@ import {
   ApplicationListStatus,
   ApplicationListsApi,
   BulkActionPreviewResponseDto,
-  BulkActionSelectionType,
   BulkActionType,
   EntryGetFilterDto,
   EntryGetSummaryDto,
@@ -2426,63 +2425,37 @@ describe('ApplicationsComponent', () => {
       status: 'Open',
     });
 
-    it('previews all selected IDs before the Result selected button navigates', async () => {
+    it('navigates to result-selected when fewer than 50 open applications are selected', async () => {
       const rows = Array.from({ length: 49 }, (_, index) =>
         makeResultRow(`entry-${index + 1}`),
       );
       const navigateSpy = jest
         .spyOn((component as unknown as { router: Router }).router, 'navigate')
         .mockResolvedValue(true);
-      const openResults = jest.spyOn(component, 'onResultSelectedClick');
 
-      const entryIds = rows.map(({ id }) => id);
-      appStateSignal(component).update((state) => ({
-        ...state,
-        rows: [makeEntry({ id: entryIds[0] })],
-        selectedIds: new Set(entryIds),
-      }));
-      const preview = new Subject<BulkActionPreviewResponseDto>();
       bulkActionPreviewMock.mockReturnValueOnce(
-        preview as unknown as ReturnType<
+        of({
+          action: BulkActionType.RESULT_SELECTED,
+          limit: 100,
+          selectedCount: rows.length,
+          eligibleCount: rows.length,
+          ineligibleCount: 0,
+          entryIds: rows.map((row) => row.id),
+          entries: rows.map((row) =>
+            makeEntry({
+              id: row.id,
+              listId: row.applicationListId,
+              date: row.date,
+              applicationTitle: row.title,
+              status: ApplicationListStatus.OPEN,
+            }),
+          ),
+        } as BulkActionPreviewResponseDto) as unknown as ReturnType<
           ApplicationListEntriesApi['bulkActionPreview']
         >,
       );
-      fixture.detectChanges();
-      const page = fixture.nativeElement as HTMLElement;
-      const button = Array.from(
-        page.querySelectorAll<HTMLButtonElement>(
-          '[tableActions] button.moj-button-menu__item[type="button"]',
-        ),
-      ).find((action) => action.textContent?.trim() === 'Result selected');
-      expect(button).toBeDefined();
-      button?.click();
-      expect(bulkActionPreviewMock).toHaveBeenCalledWith({
-        bulkActionPreviewRequestDto: {
-          action: BulkActionType.RESULT_SELECTED,
-          selection: { selectionType: BulkActionSelectionType.IDS, entryIds },
-        },
-      });
-      expect(navigateSpy).not.toHaveBeenCalled();
 
-      preview.next({
-        action: BulkActionType.RESULT_SELECTED,
-        limit: 100,
-        selectedCount: rows.length,
-        eligibleCount: rows.length,
-        ineligibleCount: 0,
-        entryIds: rows.map((row) => row.id),
-        entries: rows.map((row) =>
-          makeEntry({
-            id: row.id,
-            listId: row.applicationListId,
-            date: row.date,
-            applicationTitle: row.title,
-            status: ApplicationListStatus.OPEN,
-          }),
-        ),
-      });
-      preview.complete();
-      await openResults.mock.results[0]?.value;
+      await component.onResultSelectedClick();
 
       expect(navigateSpy).toHaveBeenCalledWith(
         ['result-selected'],

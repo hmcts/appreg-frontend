@@ -2718,10 +2718,6 @@ describe('ApplicationsListDetail', () => {
         of(['entry-1', 'entry-2']) as never,
       );
       component.bulkUploadJobId.set('job-123');
-      patchDetailState({
-        isFilterSelection: true,
-        excludedEntryIds: new Set(['entry-1']),
-      });
 
       const updateFeeSpy = jest
         .spyOn(component, 'onUpdateFeeButtonClick')
@@ -2733,8 +2729,6 @@ describe('ApplicationsListDetail', () => {
         entriesApiStub.getBulkResultApplicationListEntriesByJobId,
       ).toHaveBeenCalledWith({ jobId: 'job-123' });
       expect(vm().selectedIds).toEqual(new Set(['entry-1', 'entry-2']));
-      expect(vm().isFilterSelection).toBe(false);
-      expect(vm().excludedEntryIds.size).toBe(0);
       expect(updateFeeSpy).toHaveBeenCalled();
     });
 
@@ -3533,103 +3527,85 @@ describe('ApplicationsListDetail', () => {
         }),
       );
     });
-  });
 
-  it.each([
-    [
-      'result-selected',
-      'Result selected',
-      BulkActionType.RESULT_SELECTED,
-      'resultingApplications',
-      'onResultButtonClick',
-    ],
-    [
-      'move',
-      'Move entries',
-      BulkActionType.MOVE_ENTRIES,
-      'entriesToMove',
-      'onMoveButtonClick',
-    ],
-    [
-      'update-officials',
-      'Update officials',
-      BulkActionType.UPDATE_OFFICIALS,
-      'updateOfficialsApplications',
-      'onUpdateOfficialsButtonClick',
-    ],
-    [
-      'bulk-update-fee',
-      'Update fee details',
-      BulkActionType.UPDATE_FEE_DETAILS,
-      'entriesToUpdateFee',
-      'onUpdateFeeButtonClick',
-    ],
-  ] as const)(
-    'previews all selected IDs before navigating when the %s button is clicked',
-    async (path, label, action, stateKey, handler) => {
-      const navigate = jest
-        .spyOn(TestBed.inject(Router), 'navigate')
-        .mockResolvedValue(true);
-      const openAction = jest.spyOn(component, handler);
-      const preview = new Subject<BulkActionPreviewResponseDto>();
-      entriesApiStub.applicationListEntryBulkActionPreview.mockReturnValueOnce(
-        preview as unknown as ReturnType<
-          ApplicationListEntriesApi['applicationListEntryBulkActionPreview']
+    it('resolves rows across pages when selected ids exceed visible rows', async () => {
+      const router = TestBed.inject(Router);
+      const navSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      jest
+        .spyOn(
+          component as unknown as { getBulkPreview: jest.Mock },
+          'getBulkPreview',
+        )
+        .mockResolvedValue({
+          entries: [
+            { id: 'entry-1', sequenceNumber: 1, applicationTitle: 'First' },
+            { id: 'entry-2', sequenceNumber: 2, applicationTitle: 'Second' },
+          ],
+        });
+
+      entriesApiStub.getApplicationListEntries.mockReturnValueOnce(
+        of({
+          pageNumber: 0,
+          pageSize: 10,
+          totalElements: 2,
+          totalPages: 1,
+          first: true,
+          last: true,
+          elementsOnPage: 2,
+          sort: { orders: [] },
+          content: [
+            {
+              id: 'entry-1',
+              sequenceNumber: 1,
+              accountNumber: '',
+              applicant: undefined,
+              respondent: undefined,
+              applicationTitle: 'First',
+              isFeeRequired: true,
+              isResulted: false,
+              status: ApplicationListStatus.OPEN,
+            },
+            {
+              id: 'entry-2',
+              sequenceNumber: 2,
+              accountNumber: '',
+              applicant: undefined,
+              respondent: undefined,
+              applicationTitle: 'Second',
+              isFeeRequired: false,
+              isResulted: false,
+              status: ApplicationListStatus.OPEN,
+            },
+          ],
+        } as EntryPage) as unknown as ReturnType<
+          ApplicationListEntriesApi['getApplicationListEntries']
         >,
       );
-      const entryIds = ['entry-1', 'entry-2'];
+
       patchDetailState({
-        rows: [{ id: 'entry-1', sequenceNumber: 1 }],
-        selectedIds: new Set(entryIds),
-        selectedRows: [{ id: 'entry-1', sequenceNumber: 1 }],
+        selectedIds: new Set(['entry-1', 'entry-2']),
+        selectedRows: [{ id: 'entry-1', sequenceNumber: 1, title: 'First' }],
+        totalEntries: 2,
+        totalPages: 1,
       });
 
-      fixture.detectChanges();
-      const page = fixture.nativeElement as HTMLElement;
-      const button = Array.from(
-        page.querySelectorAll<HTMLButtonElement>(
-          'caption button.moj-button-menu__item[type="button"]',
-        ),
-      ).find((item) => item.textContent?.trim() === label);
-      expect(button).toBeDefined();
-      button?.click();
+      await component.onResultButtonClick();
 
-      expect(
-        entriesApiStub.applicationListEntryBulkActionPreview,
-      ).toHaveBeenCalledWith({
-        listId: component.id,
-        applicationListEntryBulkActionPreviewRequestDto: {
-          action,
-          selection: { selectionType: BulkActionSelectionType.IDS, entryIds },
-        },
-      });
-      expect(navigate).not.toHaveBeenCalled();
-
-      preview.next({
-        action,
-        limit: 1050,
-        selectedCount: 2,
-        eligibleCount: 2,
-        ineligibleCount: 0,
-        entryIds,
-        entries: entryIds.map((id) => ({
-          id,
-          status: ApplicationListStatus.OPEN,
-          isFeeRequired: true,
-          isResulted: false,
-        })),
-      });
-      preview.complete();
-      await openAction.mock.results[0]?.value;
-
-      expect(navigate).toHaveBeenCalledWith([path], {
-        relativeTo: TestBed.inject(ActivatedRoute),
-        state: expect.objectContaining({
-          [stateKey]: entryIds.map((id) => expect.objectContaining({ id })),
+      expect(navSpy).toHaveBeenCalledWith(
+        ['result-selected'],
+        expect.objectContaining({
+          state: {
+            removedApplicationsWarning: false,
+            resultingApplications: expect.arrayContaining([
+              expect.objectContaining({ id: 'entry-1', sequenceNumber: 1 }),
+              expect.objectContaining({ id: 'entry-2', sequenceNumber: 2 }),
+            ]),
+          },
         }),
-      });
-    },
-  );
+      );
+    });
+  });
 
   it('can patch place fields state (sanity)', async () => {
     patchPlaceFieldsState({

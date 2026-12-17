@@ -6,15 +6,14 @@ type ButtonVariant = 'primary' | 'secondary' | 'warning';
 export type PageHeaderAction = {
   label: string;
   routerLink?: string | string[]; // e.g. ['create'] or '/path'
-  href?: string;
-  internal?: boolean;
+  href?: string; // external link fallback
   startIcon?: boolean; // GOV.UK “start” arrow
   variant?: ButtonVariant; // maps to govuk-button modifiers
   disabled?: boolean;
   id?: string;
   queryParams?: Params;
   state?: Record<string, unknown>;
-  // Handles a button action or intercepts activation of an href.
+  // If you need a click handler without navigation:
   onClick?: (this: void, ev: Event) => void;
 };
 

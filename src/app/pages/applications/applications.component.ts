@@ -138,7 +138,7 @@ const APPLICATIONS_SORT_MAP: Record<string, string> = {
  * - Navigates to ./update-notes/update-notes.component.ts with row context
  *
  * onResultSelectedClick():
- * - Previews the selection and navigates to Result selected with the eligible rows
+ * - Navigates to ./applications-result-selected/applications-result-selected.component.ts with row context
  *
  * - Validation rules:
  *   - Application title is limited to 500 characters and the allowed title punctuation.
