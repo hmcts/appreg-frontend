@@ -1627,6 +1627,24 @@ describe('ApplicationsComponent', () => {
     });
   });
 
+  it('leaves modified Update notes link clicks to the browser', async () => {
+    const event = new MouseEvent('click', { ctrlKey: true, cancelable: true });
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate');
+    bulkActionPreviewMock.mockClear();
+
+    await component.onUpdateNotesClick(
+      {
+        ...makeSelectedRow('entry-1', 'list-1'),
+        status: ApplicationListStatus.CLOSED,
+      },
+      event,
+    );
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(bulkActionPreviewMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   describe('onUpdateNotesClick', () => {
     it('navigates to update-notes with the row application context', async () => {
       const router = TestBed.inject(Router);

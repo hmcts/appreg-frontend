@@ -18,6 +18,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Observable, map, of, switchMap } from 'rxjs';
+
+import { mapToRow } from '../util/table-mapper';
 
 import { BreadcrumbsComponent } from '@components/breadcrumbs/breadcrumbs.component';
 import {
@@ -27,7 +30,12 @@ import {
 import { GovukTextareaComponent } from '@components/govuk-textarea/govuk-textarea.component';
 import { SuccessBannerComponent } from '@components/success-banner/success-banner.component';
 import { DateTimePipe } from '@core/pipes/dateTime.pipe';
-import { ApplicationListEntriesApi, EntryGetDetailDto } from '@openapi';
+import {
+  ApplicationListEntriesApi,
+  BulkActionSelectionType,
+  BulkActionType,
+  EntryGetDetailDto,
+} from '@openapi';
 import {
   focusErrorSummary,
   onCreateErrorClick as onCreateErrorClickFn,
@@ -71,7 +79,7 @@ const MAX_APPLICATION_NOTES_LENGTH = 3000;
  *
  * loadEntry():
  * - GET request to retrieve the latest Application List Entry details
- * - Populates application context and existing application notes
+ * - Loads the selected entry summary when navigation state is unavailable
  *
  * - Validation rules:
  *   - Additional notes must fit within the 3,000-character total, including existing notes and their separator.
@@ -159,8 +167,10 @@ export class UpdateNotesComponent implements OnInit {
       return;
     }
 
-    this.context.set(this.readNavigationContext());
-    this.loadEntry();
+    if (isPlatformBrowser(this.platformId)) {
+      this.context.set(this.readNavigationContext());
+      this.loadEntry();
+    }
   }
 
   private readNavigationContext(): UpdateNotesApplicationContext | null {
@@ -168,13 +178,11 @@ export class UpdateNotesComponent implements OnInit {
       return null;
     }
 
-    return (
-      (
-        history.state as {
-          updateNotesApplication?: UpdateNotesApplicationContext;
-        }
-      )?.updateNotesApplication ?? null
-    );
+    const state = history.state as {
+      updateNotesApplication?: UpdateNotesApplicationContext;
+    } | null;
+    const context = state?.updateNotesApplication;
+    return context?.id === this.entryId ? context : null;
   }
 
   private toContextRow(
@@ -193,15 +201,50 @@ export class UpdateNotesComponent implements OnInit {
         listId: this.listId,
         entryId: this.entryId,
       })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap((entry) =>
+          this.loadApplicationContext().pipe(
+            map((context) => ({ entry, context })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: (entry) => this.applyEntry(entry),
+        next: ({ entry, context }) => this.applyEntry(entry, context),
         error: () => {
           this.errorSummaryItems.set([
             { text: 'Unable to load application notes' },
           ]);
         },
       });
+  }
+
+  private loadApplicationContext(): Observable<UpdateNotesApplicationContext> {
+    const context = this.context();
+    if (context) {
+      return of(context);
+    }
+
+    return this.entriesApi
+      .applicationListEntryBulkActionPreview({
+        listId: this.listId,
+        applicationListEntryBulkActionPreviewRequestDto: {
+          action: BulkActionType.UPDATE_NOTES,
+          selection: {
+            selectionType: BulkActionSelectionType.IDS,
+            entryIds: [this.entryId],
+          },
+        },
+      })
+      .pipe(
+        map(({ entries }) => {
+          const entry = entries.find(({ id }) => id === this.entryId);
+          if (!entry) {
+            throw new Error('Selected application is missing from the summary');
+          }
+          return mapToRow(entry);
+        }),
+      );
   }
 
   isAdditionalNotesInvalid(): boolean {
@@ -213,7 +256,7 @@ export class UpdateNotesComponent implements OnInit {
   }
 
   onSaveAdditionalNotes(): void {
-    if (this.isSubmitting()) {
+    if (!this.hasLoadedEntry() || this.isSubmitting()) {
       return;
     }
 
@@ -338,22 +381,22 @@ export class UpdateNotesComponent implements OnInit {
       : additionalNotes;
   }
 
-  private applyEntry(entry: EntryGetDetailDto): void {
+  private applyEntry(
+    entry: EntryGetDetailDto,
+    context: UpdateNotesApplicationContext,
+  ): void {
     this.errorSummaryItems.set([]);
     this.setApplicationNotes(entry.notes ?? '');
     this.hasLoadedEntry.set(true);
     this.form.controls.additionalNotes.setValue('');
 
-    const currentContext = this.context();
     this.context.set({
-      ...(currentContext ?? {}),
+      ...context,
       id: entry.id,
       applicant: entry.standardApplicantCode?.trim()
         ? returnOrgName(entry.applicant) || entry.standardApplicantCode.trim()
-        : (currentContext?.applicant ?? formatPartyName(entry.applicant)),
-      respondent:
-        currentContext?.respondent ?? formatPartyName(entry.respondent),
-      title: currentContext?.title ?? null,
+        : context.applicant || formatPartyName(entry.applicant),
+      respondent: context.respondent || formatPartyName(entry.respondent),
       applicationCode: entry.applicationCode,
     });
   }

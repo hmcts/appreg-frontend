@@ -13,7 +13,14 @@ import {
   UpdateNotesApplicationContext,
   UpdateNotesComponent,
 } from '@components/applications/update-notes/update-notes.component';
-import { ApplicationListEntriesApi, EntryGetDetailDto } from '@openapi';
+import {
+  ApplicationListEntriesApi,
+  ApplicationListStatus,
+  BulkActionPreviewResponseDto,
+  BulkActionSelectionType,
+  BulkActionType,
+  EntryGetDetailDto,
+} from '@openapi';
 
 describe('UpdateNotesComponent', () => {
   let fixture: ComponentFixture<UpdateNotesComponent>;
@@ -31,10 +38,12 @@ describe('UpdateNotesComponent', () => {
   const entriesApiStub: jest.Mocked<
     Pick<
       ApplicationListEntriesApi,
+      | 'applicationListEntryBulkActionPreview'
       | 'getApplicationListEntryFromClosedList'
       | 'updateClosedApplicationListEntry'
     >
   > = {
+    applicationListEntryBulkActionPreview: jest.fn(),
     getApplicationListEntryFromClosedList: jest.fn(),
     updateClosedApplicationListEntry: jest.fn(),
   };
@@ -42,6 +51,7 @@ describe('UpdateNotesComponent', () => {
   const entryDetail: EntryGetDetailDto = {
     id: 'entry-1',
     listId: 'list-1',
+    applicationCodeId: 123,
     applicationCode: 'MX99010',
     numberOfRespondents: 1,
     notes: 'Existing application notes',
@@ -59,13 +69,29 @@ describe('UpdateNotesComponent', () => {
     title: 'Application for a private prosecution summons',
   };
 
-  beforeEach(async () => {
-    entriesApiStub.getApplicationListEntryFromClosedList.mockReturnValue(
-      of(entryDetail),
-    );
-    entriesApiStub.updateClosedApplicationListEntry.mockReturnValue(of({}));
-    history.replaceState({ updateNotesApplication: navigationContext }, '');
+  const applicationSummary: BulkActionPreviewResponseDto = {
+    action: BulkActionType.UPDATE_NOTES,
+    limit: 1050,
+    selectedCount: 1,
+    eligibleCount: 1,
+    ineligibleCount: 0,
+    entryIds: ['entry-1'],
+    entries: [
+      {
+        id: 'entry-1',
+        listId: 'list-1',
+        applicant: { organisation: { name: 'Test applicant organisation' } },
+        respondent: { organisation: { name: 'Test respondent organisation' } },
+        applicationTitle: 'Test application title',
+        date: '2026-06-02',
+        isFeeRequired: true,
+        isResulted: false,
+        status: ApplicationListStatus.CLOSED,
+      },
+    ],
+  };
 
+  async function configureTestBed(platform: 'browser' | 'server') {
     await TestBed.configureTestingModule({
       imports: [UpdateNotesComponent],
       providers: [
@@ -73,10 +99,19 @@ describe('UpdateNotesComponent', () => {
         { provide: ActivatedRoute, useValue: routeStub },
         { provide: ApplicationListEntriesApi, useValue: entriesApiStub },
         { provide: LOCALE_ID, useValue: 'en-GB' },
-        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: PLATFORM_ID, useValue: platform },
       ],
     }).compileComponents();
+  }
 
+  beforeEach(async () => {
+    entriesApiStub.getApplicationListEntryFromClosedList.mockReturnValue(
+      of(entryDetail),
+    );
+    entriesApiStub.updateClosedApplicationListEntry.mockReturnValue(of({}));
+    history.replaceState({ updateNotesApplication: navigationContext }, '');
+
+    await configureTestBed('browser');
     fixture = TestBed.createComponent(UpdateNotesComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -84,6 +119,120 @@ describe('UpdateNotesComponent', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('renders the server shell without fetching notes or a preview', async () => {
+    TestBed.resetTestingModule();
+    await configureTestBed('server');
+    entriesApiStub.getApplicationListEntryFromClosedList.mockClear();
+    history.replaceState({}, '');
+
+    const serverVisit = TestBed.createComponent(UpdateNotesComponent);
+    serverVisit.detectChanges();
+
+    const page = serverVisit.nativeElement as HTMLElement;
+    expect(page.querySelector('h1')?.textContent).toContain(
+      'Update application notes',
+    );
+    expect(page.querySelector<HTMLButtonElement>('form button')?.disabled).toBe(
+      true,
+    );
+    expect(page.querySelector('app-error-summary')).toBeNull();
+    expect(
+      entriesApiStub.getApplicationListEntryFromClosedList,
+    ).not.toHaveBeenCalled();
+    expect(
+      entriesApiStub.applicationListEntryBulkActionPreview,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('loads notes and the full application summary when the link opens in a new tab', () => {
+    history.replaceState({}, '');
+    entriesApiStub.getApplicationListEntryFromClosedList.mockClear();
+    const summary = new Subject<BulkActionPreviewResponseDto>();
+    entriesApiStub.applicationListEntryBulkActionPreview.mockReturnValueOnce(
+      summary,
+    );
+
+    const directVisit = TestBed.createComponent(UpdateNotesComponent);
+    directVisit.detectChanges();
+    const page = directVisit.nativeElement as HTMLElement;
+    const save = page.querySelector<HTMLButtonElement>('form button');
+    expect(save?.disabled).toBe(true);
+
+    expect(
+      entriesApiStub.getApplicationListEntryFromClosedList,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      entriesApiStub.getApplicationListEntryFromClosedList,
+    ).toHaveBeenCalledWith({
+      listId: 'list-1',
+      entryId: 'entry-1',
+    });
+    expect(
+      entriesApiStub.applicationListEntryBulkActionPreview,
+    ).toHaveBeenCalledWith({
+      listId: 'list-1',
+      applicationListEntryBulkActionPreviewRequestDto: {
+        action: BulkActionType.UPDATE_NOTES,
+        selection: {
+          selectionType: BulkActionSelectionType.IDS,
+          entryIds: ['entry-1'],
+        },
+      },
+    });
+
+    summary.next(applicationSummary);
+    summary.complete();
+    directVisit.detectChanges();
+
+    expect(directVisit.componentInstance.hasLoadedEntry()).toBe(true);
+    expect(
+      directVisit.componentInstance.form.controls.applicationNotes.value,
+    ).toBe(entryDetail.notes);
+    const renderedRows = Array.from(page.querySelectorAll('table tr'), (row) =>
+      Array.from(row.cells, (cell) => cell.textContent?.trim()),
+    );
+    expect(renderedRows).toEqual([
+      ['Applicant', 'Test applicant organisation'],
+      ['Respondent', 'Test respondent organisation'],
+      ['Application code', entryDetail.applicationCode],
+      ['Application title', 'Test application title'],
+      ['Date', '2 Jun 2026'],
+      ['Fee', 'Yes'],
+      ['Resulted', 'No'],
+    ]);
+    expect(save?.disabled).toBe(false);
+  });
+
+  it('disables saving when the requested entry is missing from the summary', () => {
+    history.replaceState(
+      {
+        updateNotesApplication: { ...navigationContext, id: 'different-entry' },
+      },
+      '',
+    );
+    entriesApiStub.applicationListEntryBulkActionPreview.mockReturnValueOnce(
+      of({
+        ...applicationSummary,
+        entryIds: ['different-entry'],
+        entries: [{ ...applicationSummary.entries[0], id: 'different-entry' }],
+      }),
+    );
+
+    const directVisit = TestBed.createComponent(UpdateNotesComponent);
+    directVisit.detectChanges();
+    const directComponent = directVisit.componentInstance;
+    directComponent.form.controls.additionalNotes.setValue('Additional notes');
+    directComponent.onSaveAdditionalNotes();
+
+    expect(directComponent.context()).toBeNull();
+    expect(directComponent.errorSummaryItems()).toEqual([
+      { text: 'Unable to load application notes' },
+    ]);
+    expect(
+      entriesApiStub.updateClosedApplicationListEntry,
+    ).not.toHaveBeenCalled();
   });
 
   it('loads route ids, selected application context and existing application notes', () => {
@@ -99,6 +248,9 @@ describe('UpdateNotesComponent', () => {
       ...navigationContext,
       applicationCode: 'MX99010',
     });
+    expect(
+      entriesApiStub.applicationListEntryBulkActionPreview,
+    ).not.toHaveBeenCalled();
     expect(component.applicationContextRows()).toEqual([
       { label: 'Applicant', value: 'Mrs Sam Smith Test Person' },
       { label: 'Respondent', value: 'Mr John Smith' },

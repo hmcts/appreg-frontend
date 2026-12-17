@@ -81,6 +81,10 @@ Feature: Standard Applicants
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
         Then User Should See Table "<TableName>" Has Rows
+        When User Clicks "View" Link In Row Of Table "<TableName>" With:
+            | Code   | Name   |
+            | <Code> | <Name> |
+        Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
         Examples:
             | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        | PartialCode | PartialName         |
             | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited | BGA         | British Gas Trading |

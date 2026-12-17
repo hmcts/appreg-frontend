@@ -198,16 +198,16 @@ describe('Application code details', () => {
     list.onSortChange({ key: 'title', direction: 'desc' });
     harness.detectChanges();
     const calls = search.mock.calls.length;
-    (
-      harness.routeNativeElement?.querySelector(
-        'app-sortable-table button.govuk-button',
-      ) as HTMLAnchorElement
-    ).click();
+    const detailUrl = '/reference-data/application-codes/17?date=2025-03-12';
+    const viewLink =
+      harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+        'app-sortable-table a.govuk-button',
+      );
+    expect(viewLink?.getAttribute('href')).toBe(detailUrl);
+    viewLink?.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(TestBed.inject(Router).url).toBe(
-      '/reference-data/application-codes/17?date=2025-03-12',
-    );
+    expect(TestBed.inject(Router).url).toBe(detailUrl);
     (
       harness.routeNativeElement?.querySelector(
         'a[href="/reference-data/application-codes"]',

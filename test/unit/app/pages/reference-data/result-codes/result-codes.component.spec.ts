@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { axe } from 'jest-axe';
 import { Subject, of, throwError } from 'rxjs';
 
@@ -33,6 +33,7 @@ describe('Reference result codes', () => {
     await TestBed.configureTestingModule({
       imports: [ResultCodesComponent],
       providers: [
+        provideRouter([]),
         {
           provide: ResultCodesApi,
           useValue: { getResultCodes: search },
@@ -109,21 +110,19 @@ describe('Reference result codes', () => {
     expect(fixture.nativeElement.textContent).toContain('Test result');
   });
 
-  it('navigates to the detail route when view is called with a result code ID', () => {
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), 'navigate')
-      .mockResolvedValue(true);
-
-    component.view({ code: 'TEST', title: 'Test result', resultCodeId: 17 });
-
-    expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith(['/reference-data/result-codes', 17]);
+  it('renders a link to the selected result code', () => {
+    component.search();
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      'app-sortable-table a.govuk-button',
+    );
+    expect(link.getAttribute('href')).toBe(
+      '/reference-data/result-codes/' + page.content[0].id,
+    );
+    expect(link.textContent).toContain('TEST');
   });
 
   it('shows Details unavailable and prevents navigation when a result has no ID', () => {
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), 'navigate')
-      .mockResolvedValue(true);
     search.mockReturnValueOnce(
       of({ ...page, content: [{ ...page.content[0], id: undefined }] }),
     );
@@ -133,10 +132,7 @@ describe('Reference result codes', () => {
 
     const table = fixture.nativeElement.querySelector('app-sortable-table');
     expect(table.textContent).toContain('Details unavailable');
-    expect(table.querySelector('button.govuk-button')).toBeNull();
-
-    component.view({ code: 'TEST', title: 'Test result' });
-    expect(navigate).not.toHaveBeenCalled();
+    expect(table.querySelector('a.govuk-button')).toBeNull();
   });
 
   it('uses submitted filters when paging and sorting, resetting the page on sort', () => {

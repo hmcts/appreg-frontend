@@ -88,6 +88,7 @@ import { buildErrorSummary } from '@services/applications-list/build-application
 import { ReferenceDataFacade } from '@services/reference-data.facade';
 import { ApplicationRow } from '@shared-types/applications/applications.type';
 import { BulkPrintRequest } from '@shared-types/pdf/pdf.types';
+import { handleActionLink } from '@util/action-link';
 import { toStatus } from '@util/application-status-helpers';
 import {
   TitleSelected,
@@ -572,7 +573,14 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     this.printRequest.set(request);
   }
 
-  async onUpdateNotesClick(row: ApplicationRow): Promise<void> {
+  async onUpdateNotesClick(
+    row: ApplicationRow,
+    event?: MouseEvent,
+  ): Promise<void> {
+    if (!handleActionLink(event)) {
+      return;
+    }
+
     this.patchApp(clearNotificationsPatch());
 
     if (!row.applicationListId || !row.id) {
@@ -587,22 +595,19 @@ export class Applications extends PlaceFieldsBase implements OnInit {
       return;
     }
 
-    await this.router.navigate(
-      ['/applications-list', row.applicationListId, 'update-notes', row.id],
-      {
-        state: {
-          updateNotesApplication: {
-            id: row.id,
-            applicant: row.applicant,
-            date: row.date,
-            fee: row.fee,
-            respondent: row.respondent,
-            resulted: row.resulted,
-            title: row.title,
-          },
+    await this.router.navigate(this.updateNotesCommands(row), {
+      state: {
+        updateNotesApplication: {
+          id: row.id,
+          applicant: row.applicant,
+          date: row.date,
+          fee: row.fee,
+          respondent: row.respondent,
+          resulted: row.resulted,
+          title: row.title,
         },
       },
-    );
+    });
   }
 
   private showActionError(text: string): void {
@@ -610,6 +615,21 @@ export class Applications extends PlaceFieldsBase implements OnInit {
       errorSummary: [{ text }],
     });
     this.submitAttempt.update((attempt) => attempt + 1);
+  }
+
+  updateNotesCommands(row: ApplicationRow): string[] {
+    return [
+      '/applications-list',
+      row.applicationListId,
+      'update-notes',
+      row.id,
+    ];
+  }
+
+  updateNotesUrl(row: ApplicationRow): string {
+    return this.router.serializeUrl(
+      this.router.createUrlTree(this.updateNotesCommands(row)),
+    );
   }
 
   canUpdateNotes(row: ApplicationRow): boolean {

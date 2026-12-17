@@ -86,7 +86,7 @@
     <button
       type="button"
       class="govuk-button"
-      [disabled]="isSubmitting()"
+      [disabled]="!hasLoadedEntry() || isSubmitting()"
       (click)="onSaveAdditionalNotes()"
     >
       {{ isSubmitting() ? 'Saving...' : 'Save additional notes' }}

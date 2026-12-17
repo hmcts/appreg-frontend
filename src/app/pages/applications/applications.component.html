@@ -370,18 +370,18 @@
             Open
           </a>
         </div>
-      } @else {
-        <div data-module="moj-button-menu">
-          <button
-            type="button"
+      } @else if (canUpdateNotes(row)) {
+        <div>
+          <a
             class="govuk-button"
             [attr.aria-label]="
               'Update notes, row ' + (tableRows().indexOf(row) + 1)
             "
-            (click)="onUpdateNotesClick(row)"
+            [href]="updateNotesUrl(row)"
+            (click)="onUpdateNotesClick(row, $event)"
           >
             Update notes
-          </button>
+          </a>
         </div>
       }
     </ng-template>

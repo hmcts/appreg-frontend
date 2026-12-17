@@ -140,15 +140,17 @@ describe('Result code details', () => {
     list.search();
     harness.detectChanges();
 
-    harness
-      .routeNativeElement!.querySelector<HTMLButtonElement>(
-        'app-sortable-table button.govuk-button',
-      )!
-      .click();
+    const detailUrl = `/${resultCodesPath}/17`;
+    const viewLink =
+      harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+        'app-sortable-table a.govuk-button',
+      );
+    expect(viewLink?.getAttribute('href')).toBe(detailUrl);
+    viewLink?.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(TestBed.inject(Router).url).toBe(`/${resultCodesPath}/17`);
+    expect(TestBed.inject(Router).url).toBe(detailUrl);
     expect(getById).toHaveBeenCalledWith({ id: 17 });
 
     harness

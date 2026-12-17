@@ -10,7 +10,7 @@ import {
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { axe } from 'jest-axe';
 import { Observable, Subject, of, throwError } from 'rxjs';
 
@@ -69,8 +69,6 @@ describe('Standard applicant generated export client', () => {
 describe('StandardApplicantsComponent', () => {
   let component: StandardApplicants;
   let fixture: ComponentFixture<StandardApplicants>;
-  let router: Router;
-  let route: ActivatedRoute;
   let searchForm: StandardApplicantsSearchFormService;
   let searchState: StandardApplicantsSearchStateService;
 
@@ -213,8 +211,6 @@ describe('StandardApplicantsComponent', () => {
 
     fixture = TestBed.createComponent(StandardApplicants);
     component = fixture.componentInstance;
-    router = TestBed.inject(Router);
-    route = TestBed.inject(ActivatedRoute);
     searchForm = TestBed.inject(StandardApplicantsSearchFormService);
     searchState = TestBed.inject(StandardApplicantsSearchStateService);
     await flushSignalEffects(fixture);
@@ -222,6 +218,7 @@ describe('StandardApplicantsComponent', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
     jest.clearAllMocks();
   });
 
@@ -1424,38 +1421,17 @@ describe('StandardApplicantsComponent', () => {
     ]);
   });
 
-  it('shows an error and does not navigate when a result has no ID', async () => {
-    const navigateSpy = jest.spyOn(router, 'navigate');
-
-    await component.onViewClick({
-      code: 'SA01',
-      name: 'Applicant Org',
-      useFrom: '1 Jan 2026',
-      useTo: '31 Dec 2026',
-    });
-
-    expect(navigateSpy).not.toHaveBeenCalled();
-    expect(component.vm().searchErrors).toEqual([
-      { text: 'Failed to load standard applicant. No valid ID found' },
-    ]);
-  });
-
-  it('navigates to the selected standard applicant by ID', async () => {
+  it('rejects missing or invalid applicant IDs', () => {
     const row = {
       code: 'SA01',
-      standardApplicantId: 17,
-      name: 'Applicant Org',
-      useFrom: '1 Jan 2026',
-      useTo: '31 Dec 2026',
+      name: 'Test applicant',
+      useFrom: '',
+      useTo: '',
     };
-    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-
-    await component.onViewClick(row);
-
-    expect(component.vm().searchErrors).toEqual([]);
-    expect(navigateSpy).toHaveBeenCalledWith([17], {
-      relativeTo: route,
-    });
+    expect(component.validApplicantId(row)).toBeNull();
+    expect(
+      component.validApplicantId({ ...row, standardApplicantId: -1 }),
+    ).toBeNull();
   });
 
   it('persists the current search snapshot before navigating to the view', async () => {
@@ -1466,6 +1442,7 @@ describe('StandardApplicantsComponent', () => {
         totalElements: 1,
         content: [
           {
+            standardApplicantId: 17,
             code: 'SA01',
             applicant: {
               organisation: {
@@ -1491,20 +1468,19 @@ describe('StandardApplicantsComponent', () => {
     component.onSubmit(new SubmitEvent('submit'));
     await flushSignalEffects(fixture);
 
-    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    expect(component.vm().rows).toEqual([
+      expect.objectContaining({ standardApplicantId: 17 }),
+    ]);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      'app-sortable-table a.govuk-button',
+    );
+    expect(link?.getAttribute('href')).toBe(
+      '/reference-data/standard-applicants/17',
+    );
+    expect(link?.textContent).toContain('Applicant Org');
+    component.onViewClick();
 
-    const row = {
-      code: 'SA01',
-      standardApplicantId: 17,
-      name: 'Applicant Org',
-      useFrom: '1 Jan 2026',
-      useTo: '31 Dec 2026',
-    };
-    await component.onViewClick(row);
-
-    expect(navigateSpy).toHaveBeenCalledWith([17], {
-      relativeTo: route,
-    });
     expect(searchForm.state()).toEqual({
       code: ' SA01 ',
       name: ' Applicant Org ',
