@@ -303,7 +303,7 @@ Feature: Application List Bulk Upload
         Then User Sees Validation Error Banner "Bulk upload failed" Containing "The bulk upload could not be completed. See the table below for more details. Please re-try the upload once these errors have been resolved"
         # Verify Texts BEFORE Table
         Then User See "No applications were uploaded" On The Page
-        Then User See "Errors were found in 2 records. Edit the records below, then upload the complete corrected file. Further errors may be found when the file is validated again." On The Page
+        Then User See "Errors were found in 38 records. Edit the records below, then upload the complete corrected file. Further errors may be found when the file is validated again." On The Page
         Then User See "Changes are kept only while you remain on this page. Download the corrected CSV to keep a copy." On The Page
         # Verify Table
         Then User Should See Table "Errors found in this upload" Has Sortable Headers "CSV row, Applicant code, Status"

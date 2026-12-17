@@ -1,7 +1,7 @@
 @ARCPOC-1823
 Feature: Standard Applicants
 
-    @regression @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1971
+    @regression @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2006 @ARCPOC-2020 @ARCPOC-2032 @tp
     Scenario Outline: Verify Standard Applicant sorting behaviour
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
@@ -10,6 +10,8 @@ Feature: Standard Applicants
         Then User Sees Page Heading "Standard applicants"
         Then User Should See The Textbox "Code"
         Then User Should See The Textbox "Standard applicant name"
+        Then User Should See The Date Field "Active on"
+        Then User Sees Text "For example, 27 3 2007" In "Active on" Field
         Then User Should See The Button "Search"
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
@@ -52,17 +54,21 @@ Feature: Standard Applicants
             | TableName           |
             | Standard applicants |
 
-    @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1971 @ARCPOC-1998
+    @regression @standardApplicants @core @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1748 @ARCPOC-1822 @ARCPOC-1971 @ARCPOC-1998 @ARCPOC-2006 @ARCPOC-2020 @ARCPOC-2032
     Scenario Outline: Verify Standard Applicant Search functionality
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
         Then User Sees Title of Page Contains "Standard applicants"
         Then User Verify The Page URL Contains "/reference-data/standard-applicants"
         Then User Sees Page Heading "Standard applicants"
+        When User Clears The Date Field "Active on"
+        When User Clicks On The "Search" Button
+        Then User Sees Validation Error Banner "There is a problem Enter day, month and year"
         Then User Enters "<ExceedingLengthCode>" Into The "Code" Textbox
         Then User Enters "<ExceedingLengthName>" Into The "Standard applicant name" Textbox
+        When User Set Date Field "Active on" To "<InvalidDate>"
         When User Clicks On The "Search" Button
-        Then User Sees Validation Error Banner "There is a problem Code must be 10 characters or fewer Standard applicant name must be 100 characters or fewer"
+        Then User Sees Validation Error Banner "There is a problem Code must be 10 characters or fewer Standard applicant name must be 100 characters or fewer Enter a valid date"
         When User Clicks On The "Clear search" Button
         Then User Enters "<InvalidCode>" Into The "Code" Textbox
         When User Clicks On The "Search" Button
@@ -78,6 +84,7 @@ Feature: Standard Applicants
         When User Clicks On The "Clear search" Button
         Then User Selects "<Code>" From The Textbox "Code" Autocomplete By Typing "<PartialCode>"
         Then User Selects "<Name>" From The Textbox "Standard applicant name" Autocomplete By Typing "<PartialName>"
+        When User Set Date Field "Active on" To "<ValidDate>"
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
         Then User Should See Table "<TableName>" Has Rows
@@ -86,8 +93,8 @@ Feature: Standard Applicants
             | <Code> | <Name> |
         Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
         Examples:
-            | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        | PartialCode | PartialName         |
-            | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited | BGA         | British Gas Trading |
+            | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        | PartialCode | PartialName         | InvalidDate | ValidDate |
+            | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited | BGA         | British Gas Trading | 31/02/2025  | today     |
 
     @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2025 @ARCPOC-1998
     Scenario: View a Standard Applicant in read-only mode
@@ -97,6 +104,7 @@ Feature: Standard Applicants
         Then User Sees Title of Page Contains "Standard applicants"
         Then User Sees Page Heading "Standard applicants"
         Then User Selects "BGAS" From The Textbox "Code" Autocomplete By Typing "BG"
+        When User Clicks On The "Search" Button
         Then User Should See The Table "Standard applicants"
         Then User Should See Table "Standard applicants" Has Rows
         And User Should See Row In Table "Standard applicants" With Values:
