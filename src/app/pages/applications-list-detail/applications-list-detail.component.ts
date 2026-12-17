@@ -1061,17 +1061,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  bulkActionUrl(action: string): string {
-    return this.router.serializeUrl(
-      this.router.createUrlTree(['/applications-list', this.id, action]),
-    );
-  }
-
-  async onUpdateOfficialsButtonClick(event?: MouseEvent): Promise<void> {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  async onUpdateOfficialsButtonClick(): Promise<void> {
     if (!this.canModifyList()) {
       return;
     }
@@ -1102,11 +1092,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onResultButtonClick(event?: MouseEvent): Promise<void> {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  async onResultButtonClick(): Promise<void> {
     if (!this.canModifyList()) {
       return;
     }
@@ -1166,11 +1152,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onUpdateFeeButtonClick(event?: MouseEvent): Promise<void> {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  async onUpdateFeeButtonClick(): Promise<void> {
     if (!this.canModifyList()) {
       return;
     }
@@ -1231,11 +1213,7 @@ export class ApplicationsListDetail extends PlaceFieldsBase implements OnInit {
     });
   }
 
-  async onMoveButtonClick(event?: MouseEvent): Promise<void> {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  async onMoveButtonClick(): Promise<void> {
     if (!this.canModifyList()) {
       return;
     }

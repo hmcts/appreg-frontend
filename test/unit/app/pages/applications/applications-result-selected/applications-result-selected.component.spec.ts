@@ -128,6 +128,7 @@ describe('ApplicationsResultSelectedComponent', () => {
     expect(resultPage.componentInstance.rows).toEqual([]);
     expect(navigate).toHaveBeenCalledWith(['../'], {
       relativeTo: TestBed.inject(ActivatedRoute),
+      replaceUrl: true,
     });
     expect(mockApi.bulkResultEntries).not.toHaveBeenCalled();
   });

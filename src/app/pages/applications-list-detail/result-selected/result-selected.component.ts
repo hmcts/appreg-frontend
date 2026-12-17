@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AlertComponent } from '@components/alert/alert.component';
 import { focusSuccessBanner } from '@components/applications-list-entry-detail/util/banners.util';
@@ -65,6 +65,7 @@ export class ResultSelected
   implements OnInit
 {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   readonly resultsFacade = inject(ApplicationListEntryResultsFacade);
 
@@ -107,20 +108,23 @@ export class ResultSelected
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
-    this.rows =
-      (
-        history.state as {
-          resultingApplications?: ApplicationEntriesResultContext[];
-        }
-      )?.resultingApplications ?? [];
-
+    const state = history.state as {
+      resultingApplications?: ApplicationEntriesResultContext[];
+      removedApplicationsWarning?: boolean;
+    } | null;
+    this.rows = state?.resultingApplications ?? [];
     this.showRemovedApplicationsAlert.set(
-      (
-        history.state as {
-          removedApplicationsWarning: boolean | undefined;
-        }
-      )?.removedApplicationsWarning ?? false,
+      state?.removedApplicationsWarning ?? false,
     );
+
+    if (!this.rows.length) {
+      void this.router.navigate(
+        this.listId
+          ? ['/applications-list', this.listId]
+          : ['/applications-list'],
+        { replaceUrl: true },
+      );
+    }
   }
 
   onPendingChange(rows: PendingResultRow[]): void {

@@ -57,7 +57,6 @@ import {
   SearchFormValue,
 } from '@services/applications-list/searchform/application-list-search-form.service';
 import { ReferenceDataFacade } from '@services/reference-data.facade';
-import { handleActionLink } from '@util/action-link';
 import { onCreateErrorClick as onCreateErrorClickFn } from '@util/error-click';
 import { getProblemText } from '@util/http-error-to-text';
 import { PlaceFieldsBase } from '@util/place-fields.base';
@@ -230,7 +229,10 @@ export class ApplicationsListEntryMoveComponent
       !this.moveEntryState().listId ||
       !this.moveEntryState().selectedEntries.length
     ) {
-      void this.router.navigate(['../'], { relativeTo: this.route });
+      void this.router.navigate(['../'], {
+        relativeTo: this.route,
+        replaceUrl: true,
+      });
     }
 
     this.setupEffects();
@@ -292,20 +294,7 @@ export class ApplicationsListEntryMoveComponent
     this.loadApplicationsLists(filters);
   }
 
-  moveConfirmUrl(targetList: ApplicationListRow): string {
-    return this.router.serializeUrl(
-      this.router.createUrlTree(
-        ['/applications-list', this.moveEntryState().listId, 'move', 'confirm'],
-        { queryParams: { targetListId: targetList.id } },
-      ),
-    );
-  }
-
-  onSelect(targetList: ApplicationListRow, event?: MouseEvent): void {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  onSelect(targetList: ApplicationListRow): void {
     const { listId, selectedEntries } = this.moveEntryState();
 
     if (!listId || !targetList.id || !selectedEntries.length) {

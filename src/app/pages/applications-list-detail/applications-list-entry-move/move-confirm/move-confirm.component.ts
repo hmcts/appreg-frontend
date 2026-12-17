@@ -171,6 +171,13 @@ export class MoveConfirmComponent implements OnInit {
       return;
     }
 
+    if (!this.entriesToMove.length) {
+      void this.router.navigate(['/applications-list', listId], {
+        replaceUrl: true,
+      });
+      return;
+    }
+
     void this.router.navigate(['/applications-list', listId, 'move'], {
       state: {
         entriesToMove: this.entriesToMove,

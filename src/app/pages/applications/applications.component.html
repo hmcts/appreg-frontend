@@ -307,13 +307,13 @@
             data-button-classes="govuk-button govuk-button--small govuk-button--primary table-caption__action-button"
           >
             <!-- Result selected -->
-            <a
+            <button
+              type="button"
               class="govuk-button moj-button-menu__item govuk-button--secondary"
-              href="/applications/result-selected"
-              (click)="onResultSelectedClick($event)"
+              (click)="onResultSelectedClick()"
             >
               Result selected
-            </a>
+            </button>
 
             <button
               type="button"

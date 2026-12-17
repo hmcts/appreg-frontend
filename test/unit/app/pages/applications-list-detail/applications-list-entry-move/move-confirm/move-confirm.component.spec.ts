@@ -252,12 +252,12 @@ describe('MoveConfirmComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/applications-list']);
   });
 
-  it('returns to the move page when the confirmation link has no selection', async () => {
+  it('returns to list details when the confirmation link has no selection', async () => {
     await createComponent({ navState: {} });
 
     expect(routerStub.navigate).toHaveBeenCalledWith(
-      ['/applications-list', '10', 'move'],
-      { state: { entriesToMove: [] } },
+      ['/applications-list', '10'],
+      { replaceUrl: true },
     );
     expect(moveApplicationListEntriesMock).not.toHaveBeenCalled();
   });

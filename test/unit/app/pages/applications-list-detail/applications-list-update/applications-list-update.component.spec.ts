@@ -267,8 +267,6 @@ describe('ApplicationsListUpdateComponent', () => {
       {
         label: 'Close list',
         variant: 'secondary',
-        href: '/applications-list/list-1/close',
-        internal: true,
         onClick: expect.any(Function),
       },
     ]);
@@ -323,7 +321,7 @@ describe('ApplicationsListUpdateComponent', () => {
     );
   });
 
-  it('onCloseListClick uses saved list details, including duration, and sets the close payload status to CLOSED', () => {
+  it('uses saved list details to build the close request when the Close list button is clicked', () => {
     fixture.componentRef.setInput('originalCourtId', 42);
     fixture.componentRef.setInput('selectedCourtId', 43);
     fixture.componentRef.setInput('originalListDetails', {
@@ -341,7 +339,13 @@ describe('ApplicationsListUpdateComponent', () => {
       duration: { hours: 0, minutes: 0 },
     });
 
-    component.onCloseListClick();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const close = Array.from(
+      page.querySelectorAll('app-page-header button'),
+    ).find((button) => button.textContent?.trim() === 'Close list');
+    expect(close).toBeInstanceOf(HTMLButtonElement);
+    (close as HTMLButtonElement).click();
 
     expect(navigate).toHaveBeenCalledWith(
       ['/applications-list', 'list-1', 'close'],

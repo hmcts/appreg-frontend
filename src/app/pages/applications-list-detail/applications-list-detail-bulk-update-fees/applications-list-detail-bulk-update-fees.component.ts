@@ -151,29 +151,25 @@ export class ApplicationsListDetailBulkUpdateFeesComponent implements OnInit {
 
   ngOnInit(): void {
     const listId = this.route.snapshot.paramMap.get('id') ?? undefined;
-    const selectedEntries = isPlatformBrowser(this.platformId)
-      ? ((
-          history.state as {
-            entriesToUpdateFee?: ApplicationEntriesBaseContext[];
-          }
-        )?.entriesToUpdateFee ?? [])
-      : [];
+    const state = isPlatformBrowser(this.platformId)
+      ? (history.state as {
+          entriesToUpdateFee?: ApplicationEntriesBaseContext[];
+          removedApplicationsWarning?: boolean;
+        } | null)
+      : null;
+    const selectedEntries = state?.entriesToUpdateFee ?? [];
 
     if (!listId || !selectedEntries.length) {
-      void this.router.navigate(['../'], { relativeTo: this.route });
+      void this.router.navigate(['../'], {
+        relativeTo: this.route,
+        replaceUrl: true,
+      });
       return;
     }
 
-    // If we have filtered out applications then display an info banner
-    const removedApplications = isPlatformBrowser(this.platformId)
-      ? ((
-          history.state as {
-            removedApplicationsWarning?: boolean;
-          }
-        )?.removedApplicationsWarning ?? false)
-      : false;
-
-    this.applictionsHaveBeenRemoved.set(removedApplications);
+    this.applictionsHaveBeenRemoved.set(
+      state?.removedApplicationsWarning ?? false,
+    );
 
     this.feeStatePatch({ listId, selectedEntries });
     this.restoreNavigationState();

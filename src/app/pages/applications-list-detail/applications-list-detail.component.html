@@ -252,37 +252,37 @@
                 data-button-classes="govuk-button govuk-button--small govuk-button--primary table-caption__action-button"
               >
                 @if (canModifyList()) {
-                  <a
+                  <button
+                    type="button"
                     class="govuk-button moj-button-menu__item govuk-button--secondary"
-                    [href]="bulkActionUrl('result-selected')"
-                    (click)="onResultButtonClick($event)"
+                    (click)="onResultButtonClick()"
                   >
                     Result selected
-                  </a>
+                  </button>
 
-                  <a
+                  <button
+                    type="button"
                     class="govuk-button moj-button-menu__item govuk-button--secondary"
-                    [href]="bulkActionUrl('move')"
-                    (click)="onMoveButtonClick($event)"
+                    (click)="onMoveButtonClick()"
                   >
                     Move entries
-                  </a>
+                  </button>
 
-                  <a
+                  <button
+                    type="button"
                     class="govuk-button moj-button-menu__item govuk-button--secondary"
-                    [href]="bulkActionUrl('update-officials')"
-                    (click)="onUpdateOfficialsButtonClick($event)"
+                    (click)="onUpdateOfficialsButtonClick()"
                   >
                     Update officials
-                  </a>
+                  </button>
 
-                  <a
+                  <button
+                    type="button"
                     class="govuk-button moj-button-menu__item govuk-button--secondary"
-                    [href]="bulkActionUrl('bulk-update-fee')"
-                    (click)="onUpdateFeeButtonClick($event)"
+                    (click)="onUpdateFeeButtonClick()"
                   >
                     Update fee details
-                  </a>
+                  </button>
                 }
 
                 <button

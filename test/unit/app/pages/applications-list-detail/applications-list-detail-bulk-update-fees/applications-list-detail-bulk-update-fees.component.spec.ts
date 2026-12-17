@@ -33,6 +33,33 @@ describe('ApplicationsListDetailBulkUpdateFeesComponent', () => {
     history.replaceState({}, '');
   });
 
+  it('carries the previewed entries into confirmation', () => {
+    history.replaceState(
+      {
+        entriesToUpdateFee: [{ id: 'fee-paying', feeRequired: 'Yes' }],
+        removedApplicationsWarning: true,
+      },
+      '',
+    );
+
+    const component = TestBed.createComponent(
+      ApplicationsListDetailBulkUpdateFeesComponent,
+    ).componentInstance;
+    component.ngOnInit();
+    component.onOffsiteFeeChanged(true);
+    component.addFees();
+
+    expect(component.applictionsHaveBeenRemoved()).toBe(true);
+    expect(routerNavigate).toHaveBeenCalledWith(
+      ['/applications-list', 'list-123', 'bulk-update-fee', 'confirm'],
+      expect.objectContaining({
+        state: expect.objectContaining({
+          selectedEntries: [expect.objectContaining({ id: 'fee-paying' })],
+        }),
+      }),
+    );
+  });
+
   it('adds fee details into the civil fee form', () => {
     history.replaceState(
       {
@@ -543,6 +570,7 @@ describe('ApplicationsListDetailBulkUpdateFeesComponent', () => {
 
     expect(routerNavigate).toHaveBeenCalledWith(['../'], {
       relativeTo: expect.any(Object),
+      replaceUrl: true,
     });
 
     fixture.destroy();

@@ -26,123 +26,125 @@
 
 <h1 class="govuk-heading-xl">Move applications</h1>
 
-<hr
-  aria-hidden="true"
-  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
-/>
-
-<app-sortable-table
-  id="entry-selected-table"
-  [caption]="'You are moving the following application(s)'"
-  [columns]="columnsEntries"
-  [data]="paginatedRows()"
-  [clientOrServerSort]="'server'"
-  [sortState]="moveSort()"
-  (sortChange)="onSortChangeSelected($event)"
-  appMojButtonMenu
-/>
-
-@if (showPagination()) {
-  <app-pagination
-    [currentPage]="currentPage()"
-    [totalPages]="totalPages()"
-    (pageChange)="onPageChangeSelected($event)"
-  />
-}
-
-<!-- Nav to existing create page with params to adjust that page accordingly -->
-<div class="govuk-!-margin-top-6">
-  <app-page-header
-    title="Search for an existing application list to move to or create a new list"
-    size="m"
-    [actions]="[
-      {
-        label: 'Create new list',
-        routerLink: '/applications-list/create',
-        state: createListState,
-        startIcon: true,
-        variant: 'primary',
-      },
-    ]"
-    headingTag="h2"
-  />
-</div>
-
-<hr
-  aria-hidden="true"
-  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
-/>
-
-<form [formGroup]="form" (ngSubmit)="onSearch($event)">
-  <app-applications-list-form
-    [submittedErrors]="submittedFieldErrors"
-    [form]="form"
-    [mode]="'search'"
-    [showStatusField]="false"
-    [submitted]="storedRecordsVm().submitted"
-    [suggestions]="suggestionsFacade"
-    [errorMap]="errorMap"
-    [advancedOpen]="searchFormState().isAdvancedSearch"
-    [onToggleAdvanced]="toggleAdvancedSearch.bind(this)"
+@if (vm().selectedEntries.length) {
+  <hr
+    aria-hidden="true"
+    class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
   />
 
-  <div class="govuk-button-group">
-    <button id="search" type="submit" class="govuk-button" value="search">
-      Search
-    </button>
-    <button
-      class="govuk-button govuk-button--secondary"
-      type="button"
-      data-module="govuk-button"
-      (click)="clearSearch()"
-    >
-      Clear search
-    </button>
-  </div>
-</form>
-
-<hr
-  aria-hidden="true"
-  class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
-/>
-
-@if (storedRecordsVm().rows.length) {
-  <!-- Sortable table component -->
   <app-sortable-table
-    id="sortable-table"
-    caption="Lists"
-    [columns]="columnsLists"
-    [data]="storedRecordsVm().rows"
+    id="entry-selected-table"
+    [caption]="'You are moving the following application(s)'"
+    [columns]="columnsEntries"
+    [data]="paginatedRows()"
     [clientOrServerSort]="'server'"
-    [disabledSortColumns]="disabledSortColumns()"
-    [sortKey]="vm().sortField.key"
-    [sortDirection]="vm().sortField.direction"
-    (sortChange)="onSortChange($event)"
+    [sortState]="moveSort()"
+    (sortChange)="onSortChangeSelected($event)"
     appMojButtonMenu
-  >
-    <ng-template #dateTemplate let-row>
-      {{ row.date | dateTime }}
-    </ng-template>
-
-    <ng-template #actionsTemplate let-row>
-      <div class="govuk-button-group">
-        @if (row.id) {
-          <a
-            class="govuk-button moj-button-menu__item govuk-button--primary"
-            [href]="moveConfirmUrl(row)"
-            (click)="onSelect(row, $event)"
-          >
-            Select
-          </a>
-        }
-      </div>
-    </ng-template>
-  </app-sortable-table>
-
-  <!-- Pager -->
-  <app-pagination
-    [currentPage]="storedRecordsVm().currentPage"
-    [totalPages]="storedRecordsVm().totalPages"
-    (pageChange)="onPageChange($event)"
   />
+
+  @if (showPagination()) {
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChangeSelected($event)"
+    />
+  }
+
+  <!-- Nav to existing create page with params to adjust that page accordingly -->
+  <div class="govuk-!-margin-top-6">
+    <app-page-header
+      title="Search for an existing application list to move to or create a new list"
+      size="m"
+      [actions]="[
+        {
+          label: 'Create new list',
+          routerLink: '/applications-list/create',
+          state: createListState,
+          startIcon: true,
+          variant: 'primary',
+        },
+      ]"
+      headingTag="h2"
+    />
+  </div>
+
+  <hr
+    aria-hidden="true"
+    class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
+  />
+
+  <form [formGroup]="form" (ngSubmit)="onSearch($event)">
+    <app-applications-list-form
+      [submittedErrors]="submittedFieldErrors"
+      [form]="form"
+      [mode]="'search'"
+      [showStatusField]="false"
+      [submitted]="storedRecordsVm().submitted"
+      [suggestions]="suggestionsFacade"
+      [errorMap]="errorMap"
+      [advancedOpen]="searchFormState().isAdvancedSearch"
+      [onToggleAdvanced]="toggleAdvancedSearch.bind(this)"
+    />
+
+    <div class="govuk-button-group">
+      <button id="search" type="submit" class="govuk-button" value="search">
+        Search
+      </button>
+      <button
+        class="govuk-button govuk-button--secondary"
+        type="button"
+        data-module="govuk-button"
+        (click)="clearSearch()"
+      >
+        Clear search
+      </button>
+    </div>
+  </form>
+
+  <hr
+    aria-hidden="true"
+    class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
+  />
+
+  @if (storedRecordsVm().rows.length) {
+    <!-- Sortable table component -->
+    <app-sortable-table
+      id="sortable-table"
+      caption="Lists"
+      [columns]="columnsLists"
+      [data]="storedRecordsVm().rows"
+      [clientOrServerSort]="'server'"
+      [disabledSortColumns]="disabledSortColumns()"
+      [sortKey]="vm().sortField.key"
+      [sortDirection]="vm().sortField.direction"
+      (sortChange)="onSortChange($event)"
+      appMojButtonMenu
+    >
+      <ng-template #dateTemplate let-row>
+        {{ row.date | dateTime }}
+      </ng-template>
+
+      <ng-template #actionsTemplate let-row>
+        <div class="govuk-button-group">
+          @if (row.id) {
+            <button
+              type="button"
+              class="govuk-button moj-button-menu__item govuk-button--primary"
+              (click)="onSelect(row)"
+            >
+              Select
+            </button>
+          }
+        </div>
+      </ng-template>
+    </app-sortable-table>
+
+    <!-- Pager -->
+    <app-pagination
+      [currentPage]="storedRecordsVm().currentPage"
+      [totalPages]="storedRecordsVm().totalPages"
+      (pageChange)="onPageChange($event)"
+    />
+  }
 }

@@ -37,7 +37,6 @@ import {
   CourtLocationGetSummaryDto,
 } from '@openapi';
 import { AppListNavState } from '@shared-types/applications-list/applications-list-form';
-import { handleActionLink } from '@util/action-link';
 import { buildNormalizedPayload } from '@util/build-payload';
 import { buildFormErrorSummary } from '@util/error-summary';
 import { MojButtonMenuDirective } from '@util/moj-button-menu';
@@ -211,16 +210,7 @@ export class ApplicationsListUpdateComponent implements OnChanges {
    * The close request is built from original server details rather than unsaved
    * form edits, and carries the current ETag through navigation.
    */
-  closeUrl(): string {
-    return this.router.serializeUrl(
-      this.router.createUrlTree(['/applications-list', this.id(), 'close']),
-    );
-  }
-
-  onCloseListClick(event?: Event): void {
-    if (event instanceof MouseEvent && !handleActionLink(event)) {
-      return;
-    }
+  onCloseListClick(): void {
     if (!this.canModifyList()) {
       return;
     }

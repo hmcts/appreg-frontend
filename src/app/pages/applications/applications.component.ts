@@ -138,7 +138,7 @@ const APPLICATIONS_SORT_MAP: Record<string, string> = {
  * - Navigates to ./update-notes/update-notes.component.ts with row context
  *
  * onResultSelectedClick():
- * - Navigates to ./applications-result-selected/applications-result-selected.component.ts with row context
+ * - Previews the selection and navigates to Result selected with the eligible rows
  *
  * - Validation rules:
  *   - Application title is limited to 500 characters and the allowed title punctuation.
@@ -640,11 +640,7 @@ export class Applications extends PlaceFieldsBase implements OnInit {
     );
   }
 
-  async onResultSelectedClick(event?: MouseEvent): Promise<void> {
-    if (!handleActionLink(event)) {
-      return;
-    }
-
+  async onResultSelectedClick(): Promise<void> {
     const preview = await this.getBulkPreviewData(
       BulkActionType.RESULT_SELECTED,
     );
