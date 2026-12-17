@@ -63,6 +63,29 @@ export const fixtures: Record<string, unknown> = {
   '/application-codes/TEST': code,
   '/application-codes/by-id/100': code,
   '/result-codes': paged([]),
+  '/fees': paged([
+    {
+      reference: 'TEST01',
+      description: 'Example fee',
+      amount: 1234,
+      startDate: '2020-01-01',
+      endDate: null,
+    },
+    {
+      reference: 'TEST02',
+      description: 'Zero fee',
+      amount: 0,
+      startDate: '2020-01-01',
+      endDate: null,
+    },
+    {
+      reference: 'TEST03',
+      description: 'Unavailable fee',
+      amount: null,
+      startDate: '2020-01-01',
+      endDate: null,
+    },
+  ]),
   '/application-lists': paged([list]),
   [`/application-lists/${listId}`]: list,
   [`/application-lists/${listId}/entries`]: paged([

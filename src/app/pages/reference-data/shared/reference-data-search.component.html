@@ -14,17 +14,23 @@
 <form [formGroup]="search().form" (ngSubmit)="search().search()">
   <div class="govuk-grid-row">
     <app-text-input
-      formControlName="code"
-      label="Code"
-      idPrefix="code"
-      [error]="search().fieldErrors.errorFor('code')?.text ?? null"
+      [formControlName]="codeField()"
+      [label]="codeField() === 'reference' ? 'Reference' : 'Code'"
+      [idPrefix]="codeField()"
+      [error]="search().fieldErrors.errorFor(codeField())?.text ?? null"
       containerWidthClass="govuk-grid-column-one-half"
     />
   </div>
   <div class="govuk-grid-row">
     <app-text-input
       [formControlName]="nameField()"
-      [label]="nameField() === 'name' ? 'Name' : 'Title'"
+      [label]="
+        nameField() === 'description'
+          ? 'Description'
+          : nameField() === 'name'
+            ? 'Name'
+            : 'Title'
+      "
       [idPrefix]="nameField()"
       [charLimit]="0"
       [error]="search().fieldErrors.errorFor(nameField())?.text ?? null"

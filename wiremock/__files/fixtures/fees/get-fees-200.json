@@ -1,0 +1,30 @@
+{
+  "pageNumber": 0,
+  "pageSize": 10,
+  "totalElements": 3,
+  "totalPages": 1,
+  "elementsOnPage": 3,
+  "content": [
+    {
+      "reference": "TEST01",
+      "description": "Example main fee",
+      "amount": 1234,
+      "startDate": "2020-01-01",
+      "endDate": null
+    },
+    {
+      "reference": "TEST02",
+      "description": "Example zero fee",
+      "amount": 0,
+      "startDate": "2020-01-01",
+      "endDate": null
+    },
+    {
+      "reference": "TEST03",
+      "description": "Example unavailable fee",
+      "amount": null,
+      "startDate": "2020-01-01",
+      "endDate": null
+    }
+  ]
+}

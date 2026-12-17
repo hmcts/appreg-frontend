@@ -104,6 +104,21 @@
         >Court locations</a
       >
     </li>
+    <li class="moj-sub-navigation__item">
+      <a
+        class="moj-sub-navigation__link"
+        routerLink="/reference-data/fees"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        >Fees</a
+      >
+    </li>
   </ul>
 </nav>
 <router-outlet />

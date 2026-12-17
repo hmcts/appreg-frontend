@@ -1,0 +1,34 @@
+<app-reference-data-search
+  [search]="this"
+  heading="Fees"
+  tableId="reference-fees"
+  [columns]="columns"
+  codeField="reference"
+  nameField="description"
+>
+  <app-help-details searchHelp summary="Help with fees">
+    <p class="govuk-body">
+      Search main and offsite fees by reference and/or description. Searches
+      match part of the text and are not case sensitive.
+    </p>
+    <ul class="govuk-list govuk-list--bullet">
+      <li>
+        Active on defaults to today. Choose another date to find fees active on
+        that date.
+      </li>
+      <li>
+        Leave Reference and Description blank to find all fees active on the
+        selected date.
+      </li>
+      <li>
+        Amounts are shown in pounds sterling. £0.00 is a zero fee; Not available
+        means the amount is missing.
+      </li>
+      <li>
+        Your search and results are retained when switching between reference
+        data tabs.
+      </li>
+      <li>Fees cannot be created or amended on this page.</li>
+    </ul>
+  </app-help-details>
+</app-reference-data-search>
