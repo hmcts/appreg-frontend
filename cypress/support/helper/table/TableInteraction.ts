@@ -25,20 +25,20 @@ export class TableInteraction {
    * clicking the toggle for each assertion closes it on the second call.
    */
   private static ensureMenuOpenInRow(
-    row: JQuery<HTMLElement>,
+    row: JQuery<HTMLElement> | (() => Cypress.Chainable<JQuery<HTMLElement>>),
     selectButtonText: string,
   ): Cypress.Chainable<void> {
-    return TableElement.getMenuContainerInRow(row).then(($menu) => {
+    const findRow = typeof row === 'function' ? row : () => cy.wrap(row);
+    return TableElement.getMenuContainerInRow(findRow()).then(($menu) => {
       if ($menu.is(':visible')) {
         return;
       }
 
-      return TableElement.getButtonInRow(row, selectButtonText).then(
-        (button) => {
-          TableInteraction.clickButton(button);
-          return TableElement.getMenuContainerInRow(row).should('be.visible');
-        },
-      );
+      return TableElement.getButtonInRow(findRow(), selectButtonText)
+        .click()
+        .then(() =>
+          TableElement.getMenuContainerInRow(findRow()).should('be.visible'),
+        );
     }) as unknown as Cypress.Chainable<void>;
   }
 
@@ -99,12 +99,16 @@ export class TableInteraction {
       columnValues,
       tableCaption,
       true,
-      (row) => {
-        return TableInteraction.ensureMenuOpenInRow(row, selectButtonText)
-          .then(() => TableElement.getMenuLinkInRow(row, menuLinkText))
-          .then((menuLink) => {
-            TableInteraction.clickButton(menuLink);
-          }) as unknown as Cypress.Chainable<void>;
+      () => {
+        const findRow = () =>
+          TableSearch.getMatchingRow(columnValues, tableCaption);
+
+        return TableInteraction.ensureMenuOpenInRow(
+          findRow,
+          selectButtonText,
+        ).then(() =>
+          TableElement.getMenuLinkInRow(findRow(), menuLinkText).click(),
+        ) as unknown as Cypress.Chainable<void>;
       },
     ).then((found) => {
       if (!found) {

@@ -1,13 +1,15 @@
 import { TableSearch } from '../../../../support/helper/table/TableSearch';
 import { StringUtils } from '../../../utils/StringUtils';
 
+type TableRow = JQuery<HTMLElement> | Cypress.Chainable<JQuery<HTMLElement>>;
+
 export class TableElement {
   private static readonly tableHeaderSelector = 'thead th';
   private static readonly tableBodyRowSelector = 'tbody tr';
   private static readonly checkboxSelector = 'input[type="checkbox"]';
   private static readonly menuContainerSelector =
     'ul[role="list"], ul[role="menu"], .dropdown-menu, .actions-menu';
-  private static readonly captionMenuToggleSelector =
+  private static readonly mojMenuToggleSelector =
     '.moj-button-menu__toggle-button';
   private static readonly captionMenuItemSelector = '.moj-button-menu__item';
   private static readonly paginationNavSelector =
@@ -63,22 +65,33 @@ export class TableElement {
     return this.findTable(tableCaption).find(this.tableBodyRowSelector);
   }
 
+  private static getRowActionCell(
+    row: TableRow,
+  ): Cypress.Chainable<JQuery<HTMLElement>> {
+    const rowQuery = Cypress.isCy(row) ? row : cy.wrap(row);
+    return rowQuery.find('td').last();
+  }
+
   /**
    * Gets a button in a table row by its text
    * @param row The table row element
    * @param buttonText The text of the button to find
    */
   static getButtonInRow(
-    row: JQuery<HTMLElement>,
+    row: TableRow,
     buttonText: string,
   ): Cypress.Chainable<JQuery<HTMLElement>> {
-    return cy
-      .wrap(row)
-      .find('td')
-      .last()
+    return this.getRowActionCell(row)
       .find('button, a')
       .filter((_, el) => {
-        const actualText = StringUtils.normalizeText(Cypress.$(el).text());
+        const toggleLabel = el.matches(this.mojMenuToggleSelector)
+          ? el
+              .closest('[data-module="moj-button-menu"]')
+              ?.getAttribute('data-button-text')
+          : undefined;
+        const actualText = StringUtils.normalizeText(
+          toggleLabel ?? Cypress.$(el).text(),
+        );
         const expectedText = StringUtils.normalizeText(buttonText);
 
         return (
@@ -93,14 +106,30 @@ export class TableElement {
    * Gets the action-menu container in a table row without asserting its state.
    */
   static getMenuContainerInRow(
-    row: JQuery<HTMLElement>,
+    row: TableRow,
   ): Cypress.Chainable<JQuery<HTMLElement>> {
-    return cy
-      .wrap(row)
-      .find('td')
-      .last()
-      .find(this.menuContainerSelector)
-      .first();
+    return this.getRowActionCell(row).find(this.menuContainerSelector).first();
+  }
+
+  private static matchesMenuItemText(
+    element: HTMLElement,
+    menuItemText: string,
+  ): boolean {
+    const item = Cypress.$(element);
+    const actualText = StringUtils.normalizeText(item.text());
+    const expectedText = StringUtils.normalizeText(menuItemText);
+
+    if (
+      actualText === expectedText ||
+      actualText.startsWith(`${expectedText} `)
+    ) {
+      return true;
+    }
+
+    // Visually hidden context can be adjacent to the menu item's visible label.
+    const visibleItem = item.clone();
+    visibleItem.find('.govuk-visually-hidden').remove();
+    return StringUtils.normalizeText(visibleItem.text()) === expectedText;
   }
 
   /**
@@ -117,15 +146,7 @@ export class TableElement {
       .find(this.menuContainerSelector)
       .should('be.visible')
       .find('a, button')
-      .filter((_, el) => {
-        const actualText = StringUtils.normalizeText(Cypress.$(el).text());
-        const expectedText = StringUtils.normalizeText(menuItemText);
-
-        return (
-          actualText === expectedText ||
-          actualText.startsWith(`${expectedText} `)
-        );
-      })
+      .filter((_, el) => this.matchesMenuItemText(el, menuItemText))
       .first();
   }
 
@@ -163,25 +184,14 @@ export class TableElement {
    * @param menuLinkText The text of the menu link to find
    */
   static getMenuLinkInRow(
-    row: JQuery<HTMLElement>,
+    row: TableRow,
     menuLinkText: string,
   ): Cypress.Chainable<JQuery<HTMLElement>> {
-    return cy
-      .wrap(row)
-      .find('td')
-      .last()
+    return this.getRowActionCell(row)
       .find(this.menuContainerSelector)
-      .should('be.visible')
+      .filter(':visible')
       .find('a')
-      .filter((_, el) => {
-        const actualText = StringUtils.normalizeText(Cypress.$(el).text());
-        const expectedText = StringUtils.normalizeText(menuLinkText);
-
-        return (
-          actualText === expectedText ||
-          actualText.startsWith(`${expectedText} `)
-        );
-      })
+      .filter((_, el) => this.matchesMenuItemText(el, menuLinkText))
       .first();
   }
 
@@ -281,7 +291,7 @@ export class TableElement {
       .contains('caption', tableCaption, { matchCase: false })
       .closest('app-sortable-table')
       .find('[tableActions], caption .table-caption__actions')
-      .find(this.captionMenuToggleSelector)
+      .find(this.mojMenuToggleSelector)
       .filter((_, el) =>
         StringUtils.normalizeText(Cypress.$(el).text()).includes(
           StringUtils.normalizeText(toggleButtonText),
