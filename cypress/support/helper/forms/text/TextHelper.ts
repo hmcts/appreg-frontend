@@ -37,12 +37,14 @@ export class TextHelper {
    * @param expectedText The expected text content within that section
    */
   static verifyTextInSection(sectionLabel: string, expectedText: string): void {
-    TextElement.getTextByContent(sectionLabel)
-      .parent()
-      .parent()
-      .invoke('text')
-      .then((text) => {
-        const normalizedText = StringUtils.normalizeText(text);
+    const exactLabel = new RegExp(
+      String.raw`^\s*${Cypress._.escapeRegExp(sectionLabel)}\s*$`,
+    );
+
+    TextElement.getTextByContent(exactLabel, 'label, legend, p.govuk-body')
+      .closest('fieldset, .govuk-form-group, .govuk-grid-row')
+      .should(($section) => {
+        const normalizedText = StringUtils.normalizeText($section.text());
         expect(normalizedText).to.include(expectedText);
       });
   }

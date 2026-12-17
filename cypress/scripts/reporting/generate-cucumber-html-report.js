@@ -191,13 +191,12 @@ function processStep(step) {
  * Calculate scenario status based on steps
  */
 function calculateScenarioStatus(steps) {
-  const failedSteps = steps.filter((s) => s.status === 'failed');
-  const skippedSteps = steps.filter((s) => s.status === 'skipped');
+  const failureStatuses = ['failed', 'undefined', 'ambiguous'];
 
-  if (failedSteps.length > 0) {
+  if (steps.some((step) => failureStatuses.includes(step.status))) {
     return 'failed';
   }
-  if (skippedSteps.length > 0) {
+  if (steps.some((step) => step.status === 'skipped')) {
     return 'skipped';
   }
   return 'passed';
