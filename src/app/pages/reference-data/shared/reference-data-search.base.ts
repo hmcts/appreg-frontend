@@ -24,6 +24,7 @@ export interface ReferenceDataQuery<TFilters> {
   sort: ReferenceDataSort;
 }
 interface SearchDefinition<TFilters, TForm, TRow> {
+  defaultSort?: ReferenceDataSort;
   store: ReferenceDataSearchState<TFilters, TForm, TRow>;
   readForm: () => TForm;
   writeForm: (value: TForm) => readonly string[] | void;
@@ -95,6 +96,9 @@ export abstract class ReferenceDataSearchBase<
     definition: SearchDefinition<TFilters, TForm, TRow>,
   ): void {
     this.definition = definition;
+    this.state.patch({
+      sort: definition.defaultSort ?? initialState<TRow>().sort,
+    });
     const saved = definition.store.read();
     if (saved) {
       const defaultedFields = definition.writeForm(saved.form) ?? [];
@@ -161,6 +165,7 @@ export abstract class ReferenceDataSearchBase<
     this.appliedFilters = null;
     this.state.patch({
       ...initialState<TRow>(),
+      sort: this.definition.defaultSort ?? initialState<TRow>().sort,
       submitAttempt: this.submitAttempt(),
     });
   }

@@ -72,6 +72,7 @@ describe('Reference data navigation', () => {
     '/reference-data/application-codes/17?date=2025-03-12',
     '/reference-data/result-codes',
     '/reference-data/court-locations',
+    '/reference-data/fees',
     '/standard-applicants',
     '/standard-applicants/TEST',
   ])('requires a session when entering through %s', async (source) => {
@@ -157,6 +158,23 @@ describe('Reference data navigation', () => {
     );
     expect(current).toHaveLength(1);
     expect(current?.[0].textContent?.trim()).toBe('Court locations');
+  });
+  it('opens Fees and highlights only its navigation link', async () => {
+    const harness = await RouterTestingHarness.create(
+      '/reference-data/application-codes',
+    );
+    const link = harness.routeNativeElement?.querySelector(
+      'a[href="/reference-data/fees"]',
+    ) as HTMLAnchorElement;
+    link.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/reference-data/fees');
+    const current = harness.routeNativeElement?.querySelectorAll(
+      'nav a[aria-current]',
+    );
+    expect(current).toHaveLength(1);
+    expect(current?.[0].textContent?.trim()).toBe('Fees');
   });
 
   it.each([

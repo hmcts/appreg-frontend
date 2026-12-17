@@ -40,7 +40,8 @@ export class ReferenceDataSearchComponent {
   readonly heading = input.required<string>();
   readonly tableId = input.required<string>();
   readonly columns = input.required<TableColumn[]>();
-  readonly nameField = input<'name' | 'title'>('title');
+  readonly codeField = input<'code' | 'reference'>('code');
+  readonly nameField = input<'name' | 'title' | 'description'>('title');
   readonly actions =
     contentChild<TemplateRef<{ $implicit: Row }>>('actionsTemplate');
 }

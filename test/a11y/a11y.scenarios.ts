@@ -23,6 +23,48 @@ const paymentState = {
 };
 export const scenarios: Scenario[] = [
   {
+    name: 'Fees: search',
+    path: '/reference-data/fees',
+    heading: 'Fees',
+    ready: 'input#reference',
+  },
+  {
+    name: 'Fees: results',
+    path: '/reference-data/fees',
+    heading: 'Fees',
+    ready: 'input#reference',
+    exercise: async (page) => {
+      await page.click('app-reference-fees button[type="submit"]');
+      await page.waitForSelector('#reference-fees tbody tr');
+      await page.focus('#reference-fees th:nth-child(3) button');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('#reference-fees th:nth-child(3)')
+            ?.getAttribute('aria-sort') === 'ascending',
+      );
+      expect(
+        await page.$eval('#reference-fees', (table) => table.textContent),
+      ).toContain('£0.00');
+      expect(
+        await page.$eval('#reference-fees', (table) => table.textContent),
+      ).toContain('Not available');
+    },
+  },
+  {
+    name: 'Fees: validation',
+    path: '/reference-data/fees',
+    heading: 'Fees',
+    ready: 'input#reference',
+    error: '.govuk-error-summary',
+    exercise: async (page) => {
+      await page.type('input#reference', 'TOOLONGREFERENCE');
+      await page.click('app-reference-fees button[type="submit"]');
+      await page.waitForSelector('.govuk-error-summary');
+    },
+  },
+  {
     name: 'Sign in',
     path: '/login',
     heading: 'Sign in',
