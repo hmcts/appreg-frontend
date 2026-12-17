@@ -91,13 +91,7 @@ describe('UpdateNotesComponent', () => {
     ],
   };
 
-  beforeEach(async () => {
-    entriesApiStub.getApplicationListEntryFromClosedList.mockReturnValue(
-      of(entryDetail),
-    );
-    entriesApiStub.updateClosedApplicationListEntry.mockReturnValue(of({}));
-    history.replaceState({ updateNotesApplication: navigationContext }, '');
-
+  async function configureTestBed(platform: 'browser' | 'server') {
     await TestBed.configureTestingModule({
       imports: [UpdateNotesComponent],
       providers: [
@@ -105,10 +99,19 @@ describe('UpdateNotesComponent', () => {
         { provide: ActivatedRoute, useValue: routeStub },
         { provide: ApplicationListEntriesApi, useValue: entriesApiStub },
         { provide: LOCALE_ID, useValue: 'en-GB' },
-        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: PLATFORM_ID, useValue: platform },
       ],
     }).compileComponents();
+  }
 
+  beforeEach(async () => {
+    entriesApiStub.getApplicationListEntryFromClosedList.mockReturnValue(
+      of(entryDetail),
+    );
+    entriesApiStub.updateClosedApplicationListEntry.mockReturnValue(of({}));
+    history.replaceState({ updateNotesApplication: navigationContext }, '');
+
+    await configureTestBed('browser');
     fixture = TestBed.createComponent(UpdateNotesComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -118,7 +121,32 @@ describe('UpdateNotesComponent', () => {
     jest.clearAllMocks();
   });
 
-  it('loads the notes and full application summary from the route when navigation state is missing', () => {
+  it('renders the server shell without fetching notes or a preview', async () => {
+    TestBed.resetTestingModule();
+    await configureTestBed('server');
+    entriesApiStub.getApplicationListEntryFromClosedList.mockClear();
+    history.replaceState({}, '');
+
+    const serverVisit = TestBed.createComponent(UpdateNotesComponent);
+    serverVisit.detectChanges();
+
+    const page = serverVisit.nativeElement as HTMLElement;
+    expect(page.querySelector('h1')?.textContent).toContain(
+      'Update application notes',
+    );
+    expect(page.querySelector<HTMLButtonElement>('form button')?.disabled).toBe(
+      true,
+    );
+    expect(page.querySelector('app-error-summary')).toBeNull();
+    expect(
+      entriesApiStub.getApplicationListEntryFromClosedList,
+    ).not.toHaveBeenCalled();
+    expect(
+      entriesApiStub.applicationListEntryBulkActionPreview,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('loads notes and the full application summary when the link opens in a new tab', () => {
     history.replaceState({}, '');
     entriesApiStub.getApplicationListEntryFromClosedList.mockClear();
     const summary = new Subject<BulkActionPreviewResponseDto>();

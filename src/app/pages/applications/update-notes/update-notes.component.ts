@@ -167,8 +167,10 @@ export class UpdateNotesComponent implements OnInit {
       return;
     }
 
-    this.context.set(this.readNavigationContext());
-    this.loadEntry();
+    if (isPlatformBrowser(this.platformId)) {
+      this.context.set(this.readNavigationContext());
+      this.loadEntry();
+    }
   }
 
   private readNavigationContext(): UpdateNotesApplicationContext | null {

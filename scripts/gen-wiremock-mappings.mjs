@@ -891,6 +891,66 @@ async function main() {
         `${(op.operationId || `${m}_${slugPath(p)}`).toLowerCase()}-${statusCode}.json`,
       );
       await safeWriteJson(file, successMapping);
+
+      if (
+        op.operationId === 'applicationListEntryBulkActionPreview' &&
+        Number(statusCode) === 200
+      ) {
+        await safeWriteJson(
+          path.join(
+            dir,
+            'applicationlistentrybulkactionpreview-update-notes-200.json',
+          ),
+          {
+            ...successMapping,
+            name: 'applicationListEntryBulkActionPreview for Update notes',
+            priority: 4,
+            request: {
+              ...successMapping.request,
+              bodyPatterns: [
+                {
+                  matchesJsonPath: {
+                    expression: '$.action',
+                    equalTo: 'UPDATE_NOTES',
+                  },
+                },
+                {
+                  matchesJsonPath: {
+                    expression: '$.selection.selectionType',
+                    equalTo: 'IDS',
+                  },
+                },
+                {
+                  matchesJsonPath: {
+                    expression: '$.selection.entryIds.length()',
+                    equalTo: '1',
+                  },
+                },
+                {
+                  matchesJsonPath: {
+                    expression: '$.selection.entryIds[0]',
+                    matches: '[0-9a-f-]{36}',
+                  },
+                },
+              ],
+            },
+            response: {
+              status: 200,
+              headers,
+              transformers: ['response-template'],
+              transformerParameters: { updateNotesPreview: true },
+              bodyFileName: path.posix.join(
+                FIXTURE_ROOT,
+                group,
+                'get-entries-200.json',
+              ),
+              ...(STUB_DELAY_MS
+                ? { fixedDelayMilliseconds: STUB_DELAY_MS }
+                : {}),
+            },
+          },
+        );
+      }
     }
   }
 

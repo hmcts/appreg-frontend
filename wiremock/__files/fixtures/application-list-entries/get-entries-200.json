@@ -1,3 +1,5 @@
+{{!-- Share the search rows with the Update notes preview mapping. --}}
+{{#parseJson 'searchPage'}}
 {
   "pageNumber": 0,
   "pageSize": 10,
@@ -502,3 +504,20 @@
     }
   ]
 }
+{{/parseJson}}
+{{#if parameters.updateNotesPreview}}
+  {{val (jsonPath request.body '$.selection.entryIds[0]') assign='entryId'}}
+  {{#assign 'entryQuery'}}$.content[?(@.id == '{{entryId}}' && @.listId == '{{request.pathSegments.[1]}}' && @.status == 'CLOSED')]{{/assign}}
+  {{val (jsonPath (toJson searchPage) entryQuery) assign='entries'}}
+  {
+    "action": "UPDATE_NOTES",
+    "limit": 2000,
+    "selectedCount": {{size entries}},
+    "eligibleCount": {{size entries}},
+    "ineligibleCount": 0,
+    "entryIds": [{{#if entries}}"{{entryId}}"{{/if}}],
+    "entries": {{{toJson entries}}}
+  }
+{{else}}
+  {{{toJson searchPage}}}
+{{/if}}
