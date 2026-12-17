@@ -17,3 +17,7 @@ Then('User Verify The Page URL Contains {string}', (partialUrl: string) => {
 Then('User Verify The Page Path Matches {string}', (pattern: string) => {
   NavigationHelper.verifyPagePathMatches(pattern);
 });
+
+Then('User Takes Screenshot {string}', (screenshotName: string) => {
+  cy.screenshot(screenshotName, { overwrite: true });
+});

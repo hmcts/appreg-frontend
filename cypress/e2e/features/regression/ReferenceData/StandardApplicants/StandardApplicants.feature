@@ -1,7 +1,7 @@
 @ARCPOC-1823
 Feature: Standard Applicants
 
-    @regression @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2006 @ARCPOC-2020 @ARCPOC-2032 @tp
+    @regression @referencedata @standardApplicants @ARCPOC-1189 @ARCPOC-762 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2006 @ARCPOC-2020 @ARCPOC-2032
     Scenario Outline: Verify Standard Applicant sorting behaviour
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
@@ -19,37 +19,43 @@ Feature: Standard Applicants
         Then User Should See Table "<TableName>" Header "Name" Has Sort Order "none"
         Then User Should See Table "<TableName>" Header "Use from" Has Sort Order "none"
         Then User Should See Table "<TableName>" Header "Use to" Has Sort Order "none"
-
+        And User Should See Table "<TableName>" Header "Actions" Is Not Sortable
         # Test default sort cycle: ascending -> descending -> ascending
         When User Clicks On Table Header "Code" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Code" Has Sort Order "descending"
         Then User Should See Table "<TableName>" Has Rows
         When User Clicks On Table Header "Code" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Code" Has Sort Order "ascending"
         Then User Should See Table "<TableName>" Has Rows
-
         # Test sort cycle: none -> ascending -> descending
         When User Clicks On Table Header "Name" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Name" Has Sort Order "ascending"
         Then User Should See Table "<TableName>" Has Rows
         When User Clicks On Table Header "Name" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Name" Has Sort Order "descending"
         Then User Should See Table "<TableName>" Has Rows
-
+        # Test date "Use from" column sort cycle: none -> ascending -> descending
         When User Clicks On Table Header "Use from" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Use from" Has Sort Order "ascending"
         Then User Should See Table "<TableName>" Has Rows
         When User Clicks On Table Header "Use from" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Use from" Has Sort Order "descending"
         Then User Should See Table "<TableName>" Has Rows
-
+        # Test date "Use to" column sort cycle: none -> ascending -> descending
         When User Clicks On Table Header "Use to" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Use to" Has Sort Order "ascending"
         Then User Should See Table "<TableName>" Has Rows
         When User Clicks On Table Header "Use to" In Table "<TableName>"
+        Then User Should See The Button "Search" Is Enabled
         Then User Should See Table "<TableName>" Header "Use to" Has Sort Order "descending"
         Then User Should See Table "<TableName>" Has Rows
-
         Examples:
             | TableName           |
             | Standard applicants |
@@ -79,6 +85,9 @@ Feature: Standard Applicants
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
         Then User Should See Table "<TableName>" Has Rows
+        And User Should See Row 1 In Table "<TableName>" With Values:
+            | Code   | Name   |
+            | <Code> | <Name> |
         Then User Should See The Button "Actions" Is Enabled
         When User Clicks "Actions" Then Sees The Caption Menu With Options "Export CSV, Print PDF" In Table "<TableName>"
         When User Clicks On The "Clear search" Button
@@ -88,37 +97,53 @@ Feature: Standard Applicants
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
         Then User Should See Table "<TableName>" Has Rows
+<<<<<<< HEAD:cypress/e2e/features/regression/StandardApplicants/StandardApplicants.feature
         When User Clicks "View" Link In Row Of Table "<TableName>" With:
             | Code   | Name   |
             | <Code> | <Name> |
         Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
+=======
+        When User Clicks On The "Clear search" Button
+        Then User Selects "<Name>" From The Textbox "Standard applicant name" Autocomplete By Typing "<PartialName>"
+        And User Verifies The "Code" Textbox Is Empty
+        When User Clicks On The "Search" Button
+        Then User Should See Row 1 In Table "<TableName>" With Values:
+            | Code   | Name   |
+            | <Code> | <Name> |
+>>>>>>> e75be211 (Add feature files for Court Locations, Result Codes, and Standard Applicants with help details and search functionality):cypress/e2e/features/regression/ReferenceData/StandardApplicants/StandardApplicants.feature
         Examples:
             | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        | PartialCode | PartialName         | InvalidDate | ValidDate |
             | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited | BGA         | British Gas Trading | 31/02/2025  | today     |
 
-    @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2025 @ARCPOC-1998
+    @regression @standardApplicants @ARCPOC-766 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-2025 @ARCPOC-1998 @ARCPOC-2006
     Scenario: View a Standard Applicant in read-only mode
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
-        Then User Verify The Page URL Contains "/reference-data/standard-applicants"
-        Then User Sees Title of Page Contains "Standard applicants"
-        Then User Sees Page Heading "Standard applicants"
-        Then User Selects "BGAS" From The Textbox "Code" Autocomplete By Typing "BG"
+        And User Selects "BGAS" From The Textbox "Code" Autocomplete By Typing "BG"
         When User Clicks On The "Search" Button
-        Then User Should See The Table "Standard applicants"
-        Then User Should See Table "Standard applicants" Has Rows
-        And User Should See Row In Table "Standard applicants" With Values:
-            | Code | Name                        | Use from   |
-            | BGAS | British Gas Trading Limited | 1 Jun 2016 |
-        When User Clicks "View" Button In Row Of Table "Standard applicants" With:
+        And User Clicks "View" Button In Row Of Table "Standard applicants" With:
             | Code | Name                        | Use from   |
             | BGAS | British Gas Trading Limited | 1 Jun 2016 |
         Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
-        Then User Sees Title of Page Contains "Standard applicants details"
+        And User Sees Title of Page Contains "Standard applicants details"
         And User Sees Page Heading "Standard applicant details"
         And User Should See Summary List Row With Key "Code" And Value "BGAS"
         And User Should See Summary List Row With Key "Standard applicant name" And Value "British Gas Trading Limited"
         And User Should See Summary List Row With Key "Use from" And Value "1 Jun 2016"
+        Then User Clicks On The Breadcrumb Link "Standard applicants"
+        Then User Verifies The "Code" Textbox Has Selected Value "BGAS"
+        And User Should See Row 1 In Table "Standard applicants" With Values:
+            | Code | Name                        |
+            | BGAS | British Gas Trading Limited |
+        Given User Authenticates Via API As "user1"
+        When User Makes GET API Request To "/standard-applicants?code=BGAS"
+        Then User Verify Response Status Code Should Be "200"
+        And User Verify Response Body Property "content[0].code" Should Be "BGAS"
+        And User Stores Response Body Property "content[0].standardApplicantId" As "applicantId"
+        Given User Navigates To The URL "/standard-applicants/:applicantId?source=bookmark#details"
+        Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
+        And User Verify The Page URL Contains "?source=bookmark#details"
+        And User Should See Summary List Row With Key "Code" And Value "BGAS"
 
     @regression @standardApplicants @ARCPOC-243 @ARCPOC-1613 @ARCPOC-1774 @ARCPOC-1823 @ARCPOC-1971 @ARCPOC-1998
     Scenario: Export Standard Applicants as a CSV
