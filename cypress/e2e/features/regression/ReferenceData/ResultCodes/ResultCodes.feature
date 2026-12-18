@@ -107,7 +107,7 @@ Feature: Result codes
         And User Should See Table "Result codes" Header "Title" Has Sort Order "descending"
         And User Should See Table "Result codes" Has Rows
 
-    @regression @referenceData @resultcodes @ARCPOC-2016 @tp
+    @regression @referenceData @resultcodes @ARCPOC-2016
     Scenario: View a Result Code in read-only mode
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
