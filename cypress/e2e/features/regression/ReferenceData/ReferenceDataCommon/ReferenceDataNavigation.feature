@@ -1,4 +1,4 @@
-@regression @referenceData @ARCPOC-2006 @tp
+@regression @referenceData @ARCPOC-2006
 Feature: Reference data navigation
 
     Scenario: Verify Reference Data navigation and independent tab state
