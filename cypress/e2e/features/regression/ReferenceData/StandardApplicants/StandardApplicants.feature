@@ -124,9 +124,11 @@ Feature: Standard Applicants
         Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
         And User Sees Title of Page Contains "Standard applicants details"
         And User Sees Page Heading "Standard applicant details"
-        And User Should See Summary List Row With Key "Code" And Value "BGAS"
-        And User Should See Summary List Row With Key "Standard applicant name" And Value "British Gas Trading Limited"
-        And User Should See Summary List Row With Key "Use from" And Value "1 Jun 2016"
+        And User Should See Summary List Under Heading "Applicant" With Values:
+            | Key                     | Value                       |
+            | Code                    | BGAS                        |
+            | Standard applicant name | British Gas Trading Limited |
+            | Use from                | 1 Jun 2016                  |
         Then User Clicks On The Breadcrumb Link "Standard applicants"
         Then User Verifies The "Code" Textbox Has Selected Value "BGAS"
         And User Should See Row 1 In Table "Standard applicants" With Values:

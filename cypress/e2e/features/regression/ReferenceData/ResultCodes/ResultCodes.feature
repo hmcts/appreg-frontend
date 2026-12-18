@@ -126,11 +126,13 @@ Feature: Result codes
             | APPC | Appeal to Crown Court |
         Then User Verify The Page Path Matches "^/reference-data/result-codes/[1-9][0-9]*$"
         And User Sees Page Heading "Result code details"
-        And User Should See Summary List Row With Key "Code" And Value "APPC"
-        And User Should See Summary List Row With Key "Title" And Value "Appeal to Crown Court"
-        And User Should See Summary List Row With Key "Wording" And Value "Appeal forwarded to {{Name of Crown Court}}."
-        And User Should See Summary List Row With Key "Start date" And Value "1 Jan 2016"
-        And User Should See Summary List Row With Key "End date" And Value "—"
+        And User Should See Summary List Under Heading "Result code" With Values:
+            | Key        | Value                                        |
+            | Code       | APPC                                         |
+            | Title      | Appeal to Crown Court                        |
+            | Wording    | Appeal forwarded to {{Name of Crown Court}}. |
+            | Start date | 1 Jan 2016                                   |
+            | End date   | —                                            |
         And User Checks Accessibility Of The Current Page
         # Verify that returning via the breadcrumb retains the search filters and sort order.
         Then User Clicks On The Breadcrumb Link "Result codes"

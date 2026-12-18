@@ -127,7 +127,7 @@ Feature: Application codes
             | Fee |
             | Yes |
 
-    @regression @referencedata @applicationcodes @ARCPOC-2006
+    @regression @referencedata @applicationcodes @ARCPOC-2006 @tp
     Scenario: View an Application Code in read-only mode
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"
@@ -156,10 +156,16 @@ Feature: Application codes
         And User Should See Summary List Row With Key "Respondent required" And Value "No"
         And User Should See Summary List Row With Key "Multiple respondents allowed" And Value "No"
         And User See "Fee information for 1 Jan 2025." On The Page
-        And User See "Standard fee" On The Page
-        And User See "Offsite fee" On The Page
-        And User See "£22.00" On The Page
-        And User See "£28.00" On The Page
+        And User Should See Summary List Under Heading "Standard fee" With Values:
+            | Key         | Value                   |
+            | Reference   | CO9.1                   |
+            | Description | Rights of entry warrant |
+            | Amount      | £22.00                  |
+        And User Should See Summary List Under Heading "Offsite fee" With Values:
+            | Key         | Value                               |
+            | Reference   | CO1.1                               |
+            | Description | JP perform function away from court |
+            | Amount      | £28.00                              |
         And User Checks Accessibility Of The Current Page
         Then User Clicks On The Breadcrumb Link "Application codes"
         Then User Verifies The "Code" Textbox Has Value "RE99003"

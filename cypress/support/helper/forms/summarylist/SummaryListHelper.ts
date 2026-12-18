@@ -6,8 +6,9 @@ export class SummaryListHelper {
     key: string,
     value: string,
     resolvedTimeValue?: string,
+    heading?: string,
   ): void {
-    const summaryValue = SummaryListElement.findSummaryListRows()
+    const summaryValue = SummaryListElement.findSummaryListRows(heading)
       .contains('.govuk-summary-list__key', key)
       .parent()
       .find('.govuk-summary-list__value');
