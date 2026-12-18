@@ -74,7 +74,7 @@ import { StandardApplicantRow } from '@util/types/applications-list-entry/types'
 
 export type StandardApplicantFilters = Pick<
   GetStandardApplicantsRequestParams,
-  'code' | 'name' | 'to'
+  'code' | 'name' | 'to' | 'from'
 >;
 
 export type StandardApplicantsState = {
@@ -295,6 +295,7 @@ export class StandardApplicants implements OnInit {
     });
     this.printRequest.set({
       ...this.getParamsForRequest(),
+      from: this.appliedFilters.from,
       to: this.appliedFilters.to,
     });
   }
@@ -540,11 +541,13 @@ export class StandardApplicants implements OnInit {
   private getTrimmedFilters(): StandardApplicantFilters {
     const code = this.form.controls.code.value.trim();
     const name = this.form.controls.name.value.trim();
+    const activeOn = this.form.controls.date.value ?? undefined;
 
     return {
       code: code || undefined,
       name: name || undefined,
-      to: this.form.controls.date.value ?? undefined,
+      from: activeOn,
+      to: activeOn,
     };
   }
 
@@ -564,6 +567,7 @@ export class StandardApplicants implements OnInit {
     this.loadRequest.set({
       code: filters.code,
       name: filters.name,
+      from: filters.from,
       to: filters.to,
       pageNumber: page,
       pageSize: this.vm().pageSize,
