@@ -153,7 +153,7 @@ Feature: Application List Bulk Upload
             | User  | APIDate  | Time           | Status | Description            | courtLocationCode | SearchDate | DisplayDate  | Entries | Court                         |
             | user1 | todayiso | timenowhhmm-2h | OPEN   | BulkFail_{SCENARIO_ID} | RCJ001            | today      | todaydisplay | 0       | Royal Courts of Justice Set 1 |
 
-    @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1563 @ARCPOC-1506 @ARCPOC-1971 @ARCPOC-582 @ARCPOC-2030 @ARCPOC-1998 @tp
+    @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1563 @ARCPOC-1506 @ARCPOC-1971 @ARCPOC-582 @ARCPOC-2030 @ARCPOC-1998
     Scenario Outline: Application List - Correct Multiple CSV Records and Import the Complete File
         # Application List Setup
         Given User Authenticates Via API As "<User>"
