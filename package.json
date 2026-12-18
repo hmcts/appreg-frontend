@@ -234,7 +234,11 @@
     "minimatch": "^11.0.1",
     "@opentelemetry/instrumentation-http": "^0.222.0",
     "node-gyp@npm:latest": "patch:node-gyp@npm%3A12.2.0#~/.yarn/patches/node-gyp-npm-12.2.0-11f8fe84f1.patch",
-    "semver": "^7.8.6"
+    "semver": "^7.8.6",
+    "vite": "^8.3.7",
+    "i18next": "^26.3.4",
+    "css-what": "^8.1.0",
+    "basic-ftp": "^6.2.4"
   },
   "packageManager": "yarn@4.10.3"
 }
