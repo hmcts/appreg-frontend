@@ -335,6 +335,7 @@ describe('StandardApplicantsComponent', () => {
       pageSize: 10,
       sortField: { key: 'name', direction: 'desc' },
       appliedFilters: {
+        from: '2025-03-12',
         to: '2025-03-12',
         code: 'SA01',
         name: 'Applicant Org',
@@ -360,6 +361,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: 'SA01',
         name: 'Applicant Org',
+        from: '2025-03-12',
         to: '2025-03-12',
         pageNumber: 1,
         pageSize: 10,
@@ -387,6 +389,7 @@ describe('StandardApplicantsComponent', () => {
     component.onSubmit(new SubmitEvent('submit'));
     await flushSignalEffects(fixture);
     expect(getStandardApplicantsMock.mock.lastCall?.[0]).toEqual({
+      from: today,
       to: today,
       pageNumber: 0,
       pageSize: 10,
@@ -436,6 +439,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: 'ABC',
         name: 'Test Applicant',
+        from: '2025-03-12',
         to: '2025-03-12',
         pageNumber: 0,
         pageSize: 10,
@@ -816,6 +820,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        from: component.form.controls.date.value,
         to: component.form.controls.date.value,
         pageNumber: 3,
         pageSize: 10,
@@ -912,6 +917,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        from: component.form.controls.date.value,
         to: component.form.controls.date.value,
         pageNumber: 0,
         pageSize: 10,
@@ -986,6 +992,7 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
+        from: component.form.controls.date.value,
         to: component.form.controls.date.value,
         pageNumber: 0,
         pageSize: 10,
@@ -1001,11 +1008,13 @@ describe('StandardApplicantsComponent', () => {
   });
 
   it('sorts using the last applied filters when the current form is invalid', async () => {
+    component.form.controls.date.setValue('2025-03-12');
     component.onSubmit(new SubmitEvent('submit'));
     await flushSignalEffects(fixture);
 
     component.form.patchValue({
       name: 'x'.repeat(101),
+      date: '2024-01-01',
     });
     getStandardApplicantsMock.mockClear();
 
@@ -1016,7 +1025,8 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
-        to: component.form.controls.date.value,
+        from: '2025-03-12',
+        to: '2025-03-12',
         pageNumber: 0,
         pageSize: 10,
         sort: ['from,desc'],
@@ -1034,11 +1044,13 @@ describe('StandardApplicantsComponent', () => {
   });
 
   it('paginates using the last applied filters when the current form is invalid', async () => {
+    component.form.controls.date.setValue('2025-03-12');
     component.onSubmit(new SubmitEvent('submit'));
     await flushSignalEffects(fixture);
 
     component.form.patchValue({
       code: '12345678901',
+      date: '2024-01-01',
     });
     getStandardApplicantsMock.mockClear();
 
@@ -1049,7 +1061,8 @@ describe('StandardApplicantsComponent', () => {
       {
         code: undefined,
         name: undefined,
-        to: component.form.controls.date.value,
+        from: '2025-03-12',
+        to: '2025-03-12',
         pageNumber: 3,
         pageSize: 10,
         sort: ['code,asc'],
@@ -1277,6 +1290,7 @@ describe('StandardApplicantsComponent', () => {
       await flushSignalEffects(fixture);
 
       expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+        from: '2025-03-12',
         to: '2025-03-12',
         pageNumber: 1,
         sort: ['name,desc'],
@@ -1293,6 +1307,7 @@ describe('StandardApplicantsComponent', () => {
       );
       expect(printStandardApplicantsMock).toHaveBeenCalledWith({
         ...expected,
+        from: '2025-03-12',
         to: '2025-03-12',
       });
       expect(component.vm().searchErrors).toEqual([]);
@@ -1309,6 +1324,7 @@ describe('StandardApplicantsComponent', () => {
 
     expect(printStandardApplicantsMock).toHaveBeenCalledWith({
       name: 'Applicant Org',
+      from: component.form.controls.date.value,
       to: component.form.controls.date.value,
       sort: ['code,asc'],
     });
@@ -1322,6 +1338,29 @@ describe('StandardApplicantsComponent', () => {
         printSuccess: true,
         searchErrors: [],
       }),
+    );
+  });
+
+  it('uses the newly submitted date for both search and print bounds', async () => {
+    component.form.controls.date.setValue('2025-03-12');
+    component.onSubmit(new SubmitEvent('submit'));
+    await flushSignalEffects(fixture);
+
+    const newDate = '2025-03-13';
+    component.form.controls.date.setValue(newDate);
+    component.onSubmit(new SubmitEvent('submit'));
+    await flushSignalEffects(fixture);
+
+    expect(getStandardApplicantsMock.mock.lastCall?.[0]).toMatchObject({
+      from: newDate,
+      to: newDate,
+    });
+
+    component.onPrintButtonClick();
+    await flushSignalEffects(fixture);
+
+    expect(printStandardApplicantsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ from: newDate, to: newDate }),
     );
   });
 
@@ -1492,6 +1531,7 @@ describe('StandardApplicantsComponent', () => {
       pageSize: 10,
       sortField: { key: 'code', direction: 'asc' },
       appliedFilters: {
+        from: '2025-03-12',
         to: '2025-03-12',
         code: 'SA01',
         name: 'Applicant Org',
