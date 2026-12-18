@@ -15,7 +15,7 @@ export class TextElement {
    * @param selector Optional CSS selector to scope the text lookup
    */
   static getTextByContent(
-    content: string,
+    content: string | RegExp,
     selector?: string,
   ): Cypress.Chainable {
     if (selector) {

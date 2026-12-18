@@ -186,13 +186,13 @@ Feature: Application List Bulk Upload
         When User Makes GET API Request To "/application-lists/:listId/entries?pageNumber=0&pageSize=10&sort=sequenceNumber,asc"
         Then User Verify Response Status Code Should Be "200"
         Then User Verify Response Body Property "totalElements" Should Be "0"
-        # Correct two fields in the first record and leave a different invalid email in the second
+        # Correct the four invalid fields in CSV row 2
         When User Clicks "Edit record" Button In Row Of Table "Errors found in this upload" With:
-            | CSV row | Applicant code | Errors                                                                                                                                                                  | Status           |
-            | 2       | APP012         | Respondent telephone: Provide a valid UK telephone number.Respondent postcode: Provide a valid UK postcode.Applicant code: The standard applicant does not exist APP012 | Needs correction |
+            | CSV row | Applicant code | Errors                                                                                                                                                                                                                        | Status           |
+            | 2       | APP012         | Respondent telephone: Provide a valid UK telephone number.Respondent postcode: Provide a valid UK postcode.Applicant code: The standard applicant does not exist APP012Application code: No valid code can be found IVAPPCODE | Needs correction |
 
         Then User See "Correct errors in CSV row 2" On The Page
-        Then User Sees Error Summary Message "Errors from the last upload Applicant code: The standard applicant does not exist APP012 Respondent postcode: Provide a valid UK postcode. Respondent telephone: Provide a valid UK telephone number."
+        Then User Sees Error Summary Message "Errors from the last upload Applicant code: The standard applicant does not exist APP012 Respondent postcode: Provide a valid UK postcode. Respondent telephone: Provide a valid UK telephone number. Application code: No valid code can be found IVAPPCODE"
         Then User See "Saving changes does not upload any applications. Return to the error list and upload the corrected file to validate all records again." On The Page
         # Verify Invalid values for fields where Errors exist
         Then User Verifies The "Applicant code" Textbox Has Value "APP012"
@@ -201,13 +201,12 @@ Feature: Application List Bulk Upload
         Then User Sees Field Error "Provide a valid UK postcode." For "Respondent postcode"
         Then User Verifies The "Respondent telephone" Textarea Has Value "invalid"
         Then User Sees Field Error "Provide a valid UK telephone number." For "Respondent telephone"
-        # Then User Verifies The "Application code" Textarea Has Value "IVAPPCODE"
-        # Then User Sees Field Error "The application code does not eixst IVAPPCODE" For "Application code"
-        # Correct the fields - applicant code, respondent postocde, respondent telephone, application code
+        Then User Verifies The "Application code" Textbox Has Value "IVAPPCODE"
+        Then User Sees Field Error "No valid code can be found IVAPPCODE" For "Application code"
         Then User Selects "BGAS" From The Textbox "Applicant code" Autocomplete By Typing "BG"
         Then User Enters "WS1 1SY" Into The "Respondent postcode" Textarea
         Then User Enters "0207 1234567" Into The "Respondent telephone" Textarea
-        # Then User Selects "EF99007" From The Textbox "Application code" Autocomplete By Typing "EF"
+        Then User Selects "EF99007" From The Textbox "Application code" Autocomplete By Typing "EF99007"
         # Save the first record and edit the second record with a different invalid email
         When User Clicks On The "Save changes" Button
         Then User Should See The Button "Upload corrected file" Is Disabled
@@ -275,7 +274,7 @@ Feature: Application List Bulk Upload
             | user1 | todayiso | timenowhhmm-2h | OPEN   | BulkFailTable_{SCENARIO_ID} | RCJ001            | today      | todaydisplay | 0       | Royal Courts of Justice Set 1 |
 
     @regression @applicationsList @applicationListEntry @ARCPOC-1502 @ARCPOC-1971 @ARCPOC-582
-    Scenario: Application List - Bulk Upload Fails - Verify CSV Import Error In Editor Table For On-screen Correction - Pagination Enabled and Sorting Functionality
+    Scenario: Application List - Bulk Upload Fails - CSV Import Error Editor Table - Verify Pagination Enabled and Sorting Functionality
         # Application List Setup
         Given User Authenticates Via API As "user1"
         When User Makes POST API Request To "/application-lists" With Body:
@@ -303,7 +302,7 @@ Feature: Application List Bulk Upload
         Then User Sees Validation Error Banner "Bulk upload failed" Containing "The bulk upload could not be completed. See the table below for more details. Please re-try the upload once these errors have been resolved"
         # Verify Texts BEFORE Table
         Then User See "No applications were uploaded" On The Page
-        Then User See "Errors were found in 2 records. Edit the records below, then upload the complete corrected file. Further errors may be found when the file is validated again." On The Page
+        Then User See "Errors were found in 38 records. Edit the records below, then upload the complete corrected file. Further errors may be found when the file is validated again." On The Page
         Then User See "Changes are kept only while you remain on this page. Download the corrected CSV to keep a copy." On The Page
         # Verify Table
         Then User Should See Table "Errors found in this upload" Has Sortable Headers "CSV row, Applicant code, Status"

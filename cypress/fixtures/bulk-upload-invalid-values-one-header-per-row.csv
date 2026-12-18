@@ -1,4 +1,4 @@
 APPLICANT_CODE|RESP_TITLE|RESP_NAME_ORG|RESP_FORENAME1|RESP_FORENAME2|RESP_FORENAME3|RESP_SURNAME|RESP_ADDLINE1|RESP_ADDLINE2|RESP_ADDLINE3|RESP_ADDLINE4|RESP_ADDLINE5|RESP_POSTCODE|RESP_EMAIL|RESP_TEL|RESP_MOBILE|ACCOUNT_NUMBER|APPLICATION_CODE|APPLICATION_TEXT1|APPLICATION_TEXT2
-APP012||Correction Test Company Ltd|||||2 Test Street|Walsall|Darlaston|Walsall|West Midlands|INVALID99|row-two@example.com|invalid|07700 900001|ARC-582-ROW-2|IVAPPCODE|�700.00|
+APP012||Correction Test Company Ltd|||||2 Test Street|Walsall|Darlaston|Walsall|West Midlands|INVALID99|row-two@example.com|invalid|07700 900001|ARC-582-ROW-2|IVAPPCODE|�700.00|
 Total|Mr||Jamie|||Reed|3 Test Road|Birmingham|Handsworth|Birchfield|West Midlands|B1 1BB|row-three@example.com|0121 9876543|07700 900002|ARC-582-ROW-3|EF99007|£500.00|
 BGAS||Correction Review Company Ltd|||||4 Test Street|Walsall|Darlaston|Walsall|West Midlands|WS1 1SY|invalid.example.com|0207 1234567|07700 900001|ARC-582-ROW-4|EF99023|£500.00|

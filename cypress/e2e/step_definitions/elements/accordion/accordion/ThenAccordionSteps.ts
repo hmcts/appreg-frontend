@@ -12,3 +12,10 @@ Then(
     AccordionHelper.isAccordionExpanded(accordionTitle).should('eq', true);
   },
 );
+
+Then(
+  'User Should See The Accordion {string} Collapsed',
+  (accordionTitle: string) => {
+    AccordionHelper.isAccordionExpanded(accordionTitle).should('eq', false);
+  },
+);
