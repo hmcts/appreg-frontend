@@ -101,6 +101,8 @@ Feature: Standard Applicants
             | Code   | Name   |
             | <Code> | <Name> |
         Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
+        And User Clicks On The Breadcrumb Link "Standard applicants"
+        Then User Verify The Page Path Matches "^/reference-data/standard-applicants$"
         When User Clicks On The "Clear search" Button
         Then User Selects "<Name>" From The Textbox "Standard applicant name" Autocomplete By Typing "<PartialName>"
         And User Verifies The "Code" Textbox Is Empty

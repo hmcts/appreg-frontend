@@ -127,7 +127,7 @@ Feature: Application codes
             | Fee |
             | Yes |
 
-    @regression @referencedata @applicationcodes @ARCPOC-2006 @tp
+    @regression @referencedata @applicationcodes @ARCPOC-2006
     Scenario: View an Application Code in read-only mode
         When User Signs In With Microsoft SSO As "user1"
         Then User Clicks On The Link Using Exact Text Match "Reference data"

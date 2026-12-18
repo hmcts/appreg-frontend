@@ -52,7 +52,7 @@ Feature: Duration Report
       | CSVFileName              |
       | duration-report-todayiso |
 
-  @regression @reports @ARCPOC-249 @tp
+  @regression @reports @ARCPOC-249
   Scenario Outline: Duration Report - Download Report for CJA and Other Location
     Given User Has No Downloaded CSVs
     When User Signs In With Microsoft SSO As "user1"
