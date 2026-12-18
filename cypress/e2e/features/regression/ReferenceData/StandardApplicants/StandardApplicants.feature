@@ -97,12 +97,15 @@ Feature: Standard Applicants
         When User Clicks On The "Search" Button
         Then User Should See The Table "<TableName>"
         Then User Should See Table "<TableName>" Has Rows
+<<<<<<< HEAD
 <<<<<<< HEAD:cypress/e2e/features/regression/StandardApplicants/StandardApplicants.feature
         When User Clicks "View" Link In Row Of Table "<TableName>" With:
             | Code   | Name   |
             | <Code> | <Name> |
         Then User Verify The Page Path Matches "^/reference-data/standard-applicants/[1-9][0-9]*$"
 =======
+=======
+>>>>>>> e7227510f6c9a40e11e0051e1641bc02e05337e1
         When User Clicks On The "Clear search" Button
         Then User Selects "<Name>" From The Textbox "Standard applicant name" Autocomplete By Typing "<PartialName>"
         And User Verifies The "Code" Textbox Is Empty
@@ -110,7 +113,10 @@ Feature: Standard Applicants
         Then User Should See Row 1 In Table "<TableName>" With Values:
             | Code   | Name   |
             | <Code> | <Name> |
+<<<<<<< HEAD
 >>>>>>> e75be211 (Add feature files for Court Locations, Result Codes, and Standard Applicants with help details and search functionality):cypress/e2e/features/regression/ReferenceData/StandardApplicants/StandardApplicants.feature
+=======
+>>>>>>> e7227510f6c9a40e11e0051e1641bc02e05337e1
         Examples:
             | ExceedingLengthCode | ExceedingLengthName                                                                                             | InvalidCode | Code | TableName           | Name                        | PartialCode | PartialName         | InvalidDate | ValidDate |
             | 12345678901         | A very long name that exceeds the maximum length of 100 characters for a standard applicant name in the system. | 1234567890  | BGAS | Standard applicants | British Gas Trading Limited | BGA         | British Gas Trading | 31/02/2025  | today     |
