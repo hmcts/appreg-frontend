@@ -64,8 +64,8 @@ Feature: Application List Entries Details Bulk Action Preview Limit Validation
         # ARCPOC-1834: User Tries to move away from the page while Bulk upload is being processed
         Then User Clicks On The Link Using Exact Text Match "Applications list"
         Then User Should See The Modal Dialog With Heading "Leave the bulk upload page?"
-        Then User Should See The Text "Your bulk upload is still being processed. If you leave this page, you will not receive the outcome." In The Modal Dialog
-        When User Clicks On The "Stay on this page" Button
+        Then User Should See The Text "Your bulk upload is still being processed or its outcome is unknown. If you leave this page, you will not receive the outcome." In The Modal Dialog
+        Then User Clicks On The Modal Dialog Cancel Button
         # Wait for the file upload to complete
         When User Waits For The File Upload To Complete
         Then User Sees Success Banner "Success Bulk upload complete" Containing Link "Click here to update fee details on newly uploaded applications"
