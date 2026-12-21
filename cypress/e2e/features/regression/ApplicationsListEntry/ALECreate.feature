@@ -420,8 +420,9 @@ Feature: Applications List Entry Create
             Then User Should See The Button "Hide all sections"
             # Applicant Details - Standard Applicant Bug-ARCPOC-1342
             Then User Selects "Standard Applicant" In The "Select applicant type" Dropdown
+            Then User Should See The Table "Standard applicants"
             Then User Enters "BGAS" Into The Textbox "Code" In The Accordion "Applicant"
-            When User Clicks On The "Search" Button
+            When User Clicks On The "Search" Button In The Accordion "Applicant"
             Then User Should See The Text "British Gas Trading Limited" In The Accordion "Applicant"
             Then User Should See The Text "BGAS" In The Accordion "Applicant"
             Then User Checks The Checkbox With Label "Select BGAS" In The Accordion "Applicant"
