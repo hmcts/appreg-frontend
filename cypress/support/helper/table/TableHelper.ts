@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 import { AccordionElement } from '../../pageobjects/generic/accordion/accordion/AccordionElement';
 import { TableElement } from '../../pageobjects/generic/table/TableElement';
+import { tableCellText } from '../../utils/TableCellText';
 
 import { TableNavigation } from './TableNavigation';
 import { TableSearch } from './TableSearch';
@@ -67,11 +68,9 @@ export class TableHelper {
       return TableElement.getTableRows(tableCaption).then(($rows) => {
         const values: string[] = [];
         $rows.each((_rowIndex: number, row: HTMLElement) => {
-          const cellText = Cypress.$(row)
-            .find('td, th')
-            .eq(columnIndex)
-            .text()
-            .trim();
+          const cellText = tableCellText(
+            Cypress.$(row).find('td, th').get(columnIndex),
+          );
           values.push(cellText);
         });
         return cy.wrap(values);

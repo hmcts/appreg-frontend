@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 import { TableElement } from '../../pageobjects/generic/table/TableElement';
 import { ComparisonUtils } from '../../utils/ComparisonUtils';
+import { tableCellText } from '../../utils/TableCellText';
 import { TestDataGenerator } from '../../utils/TestDataGenerator';
 
 import { TableNavigation } from './TableNavigation';
@@ -169,7 +170,7 @@ export class TableSearch {
       }
 
       const parsedExpectedValue = TestDataGenerator.parseValue(expectedValue);
-      const cellText = $row.find('td, th').eq(columnIndex).text().trim();
+      const cellText = tableCellText($row.find('td, th').get(columnIndex));
 
       const matchResult = ComparisonUtils.matchesWithTolerance(
         cellText,
