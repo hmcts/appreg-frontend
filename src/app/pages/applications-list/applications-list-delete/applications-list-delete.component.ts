@@ -32,6 +32,7 @@ import {
   EntryGetSummaryDto,
 } from '@openapi';
 import { AppListNavState } from '@shared-types/applications-list/applications-list-form';
+import { applicationListAge } from '@util/application-list-age';
 import { formatPartyName } from '@util/string-helpers';
 import { SortState, sortRows } from '@util/table-sort';
 import { ApplicationListRow } from '@util/types/application-list/types';
@@ -100,11 +101,13 @@ export class ApplicationsListDeleteComponent implements OnInit {
 
   listSummary(): { key: string; value: string }[] {
     const row = this.listToDelete;
+    const age = applicationListAge(row?.date, row?.status);
     return [
       {
         key: 'Date',
         value: this.dateTime.transform(row?.date) ?? 'Not provided',
       },
+      ...(age ? [{ key: 'List age', value: age.description }] : []),
       { key: 'Time', value: row?.time || 'Not provided' },
       { key: 'Location', value: row?.location || 'Not provided' },
       { key: 'Description', value: row?.description || 'Not provided' },

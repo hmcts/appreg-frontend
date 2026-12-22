@@ -15,9 +15,10 @@
   @if (age; as value) {
     <div
       class="contextual-date"
-      [class.contextual-date--green]="value.colour === 'green'"
-      [class.contextual-date--amber]="value.colour === 'amber'"
-      [class.contextual-date--red]="value.colour === 'red'"
+      [class.contextual-date--plain]="!highlight()"
+      [class.contextual-date--green]="highlight() && value.colour === 'green'"
+      [class.contextual-date--amber]="highlight() && value.colour === 'amber'"
+      [class.contextual-date--red]="highlight() && value.colour === 'red'"
     >
       <strong class="contextual-date__date">{{ date() | dateTime }}</strong>
       <span class="govuk-body-s contextual-date__age">{{ value.label }}</span>

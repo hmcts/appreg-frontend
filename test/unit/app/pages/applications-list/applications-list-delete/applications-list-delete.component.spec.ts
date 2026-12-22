@@ -141,6 +141,37 @@ describe('ApplicationsListDeleteComponent', () => {
     })),
   });
 
+  it.each([
+    ['2026-12-01', '20 days since list date'],
+    ['2026-12-20', '1 day since list date'],
+    ['2026-12-21', '0 days since list date'],
+    ['2026-12-22', 'Scheduled'],
+  ])('shows confirmation age after Date for %s', async (date, expected) => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-21T12:00:00Z'));
+    try {
+      await setup({ navStateRow: makeRow(), realTemplate: true });
+      component.listToDelete = makeRow({ date });
+      fixture.detectChanges();
+      expect(
+        component
+          .listSummary()
+          .slice(0, 2)
+          .map((row) => row.key),
+      ).toEqual(['Date', 'List age']);
+      expect(component.listSummary()[1].value).toBe(expected);
+      expect(fixture.nativeElement.textContent).toContain(expected);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('omits age for closed lists', async () => {
+    await setup({ navStateRow: makeRow(), realTemplate: true });
+    component.listToDelete = makeRow({ status: ApplicationListStatus.CLOSED });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('List age');
+  });
+
   it('renders parent details and every child across pages with missing-value fallbacks', async () => {
     await setup({
       navStateRow: makeRow({ entries: 99 }),
@@ -180,6 +211,7 @@ describe('ApplicationsListDeleteComponent', () => {
     );
     expect(values(root.querySelector('dl')!)).toEqual([
       expect.any(String),
+      expect.stringMatching(/^\d+ days since list date$/),
       '09:30',
       'X',
       'Y',

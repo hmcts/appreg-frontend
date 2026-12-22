@@ -19,6 +19,7 @@ export class ApplicationListAgeComponent {
   readonly date = input<string>();
   readonly status = input<ApplicationListStatus>();
   readonly details = input(false);
+  readonly highlight = input(true);
 
   get age(): ApplicationListAge | null {
     return applicationListAge(this.date(), this.status());
