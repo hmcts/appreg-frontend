@@ -21,26 +21,24 @@ Feature: Combined application list report
       | repeatListDetails                 | false                        |
     Then User Verify Response Status Code Should Be "202"
     And User Stores Response Body Property "id" As "combinedJobId"
-    # Complete a different report so Recent reports has two report types.
+    # Prepare a second report type for the Recent reports table.
+    When User Makes POST API Request To "/reports/list-maintenance/jobs" With Object Builder:
+      | dateFrom        | todayiso-1d                           |
+      | dateTo          | todayiso                              |
+      | listDescription | Combined preview target {SCENARIO_ID} |
+    Then User Verify Response Status Code Should Be "202"
+    And User Stores Response Body Property "id" As "comparisonJobId"
     When User Signs In With Microsoft SSO As "user1"
-    And User Clicks On The Link Using Exact Text Match "Reports"
-    And User Selects The Radio Button "List maintenance"
-    And User Set Date Field "Date from" To "today-1d"
-    And User Set Date Field "Date to" To "today"
-    And User Toggles The Accordion "Advanced filters"
-    And User Enters "Combined preview target {SCENARIO_ID}" Into The "List description" Textbox
-    And User Clicks On The "Download CSV" Button
-    Then User Waits For The Report Download To Complete
-    And User Sees Success Banner "Report downloaded" Containing "The list maintenance report has downloaded."
-    And User Clears Downloaded CSVs
-    When User Makes GET API Request To "/reports/jobs"
+    And User Makes GET API Request To "/reports/jobs"
     Then User Verify Response Status Code Should Be "200"
     And User Verify Response Body Array Property "" Should Contain Objects:
-      | id             | type                             |
-      | :combinedJobId | COMBINED_APPLICATION_LIST_REPORT |
-      |                | LIST_MAINTENANCE_REPORT          |
-    When User Refreshes The Page
-    Then User Should See The Table "Recently completed reports"
+      | id               | type                             |
+      | :combinedJobId   | COMBINED_APPLICATION_LIST_REPORT |
+      | :comparisonJobId | LIST_MAINTENANCE_REPORT          |
+    Then User Clicks On The Link Using Exact Text Match "Reports"
+    When User Selects The Radio Button "Combined application list"
+    Then User Verifies The Radio Button "Combined application list" Is Selected
+    And User Should See The Table "Recently completed reports"
     When User Clicks "Select" In Row Of Table "Recently completed reports" And Verify Menu Options "Preview, Download"
       | Report type               |
       | Combined application list |
