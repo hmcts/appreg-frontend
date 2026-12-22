@@ -162,6 +162,14 @@
         [message]="sectionConfirmation()!.message.body"
       />
     }
+
+    @if (feeSectionDetailsDiffer()) {
+      <app-alert
+        alertType="information"
+        message="The fee reference or amount differs from the application code. The details shown here are the ones saved on this entry."
+      />
+    }
+
     <app-civil-fee-help />
 
     <app-civil-fee-section
