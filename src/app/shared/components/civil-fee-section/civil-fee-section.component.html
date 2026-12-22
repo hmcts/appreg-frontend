@@ -54,14 +54,18 @@
   <section id="civil-fee-section">
     @if (!noFeeMeta()) {
       @if (feeRequired()) {
-        <dl class="govuk-summary-list">
-          @for (row of feeSummaryRows(); track row.key) {
-            <div class="govuk-summary-list__row">
-              <dt class="govuk-summary-list__key">{{ row.key }}</dt>
-              <dd class="govuk-summary-list__value">{{ row.value }}</dd>
-            </div>
-          }
-        </dl>
+        <div class="govuk-grid-row">
+          <div class="govuk-grid-column-one-half">
+            <dl class="govuk-summary-list">
+              @for (row of feeSummaryRows(); track row.key) {
+                <div class="govuk-summary-list__row">
+                  <dt class="govuk-summary-list__key">{{ row.key }}</dt>
+                  <dd class="govuk-summary-list__value">{{ row.value }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </div>
       } @else {
         <h2 class="govuk-heading-s">No fee required</h2>
       }

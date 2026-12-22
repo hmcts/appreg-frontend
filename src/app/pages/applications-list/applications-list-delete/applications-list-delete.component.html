@@ -42,14 +42,18 @@
     }
   </p>
   <h2 class="govuk-heading-m">Application list</h2>
-  <dl class="govuk-summary-list govuk-!-margin-bottom-9">
-    @for (detail of listSummary(); track detail.key) {
-      <div class="govuk-summary-list__row">
-        <dt class="govuk-summary-list__key">{{ detail.key }}</dt>
-        <dd class="govuk-summary-list__value">{{ detail.value }}</dd>
-      </div>
-    }
-  </dl>
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <dl class="govuk-summary-list govuk-!-margin-bottom-9">
+        @for (detail of listSummary(); track detail.key) {
+          <div class="govuk-summary-list__row">
+            <dt class="govuk-summary-list__key">{{ detail.key }}</dt>
+            <dd class="govuk-summary-list__value">{{ detail.value }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+  </div>
   @if (entriesLoaded() && childEntries().length > 0) {
     <h2 class="govuk-heading-m">Application list entries to be deleted</h2>
     <app-sortable-table

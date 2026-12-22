@@ -21,6 +21,7 @@ import {
 } from '../util';
 
 import { AlertComponent } from '@components/alert/alert.component';
+import { ApplicationListAgeComponent } from '@components/application-list-age/application-list-age.component';
 import { ApplicationsListFormComponent } from '@components/applications-list-form/applications-list-form.component';
 import { SuggestionsFacade } from '@components/applications-list-form/facade/applications-list-form.facade';
 import { ErrorItem } from '@components/error-summary/error-summary.component';
@@ -63,6 +64,7 @@ import { closeDurationError } from '@validators/applications-list-close.validato
     FormsModule,
     ReactiveFormsModule,
     ApplicationsListFormComponent,
+    ApplicationListAgeComponent,
     HelpDetailsComponent,
     PageHeaderComponent,
     MojButtonMenuDirective,

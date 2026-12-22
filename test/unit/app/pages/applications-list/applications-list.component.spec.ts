@@ -1775,7 +1775,17 @@ describe('ApplicationsList date rendering', () => {
       'tbody tr th.govuk-table__header',
     ) as HTMLElement | null;
 
-    expect(firstDateCell?.textContent?.trim()).toBe('9 Jan 2025');
+    expect(
+      firstDateCell
+        ?.querySelector('.contextual-date__date')
+        ?.textContent?.trim(),
+    ).toBe('9 Jan 2025');
+    expect(
+      firstDateCell?.querySelector('.contextual-date__age')?.textContent,
+    ).toMatch(/\d+ days ago/);
+    expect(
+      firstDateCell?.querySelector('.contextual-date--red'),
+    ).not.toBeNull();
     expect(firstDateCell?.textContent).not.toContain('2025-01-09');
     expect(
       firstDateCell?.classList.contains('app-sortable-table__cell--nowrap'),

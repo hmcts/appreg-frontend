@@ -3,6 +3,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { ApplicationListAgeComponent } from '@components/application-list-age/application-list-age.component';
 import { ApplicationsListUpdateComponent } from '@components/applications-list-detail/applications-list-update/applications-list-update.component';
 import { ApplicationsListDetailState } from '@components/applications-list-detail/util/applications-list-detail.state';
 import { SuggestionsFacade } from '@components/applications-list-form/facade/applications-list-form.facade';
@@ -114,6 +115,29 @@ describe('ApplicationsListUpdateComponent', () => {
 
   const lastPatch = (): Partial<ApplicationsListDetailState> =>
     patchState.mock.calls.at(-1)[0] as Partial<ApplicationsListDetailState>;
+
+  it('shows saved list age above the date form and ignores unsaved date edits', () => {
+    fixture.componentRef.setInput('listRow', {
+      date: '2026-01-01',
+      status: ApplicationListStatus.OPEN,
+    });
+    fixture.detectChanges();
+    const ageElement = fixture.debugElement.query(
+      By.directive(ApplicationListAgeComponent),
+    );
+    const age = ageElement.componentInstance as ApplicationListAgeComponent;
+    expect(age.details()).toBe(true);
+    expect(age.date()).toBe('2026-01-01');
+    expect(age.status()).toBe(ApplicationListStatus.OPEN);
+    component.form().controls.date.setValue('2026-02-01');
+    fixture.detectChanges();
+    expect(age.date()).toBe('2026-01-01');
+    const form = fixture.nativeElement.querySelector('form');
+    expect(
+      ageElement.nativeElement.compareDocumentPosition(form) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 
   beforeEach(async () => {
     router = {
