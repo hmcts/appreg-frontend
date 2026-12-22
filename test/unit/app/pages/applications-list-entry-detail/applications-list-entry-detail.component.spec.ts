@@ -1299,8 +1299,14 @@ describe('ApplicationsListEntryDetail', () => {
       fixture.detectChanges();
 
       const page = fixture.nativeElement as HTMLElement;
-      const banner = page.querySelector('#fees-ref-changed-banner');
-      expect(banner !== null).toBe(showAlert);
+      const hasFeeDifferenceAlert = Array.from(
+        page.querySelectorAll('app-alert'),
+      ).some((alert) =>
+        alert.textContent?.includes(
+          'The fee reference or amount differs from the application code.',
+        ),
+      );
+      expect(hasFeeDifferenceAlert).toBe(showAlert);
       expect(page.querySelector('#civil-fee-section')?.textContent).toContain(
         '£20.50',
       );
