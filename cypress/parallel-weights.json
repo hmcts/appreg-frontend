@@ -15,6 +15,10 @@
     "time": 64967,
     "weight": 13
   },
+  "cypress/e2e/features/regression/Reports/CombinedApplicationListReport.feature": {
+    "time": 21883,
+    "weight": 4
+  },
   "cypress/e2e/features/regression/Reports/ListMaintenanceReport.feature": {
     "time": 73717,
     "weight": 14
