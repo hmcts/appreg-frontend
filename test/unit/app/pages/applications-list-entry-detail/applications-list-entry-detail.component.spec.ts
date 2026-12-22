@@ -1303,7 +1303,7 @@ describe('ApplicationsListEntryDetail', () => {
         page.querySelectorAll('app-alert'),
       ).some((alert) =>
         alert.textContent?.includes(
-          'The fee reference or amount may have a new version.',
+          'The saved fee reference details shown here may have been removed or a new version exists.',
         ),
       );
       expect(hasFeeDifferenceAlert).toBe(showAlert);
