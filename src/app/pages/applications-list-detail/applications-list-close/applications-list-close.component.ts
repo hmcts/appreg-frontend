@@ -10,11 +10,11 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AlertComponent } from '@components/alert/alert.component';
+import { ApplicationListAgeComponent } from '@components/application-list-age/application-list-age.component';
 import { ReviewConfirmComponent } from '@components/review-confirm/review-confirm.component';
 import { TableComponent } from '@components/table/table.component';
 import { APPLICATIONS_LIST_COLUMNS } from '@constants/applications-list/applications-list.constants';
 import { IF_MATCH } from '@context/concurrency-context';
-import { DateTimePipe } from '@core/pipes/dateTime.pipe';
 import { ApplicationListsApi } from '@openapi';
 import { AppListNavState } from '@shared-types/applications-list/applications-list-form';
 import { ApplicationListRow } from '@util/types/application-list/types';
@@ -43,7 +43,7 @@ type CloseErrorNavigationState = {
   imports: [
     ReviewConfirmComponent,
     TableComponent,
-    DateTimePipe,
+    ApplicationListAgeComponent,
     AlertComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -67,7 +67,11 @@ export class ApplicationsListCloseComponent implements OnInit {
   private readonly closeRequest = this.navState?.closeRequest;
   listToClose: ApplicationListRow | undefined = this.navState?.listRow;
 
-  columns = APPLICATIONS_LIST_COLUMNS;
+  readonly columns = APPLICATIONS_LIST_COLUMNS;
+
+  get confirmationRows(): ApplicationListRow[] {
+    return this.listToClose ? [this.listToClose] : [];
+  }
 
   ngOnInit(): void {
     if (!this.idFromUrl || !this.closeRequest || !this.listToClose) {

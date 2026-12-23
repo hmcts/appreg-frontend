@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 import { TableElement } from '../../pageobjects/generic/table/TableElement';
 import { DateTimeUtil } from '../../utils/DateTimeUtil';
+import { tableCellText } from '../../utils/TableCellText';
 import { TestDataGenerator } from '../../utils/TestDataGenerator';
 
 import { TableNavigation } from './TableNavigation';
@@ -25,11 +26,9 @@ export class TableVerification {
   ): Cypress.Chainable<void> {
     return TableElement.getTableRows(tableCaption).then(($rows) => {
       $rows.each((_rowIndex: number, row: HTMLElement) => {
-        const cellText = Cypress.$(row)
-          .find('td, th')
-          .eq(columnIndex)
-          .text()
-          .trim();
+        const cellText = tableCellText(
+          Cypress.$(row).find('td, th').get(columnIndex),
+        );
         expect(cellText.toLowerCase()).to.equal(expectedValue.toLowerCase());
       });
     });

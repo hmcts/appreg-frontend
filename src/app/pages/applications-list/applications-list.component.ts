@@ -32,6 +32,7 @@ import {
 import { statusSummary } from './util/delete-status';
 import { loadQuery } from './util/load-query';
 
+import { ApplicationListAgeComponent } from '@components/application-list-age/application-list-age.component';
 import { toRow } from '@components/applications-list-entry-detail/util/routing-state-util';
 import { ApplicationsListFormComponent } from '@components/applications-list-form/applications-list-form.component';
 import { buildSuggestionsFacade } from '@components/applications-list-form/facade/applications-list-form.facade';
@@ -46,7 +47,6 @@ import {
   TableColumn,
 } from '@components/sortable-table/sortable-table.component';
 import { SuccessBannerComponent } from '@components/success-banner/success-banner.component';
-import { DateTimePipe } from '@core/pipes/dateTime.pipe';
 import {
   ApplicationListGetFilterDto,
   ApplicationListGetSummaryDto,
@@ -113,7 +113,7 @@ type DeleteFlash = { kind: 'success' } | { kind: 'error'; code: number };
     NotificationBannerComponent,
     MojButtonMenuDirective,
     PageHeaderComponent,
-    DateTimePipe,
+    ApplicationListAgeComponent,
     ApplicationsListFormComponent,
     AsyncJobProgressComponent,
     HelpDetailsComponent,

@@ -8,9 +8,13 @@
   (cancelled)="goBack()"
   title="Are you sure you want to close this application list?"
 >
-  <app-table [rows]="[listToClose]" [columns]="columns">
+  <app-table [rows]="confirmationRows" [columns]="columns">
     <ng-template #dateTemplate let-row>
-      {{ $safeNavigationMigration(row?.date) | dateTime }}
+      <app-application-list-age
+        [date]="row.date"
+        [status]="row.status"
+        [highlight]="false"
+      />
     </ng-template>
   </app-table>
 </app-review-confirm>

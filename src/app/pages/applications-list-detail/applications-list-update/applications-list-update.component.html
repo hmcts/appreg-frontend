@@ -65,6 +65,12 @@
   class="govuk-section-break govuk-section-break--m govuk-section-break--visible"
 />
 
+<app-application-list-age
+  [date]="listRow()?.date"
+  [status]="listRow()?.status"
+  [details]="true"
+/>
+
 <form [formGroup]="form()" (ngSubmit)="onUpdate()" autocomplete="off">
   <fieldset class="govuk-fieldset" [disabled]="!canModifyList()">
     <legend class="govuk-visually-hidden">List details</legend>

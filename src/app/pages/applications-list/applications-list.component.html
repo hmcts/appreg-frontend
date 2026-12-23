@@ -144,7 +144,7 @@
     appMojButtonMenu
   >
     <ng-template #dateTemplate let-row>
-      {{ row.date | dateTime }}
+      <app-application-list-age [date]="row.date" [status]="row.status" />
     </ng-template>
 
     <ng-template #actionsTemplate let-row>

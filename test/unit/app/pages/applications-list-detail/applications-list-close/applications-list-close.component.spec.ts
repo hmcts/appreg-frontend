@@ -104,6 +104,54 @@ describe('ApplicationsListCloseComponent', () => {
     fixture.detectChanges();
   };
 
+  it.each([
+    ['2026-12-01', '20 days ago'],
+    ['2026-12-20', '1 day ago'],
+    ['2026-12-21', 'Today'],
+    ['2026-12-22', 'Scheduled'],
+  ])(
+    'shows unhighlighted confirmation age beneath Date for %s',
+    async (date, expected) => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-21T12:00:00Z'));
+      try {
+        await setup({ routeId: 'list-123', navState: closeState });
+        component.listToClose = makeRow({ date });
+        fixture.detectChanges();
+        const headers = Array.from(
+          fixture.nativeElement.querySelectorAll(
+            'thead th',
+          ) as NodeListOf<HTMLElement>,
+        ).map((el) => el.textContent?.trim());
+        expect(headers.slice(0, 2)).toEqual(['Date', 'Time']);
+        expect(headers).not.toContain('List age');
+        expect(
+          fixture.nativeElement.querySelector('.contextual-date--plain'),
+        ).not.toBeNull();
+        expect(
+          fixture.nativeElement.querySelector(
+            '.contextual-date--green, .contextual-date--amber, .contextual-date--red',
+          ),
+        ).toBeNull();
+        expect(
+          fixture.nativeElement
+            .querySelector('tbody th .contextual-date__age')
+            ?.textContent?.trim(),
+        ).toBe(expected);
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it('omits age for closed lists', async () => {
+    await setup({ routeId: 'list-123', navState: closeState });
+    component.listToClose = makeRow({ status: ApplicationListStatus.CLOSED });
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.contextual-date__age'),
+    ).toBeNull();
+  });
+
   it('should create', async () => {
     await setup({ routeId: 'list-123', navState: closeState });
     expect(component).toBeTruthy();

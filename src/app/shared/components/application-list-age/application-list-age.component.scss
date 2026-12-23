@@ -1,0 +1,33 @@
+@use 'govuk-frontend/dist/govuk/base' as govuk;
+
+.contextual-date {
+  border-left: 5px solid transparent;
+  padding-left: 10px;
+  color: govuk.govuk-colour('black');
+
+  &--green {
+    border-left-color: govuk.govuk-colour('green');
+  }
+
+  &--amber {
+    border-left-color: #b58105;
+  }
+
+  &--red {
+    border-left-color: govuk.govuk-colour('red');
+  }
+
+  &__date,
+  &__age {
+    display: block;
+  }
+
+  &__age {
+    margin-bottom: 0;
+  }
+}
+
+.contextual-date--plain {
+  border-left: 0;
+  padding-left: 0;
+}
