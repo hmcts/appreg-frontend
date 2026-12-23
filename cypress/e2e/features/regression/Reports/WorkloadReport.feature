@@ -13,6 +13,7 @@ Feature: Workload Report
     When User Set Date Field "Date to" To "27/03/2026"
     When User Selects The Radio Button "Workload"
     Then User See "Workload" On The Page
+    Then User See "Closed lists by date and location within a specified period." On The Page
     Then User Verifies The Date field "Date from" Has Value "27/02/2026"
     Then User Verifies The Date field "Date to" Has Value "27/03/2026"
     Then User Should See The Date Field "Date from"

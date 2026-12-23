@@ -10,6 +10,7 @@ Feature: Private prosecutors index Report
         Then User See "Select the report you wish to download?" On The Page
         When User Selects The Radio Button "Private prosecutors index"
         Then User See "Private prosecutors index" On The Page
+        Then User See "Index of applications for MX99010 (private prosecutors)." On The Page
         Then User Should See The Date Field "Date from"
         Then User Should See The Date Field "Date to"
         Then User Should See The Textbox "Applicant organisation name"

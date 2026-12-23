@@ -78,14 +78,16 @@ Feature: Fees
         And User Should See Table "Fees" Header "Amount" Has Sort Order "none"
         And User Should See Table "Fees" Header "Start date" Has Sort Order "none"
         And User Should See Table "Fees" Header "End date" Has Sort Order "none"
-        # Sorting and paging use the submitted date while an edit is still in the form.
+        # Sorting and pagination use the last submitted filters, not the edited date.
         When User Set Date Field "Active on" To "01/01/1900"
+        # Reference is initially ascending, so the first click reverses the sort order.
         And User Clicks On Table Header "Reference" In Table "Fees"
         Then User Should See The Button "Search" Is Enabled
         And User Should See Table "Fees" Header "Reference" Has Sort Order "descending"
         When User Goes To Next Page
         Then User Should See The Button "Search" Is Enabled
         And User Should See The Element "nav[aria-label='Pagination'] a[aria-label='Page 2'][aria-current='page']"
+        # Fees results persist when navigating away and back.
         And User Should See Table "Fees" Has Rows
         Then User Clicks On The Link Using Exact Text Match "Standard applicants"
         And User Sees Page Heading "Standard applicants"
@@ -93,12 +95,14 @@ Feature: Fees
         Then User Should See Table "Fees" Has Rows
         And User Verifies The "Reference" Textbox Has Value "CO"
         And User Verifies The Date field "Active on" Has Value "01/01/1900"
+        # Sort order and current page are retained when returning to Fees.
         And User Should See Table "Fees" Header "Reference" Has Sort Order "descending"
         And User Should See The Element "nav[aria-label='Pagination'] a[aria-label='Page 2'][aria-current='page']"
         When User Clicks On Table Header "Reference" In Table "Fees"
         Then User Should See The Button "Search" Is Enabled
         And User Should See Table "Fees" Header "Reference" Has Sort Order "ascending"
         When User Is On First Page
+        # Verify ascending and descending sorting for Description, Start date and End date.
         When User Clicks On Table Header "Description" In Table "Fees"
         Then User Should See The Button "Search" Is Enabled
         And User Should See Table "Fees" Header "Description" Has Sort Order "ascending"
