@@ -1247,6 +1247,7 @@ describe('ApplicationsListEntryDetail', () => {
     expect(
       civilFeeUtils.buildCivilFeeSummary(component.feeMeta!, true),
     ).toContainEqual({ key: 'Total fee amount', value: '£41.00' });
+    expect(component.feeSectionDetailsDiffer()).toBe(true);
 
     mockGetApplicationCodeByCodeAndDate.mockReturnValue(
       of({
@@ -1263,7 +1264,54 @@ describe('ApplicationsListEntryDetail', () => {
       value: 4000,
       currency: 'GBP',
     });
+    expect(component.feeSectionDetailsDiffer()).toBe(false);
   });
+
+  it.each([
+    { linkedAmount: 2500, showAlert: true },
+    { linkedAmount: 2050, showAlert: false },
+  ])(
+    'sets fee alert visibility to $showAlert for a linked off-site amount of $linkedAmount pence',
+    ({ linkedAmount, showAlert }) => {
+      mockGetApplicationListEntry.mockReturnValue(
+        of({
+          ...component.entryDetail,
+          hasOffsiteFee: true,
+          fees: [
+            { reference: 'MAIN', value: 75 },
+            { reference: 'OFFSITE', value: 20.5, offsite: true },
+          ],
+        } as EntryGetDetailDto),
+      );
+      mockGetApplicationCodeById.mockReturnValue(
+        of({
+          ...component.vm().appCodeDetail,
+          isFeeDue: true,
+          feeReference: 'MAIN',
+          feeAmount: { value: 7500 },
+          offsiteFeeReference: 'OFFSITE',
+          offsiteFeeAmount: { value: linkedAmount },
+        } as ApplicationCodeGetDetailDto),
+      );
+
+      component['loadEntryAndPatchForm']('AL-1', 'EN-1', null, null);
+      component.openCivilFeeSection.set(true);
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      const hasFeeDifferenceAlert = Array.from(
+        page.querySelectorAll('app-alert'),
+      ).some((alert) =>
+        alert.textContent?.includes(
+          'The saved fee reference details shown here may have been removed or a new version exists.',
+        ),
+      );
+      expect(hasFeeDifferenceAlert).toBe(showAlert);
+      expect(page.querySelector('#civil-fee-section')?.textContent).toContain(
+        '£20.50',
+      );
+    },
+  );
 
   it.each([null, undefined])(
     'uses application-code fee metadata when entry fees are %s',
@@ -2239,18 +2287,22 @@ describe('ApplicationsListEntryDetail', () => {
       of({
         ...component.vm().appCodeDetail,
         isFeeDue: true,
+        feeReference: 'MAIN',
+        feeAmount: { value: 1100, currency: 'GBP' },
         offsiteFeeReference: 'OFF-CODE',
         offsiteFeeAmount: { value: 3000, currency: 'GBP' },
       } as ApplicationCodeGetDetailDto),
     );
     component['loadEntryAndPatchForm']('AL-1', 'EN-1', null, null);
 
+    expect(component.feeSectionDetailsDiffer()).toBe(true);
     component.form.controls.hasOffsiteFee.setValue(false);
     mockUpdateApplicationListEntry.mockReturnValueOnce(
       of({ hasOffsiteFee: false }),
     );
     component.onOffsiteFeeChanged(false);
     expect(component.feeMeta?.offsiteFeeAmount).toBeNull();
+    expect(component.feeSectionDetailsDiffer()).toBe(false);
 
     component.form.controls.hasOffsiteFee.setValue(true);
     mockUpdateApplicationListEntry.mockReturnValueOnce(
@@ -2264,6 +2316,7 @@ describe('ApplicationsListEntryDetail', () => {
       value: 4200,
       currency: 'GBP',
     });
+    expect(component.feeSectionDetailsDiffer()).toBe(true);
     expect(
       civilFeeUtils.buildCivilFeeSummary(component.feeMeta!, true),
     ).toContainEqual({ key: 'Total fee amount', value: '£53.00' });

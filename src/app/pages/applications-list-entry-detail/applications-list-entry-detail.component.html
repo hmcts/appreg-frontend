@@ -162,6 +162,14 @@
         [message]="sectionConfirmation()!.message.body"
       />
     }
+
+    @if (feeSectionDetailsDiffer()) {
+      <app-alert
+        alertType="information"
+        message="The saved fee reference details shown here may have been removed or a new version exists."
+      />
+    }
+
     <app-civil-fee-help />
 
     <app-civil-fee-section

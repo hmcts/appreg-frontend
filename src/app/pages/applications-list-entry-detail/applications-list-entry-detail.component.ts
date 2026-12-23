@@ -23,7 +23,7 @@ import {
   initialApplicationsListEntryDetailState,
 } from './util/applications-list-entry-detail.state';
 import { focusLocalBanner, focusSuccessBanner } from './util/banners.util';
-import { codeFeeMeta } from './util/entry-load-fee-meta';
+import { codeFeeMeta, feeDetailsDiffer } from './util/entry-load-fee-meta';
 import { mapHttpErrorToSummary } from './util/errors.util';
 import { buildResultApplicantContext } from './util/result-context.util';
 import { getEntryId } from './util/routing.util';
@@ -300,6 +300,7 @@ export class ApplicationsListEntryDetail implements OnInit {
   private sectionSaveTrigger: HTMLElement | null = null;
   readonly savedApplicationCodeLoaded = signal(false);
   readonly newerApplicationCodeVersionExists = signal(false);
+  readonly feeSectionDetailsDiffer = signal(false);
 
   resultAppliedBannerVisible = signal(false);
 
@@ -500,6 +501,7 @@ export class ApplicationsListEntryDetail implements OnInit {
                     entry.applicationCodeId))
             ) {
               this.applyEntryDetailSnapshot(snapshot);
+              this.feeSectionDetailsDiffer.set(false);
             }
             if (paymentRefReturn) {
               this.applyPaymentRefReturn(
@@ -527,6 +529,8 @@ export class ApplicationsListEntryDetail implements OnInit {
     this.form.patchValue({ lodgementDate, applicationCode });
 
     this.savedApplicationCodeLoaded.set(false);
+    this.feeSectionDetailsDiffer.set(false);
+
     this.feeMeta = null;
     this.form.patchValue({ applicationTitle: '' });
     this.appListEntryDetailPatch({
@@ -551,6 +555,7 @@ export class ApplicationsListEntryDetail implements OnInit {
         this.form.patchValue({ applicationTitle: code.title });
         this.handleResultWordingContext(this.navState);
         this.feeMeta = feeMeta;
+        this.feeSectionDetailsDiffer.set(feeDetailsDiffer(feeMeta, code));
         this.savedApplicationCodeLoaded.set(true);
         this.appListEntryDetailPatch({
           appCodeDetail: code,
@@ -571,6 +576,7 @@ export class ApplicationsListEntryDetail implements OnInit {
     this.resetSuccessBanner();
     this.resetErrors();
     this.newerApplicationCodeVersionExists.set(false);
+    this.feeSectionDetailsDiffer.set(false);
 
     const prevSelection = {
       code: this.form.controls.applicationCode.value,
@@ -1168,12 +1174,16 @@ export class ApplicationsListEntryDetail implements OnInit {
       next: (res) => {
         this.mergeEntryDetailUpdate(entryUpdateDto, res);
         this.persistedHasOffsiteFee = nextValue;
+        const code = this.appListEntryDetailState().appCodeDetail;
+
         this.feeMeta = this.feeSaveFacade.offsiteFeeMeta(
           this.feeMeta,
           this.entryDetail,
-          this.appListEntryDetailState().appCodeDetail,
+          code,
           nextValue,
         );
+        this.feeSectionDetailsDiffer.set(feeDetailsDiffer(this.feeMeta, code));
+
         if (this.savedContent) {
           this.savedContent.form.hasOffsiteFee = nextValue;
         }
