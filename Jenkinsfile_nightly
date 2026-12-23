@@ -1,7 +1,7 @@
 #!groovy
 
 properties([
-  pipelineTriggers([cron('H 07 * * 1-5')]),
+  pipelineTriggers([cron('30 9 * * 1-5')]),
   copyArtifactPermission('*'),
   buildDiscarder(logRotator(numToKeepStr: '7', artifactNumToKeepStr: '7')),
   parameters([
