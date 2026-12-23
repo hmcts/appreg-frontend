@@ -23,6 +23,69 @@ const paymentState = {
 };
 export const scenarios: Scenario[] = [
   {
+    name: 'Applications: closed-row action alignment (ARCPOC-2043)',
+    path: '/applications',
+    heading: 'Applications',
+    ready: 'select#status',
+    responses: {
+      '/application-list-entries': {
+        status: 200,
+        body: {
+          content: ['Test', 'Synthetic application title '.repeat(6)].map(
+            (applicationTitle, index) => ({
+              ...entry,
+              id: `00000000-0000-4000-8000-00000000000${index + 2}`,
+              applicationTitle,
+              status: 'CLOSED',
+              date: '2026-01-01',
+              isFeeRequired: false,
+              isResulted: true,
+            }),
+          ),
+          pageNumber: 0,
+          pageSize: 10,
+          totalElements: 2,
+          elementsOnPage: 2,
+        },
+      },
+    },
+    exercise: async (page) => {
+      await page.select('select#status', 'closed');
+      await page.click('app-applications button[type="submit"]');
+      const selector = 'a[aria-label^="Update notes, row"]';
+      await page.waitForSelector(selector);
+
+      for (const width of [1440, 375]) {
+        await page.setViewport({ width, height: 900 });
+        const offsets = await page.$$eval(selector, (buttons) =>
+          buttons.map((button) => {
+            const statusCell = button.closest('td')!.previousElementSibling!;
+            const range = document.createRange();
+            range.selectNodeContents(statusCell);
+            const text = range.getBoundingClientRect();
+            const bounds = button.getBoundingClientRect();
+            return Math.abs(
+              bounds.top + bounds.height / 2 - (text.top + text.height / 2),
+            );
+          }),
+        );
+        expect(offsets).toHaveLength(2);
+        offsets.forEach((offset) => expect(offset).toBeLessThanOrEqual(3));
+      }
+
+      await page.focus(selector);
+      expect(
+        await page.$eval(
+          selector,
+          (button) => button === document.activeElement,
+        ),
+      ).toBe(true);
+      expect(
+        await page.$eval(selector, (button) => button.getAttribute('href')),
+      ).toBe(`${root}/update-notes/${entryId}`);
+    },
+  },
+  {
     name: 'Fees: search',
     path: '/reference-data/fees',
     heading: 'Fees',
