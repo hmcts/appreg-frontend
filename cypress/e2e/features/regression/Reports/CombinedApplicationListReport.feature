@@ -1,12 +1,11 @@
 Feature: Combined Application List Report
 
-  # Reference: Feature: Activity Audit Report (ActivityAuditReport.feature)
-  @regression @reports
+  @regression @reports @ARCPOC-2008 @ARCPOC-2026
   Scenario: Combined Application List Report - Download; Re-download And Preview Recently Completed Report Successfully
     Given User Has No Downloaded CSVs
     And User Authenticates Via API As "user1"
     When User Makes POST API Request To "/application-lists" With Object Builder:
-      | date                     | todayiso-1d                           |
+      | date                     | todayiso                              |
       | time                     | 10:20                                 |
       | status                   | OPEN                                  |
       | description              | Combined preview target {SCENARIO_ID} |
@@ -16,15 +15,15 @@ Feature: Combined Application List Report
     And User Stores Response Body Property "id" As "previewListId"
     # Submit the target job without triggering the form's automatic download.
     When User Makes POST API Request To "/reports/combined-application-list/jobs" With Object Builder:
-      | dateFrom                          | todayiso-1d                  |
-      | dateTo                            | todayiso-1d                  |
+      | dateFrom                          | todayiso                     |
+      | dateTo                            | todayiso                     |
       | location.otherLocationDescription | Combined venue {SCENARIO_ID} |
       | repeatListDetails                 | false                        |
     Then User Verify Response Status Code Should Be "202"
     And User Stores Response Body Property "id" As "combinedJobId"
     # Prepare a second report type for the Recent reports table.
     When User Makes POST API Request To "/reports/list-maintenance/jobs" With Object Builder:
-      | dateFrom        | todayiso-1d                           |
+      | dateFrom        | todayiso                              |
       | dateTo          | todayiso                              |
       | listDescription | Combined preview target {SCENARIO_ID} |
     Then User Verify Response Status Code Should Be "202"
@@ -111,7 +110,7 @@ Feature: Combined Application List Report
       | CSVFileName                       |
       | combined_application_list_report- |
 
-  @regression @reports
+  @regression @reports @ARCPOC-2008
   Scenario: Combined Application List Report - Validate Date from and Date to
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Reports"
@@ -139,7 +138,7 @@ Feature: Combined Application List Report
     Then User Sees Validation Error Banner "Date to must be on or after Date from"
     And No Report Generation Request Is Made
 
-  @regression @reports
+  @regression @reports @ARCPOC-2008
   Scenario: Combined Application List Report - Validate mutually exclusive location filters
     When User Signs In With Microsoft SSO As "user1"
     Then User Clicks On The Link Using Exact Text Match "Reports"
