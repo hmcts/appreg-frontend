@@ -10,6 +10,7 @@ Feature: SearchWarrants Report
     Then User See "Reports" On The Page
     Then User See "Select the report you wish to download?" On The Page
     When User Selects The Radio Button "Search warrants"
+    Then User See "Provides an index of all search warrants by date and location filters." On The Page
     When User Toggles The Accordion "Advanced filters"
     When User Clicks On The "Download CSV" Button
     # No date filters set, so validation error expected

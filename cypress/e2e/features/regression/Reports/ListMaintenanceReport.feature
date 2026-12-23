@@ -10,6 +10,7 @@ Feature: List Maintenance Report
     Then User See "Select the report you wish to download?" On The Page
     When User Selects The Radio Button "List maintenance"
     Then User See "List maintenance" On The Page
+    Then User See "Provides a report of all 'open' lists that are older than a specified date." On The Page
     Then User Should See The Date Field "Date from"
     Then User Should See The Date Field "Date to"
     Then User Should See The Textbox "Court"

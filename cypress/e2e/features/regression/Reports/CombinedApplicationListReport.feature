@@ -39,6 +39,7 @@ Feature: Combined Application List Report
     Then User Verify The Page URL Contains "/reports"
     When User Selects The Radio Button "Combined application list"
     Then User Verifies The Radio Button "Combined application list" Is Selected
+    Then User See "Open and closed lists with application and fee details." On The Page
     And User Should See The Table "Recently completed reports"
     And User Should See Table "Recently completed reports" Header "Report type"
     And User Should See Table "Recently completed reports" Header "Completed"

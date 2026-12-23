@@ -10,6 +10,7 @@ Feature: Fees Report
     Then User See "Reports" On The Page
     Then User See "Select the report you wish to download?" On The Page
     When User Selects The Radio Button "Fees"
+    Then User See "Report of dealt-with applications with fee details for a date range and optional filters." On The Page
     When User Toggles The Accordion "Advanced filters"
     When User Clicks On The "Download CSV" Button
     Then User Sees Validation Error Banner "There is a problem Enter date from Enter date to"

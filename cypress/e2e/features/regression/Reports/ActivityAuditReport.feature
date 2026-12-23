@@ -10,7 +10,7 @@ Feature: Activity Audit Report
     Then User See "Select the report you wish to download?" On The Page
     When User Selects The Radio Button "Activity audit"
     Then User See "Activity audit" On The Page
-    Then User See "Provides a report of all user activity for a given period and optionally filtered by username" On The Page
+    Then User See "Provides a report of all user activity for a given period and optionally filtered by username." On The Page
     Then User Should See The Date Field "Date from"
     Then User Should See The Date Field "Date to"
     Then User Should See The Textbox "Username"
@@ -194,6 +194,7 @@ Feature: Activity Audit Report
     Then User Sees Text "Add application" In "Selected activities" Field
     When User Clicks On The "Download CSV" Button
     # ARCPOC-1833: All the radio button are disabled while the report is being generated
+    Then User Verifies The Radio Button "Combined application list" Is Disabled
     Then User Verifies The Radio Button "Activity audit" Is Disabled
     Then User Verifies The Radio Button "Fees" Is Disabled
     Then User Verifies The Radio Button "List maintenance" Is Disabled
