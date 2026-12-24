@@ -239,7 +239,7 @@
     "i18next": "^26.3.4",
     "css-what": "^8.1.0",
     "basic-ftp": "^6.2.4",
-    "domutils@npm:^4.0.2": "4.1.0"
+    "domutils@npm:^4.0.2": "4.1.2"
   },
   "packageManager": "yarn@4.10.3"
 }
