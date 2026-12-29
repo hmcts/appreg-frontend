@@ -17,6 +17,7 @@ import {
 import { filter, map, startWith } from 'rxjs/operators';
 
 import { HeaderService } from '@services/header.service';
+import { NotificationsService } from '@services/notifications.service';
 import { SessionService } from '@services/session.service';
 
 /**
@@ -36,6 +37,7 @@ import { SessionService } from '@services/session.service';
   styleUrl: './service-navigation.component.scss',
 })
 export class ServiceNavigationComponent {
+  readonly notifications = inject(NotificationsService);
   readonly session = inject(SessionService);
   private readonly header = inject(HeaderService);
   private readonly router = inject(Router);

@@ -1,9 +1,14 @@
-import { HttpErrorResponse, HttpRequest } from '@angular/common/http';
+import {
+  HttpContext,
+  HttpErrorResponse,
+  HttpRequest,
+} from '@angular/common/http';
 import { ErrorHandler, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
 
+import { HANDLE_ERROR_LOCALLY } from '@context/local-error-context';
 import { errorInterceptor } from '@interceptors/error.interceptor';
 import { ErrorMessageService } from '@services/error-message.service';
 import { TelemetryService } from '@services/telemetry.service';
@@ -41,6 +46,43 @@ describe('errorInterceptor', () => {
       errorInterceptor(request, () => throwError(() => error)),
     );
   }
+
+  it.each([0, 403, 500, 502, 503, 504])(
+    'keeps opted-in request failures local for status %s',
+    (status, done) => {
+      const error = new HttpErrorResponse({
+        status,
+        url: '/application-lists',
+      });
+      const request = new HttpRequest('GET', '/application-lists', {
+        context: new HttpContext().set(HANDLE_ERROR_LOCALLY, true),
+      });
+      runInterceptorWithError(error, request).subscribe({
+        error: (received) => {
+          expect(received).toBe(error);
+          expect(router.navigate).not.toHaveBeenCalled();
+          expect(errorMessageService.handleErrorMessage).not.toHaveBeenCalled();
+          expect(telemetryService.logException).toHaveBeenCalledTimes(1);
+          expect(errorHandler.handleError).toHaveBeenCalledWith(error);
+          done();
+        },
+      });
+    },
+  );
+
+  it('preserves the sign-in redirect for locally handled requests', (done) => {
+    const error = new HttpErrorResponse({ status: 401 });
+    const request = new HttpRequest('GET', '/application-lists', {
+      context: new HttpContext().set(HANDLE_ERROR_LOCALLY, true),
+    });
+    runInterceptorWithError(error, request).subscribe({
+      error: (received) => {
+        expect(received).toBe(error);
+        expect(router.navigate).toHaveBeenCalledWith(['/login']);
+        done();
+      },
+    });
+  });
 
   it('navigates to /login on 401 and reports to ErrorHandler', (done) => {
     const err = new HttpErrorResponse({

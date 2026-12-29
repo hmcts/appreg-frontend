@@ -23,6 +23,103 @@ const paymentState = {
 };
 export const scenarios: Scenario[] = [
   {
+    name: 'Notifications: outstanding lists (ARCPOC-2028)',
+    path: '/notifications',
+    heading: 'Notifications',
+    ready: 'app-notifications table',
+    responses: {
+      '/application-lists': {
+        status: 200,
+        body: {
+          content: [
+            {
+              ...list,
+              description: 'Synthetic long list '.repeat(8),
+              location: 'Synthetic test court '.repeat(6),
+            },
+          ],
+          pageNumber: 0,
+          pageSize: 20,
+          totalElements: 21,
+          elementsOnPage: 1,
+        },
+      },
+    },
+    exercise: async (page) => {
+      const link = 'a[routerlink="/notifications"]';
+      expect(
+        await page.$eval(
+          `${link} .moj-notification-badge [aria-hidden]`,
+          (el) => el.textContent,
+        ),
+      ).toBe('21');
+      expect(
+        await page.$eval(link, (el) => el.getAttribute('aria-current')),
+      ).toBe('page');
+      await page.focus('app-notifications thead button');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() =>
+        document
+          .querySelector('app-notifications th[aria-sort="ascending"]')
+          ?.textContent?.includes('Court or location'),
+      );
+      await page.waitForNetworkIdle();
+      expect(new URL(page.url()).search).toBe('');
+      await page.click('app-notifications a[aria-label="Page 2"]');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('app-notifications a[aria-label="Page 2"]')
+            ?.getAttribute('aria-current') === 'page',
+      );
+      await page.waitForNetworkIdle();
+      expect(new URL(page.url()).pathname).toBe('/notifications');
+      expect(new URL(page.url()).search).toBe('');
+      for (const width of [1440, 320]) {
+        await page.setViewport({ width, height: 900 });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+      }
+      await page.focus('app-notifications tbody a');
+      expect(
+        await page.$eval(
+          'app-notifications tbody a',
+          (el) => document.activeElement === el,
+        ),
+      ).toBe(true);
+    },
+  },
+  {
+    name: 'Notifications: empty state (ARCPOC-2028)',
+    path: '/notifications',
+    heading: 'Notifications',
+    ready: 'app-notifications',
+    responses: {
+      '/application-lists': {
+        status: 200,
+        body: {
+          content: [],
+          pageNumber: 0,
+          pageSize: 20,
+          totalElements: 0,
+          elementsOnPage: 0,
+        },
+      },
+    },
+  },
+  {
+    name: 'Notifications: retry after failure (ARCPOC-2028)',
+    path: '/notifications',
+    heading: 'Notifications',
+    ready: '#retry-notifications',
+    error: 'app-notifications .govuk-error-summary',
+    responses: { '/application-lists': { status: 503, body: {} } },
+  },
+
+  {
     name: 'Applications: closed-row action alignment (ARCPOC-2043)',
     path: '/applications',
     heading: 'Applications',

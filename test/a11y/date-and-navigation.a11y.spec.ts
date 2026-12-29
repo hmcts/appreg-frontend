@@ -210,6 +210,7 @@ describe('Date legends and navigation focus in a browser', () => {
     await page.goto(`${baseUrl}/applications`);
     const signOut = 'form[action="/sso/logout"] button';
     const reports = 'a[routerlink="/reports"]';
+    const notifications = 'a[routerlink="/notifications"]';
     await page.waitForSelector(signOut, { visible: true });
     // Finish startup requests before testing keyboard focus.
     await page.waitForNetworkIdle();
@@ -232,6 +233,14 @@ describe('Date legends and navigation focus in a browser', () => {
       });
     await page.focus(reports);
     const expected = await focusStyles(reports);
+    await page.keyboard.press('Tab');
+    expect(
+      await page.$eval(
+        notifications,
+        (link) => link === document.activeElement,
+      ),
+    ).toBe(true);
+    expect(await focusStyles(notifications)).toEqual(expected);
     await page.keyboard.press('Tab');
     expect(
       await page.$eval(signOut, (button) => ({
