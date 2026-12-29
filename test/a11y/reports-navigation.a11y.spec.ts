@@ -86,9 +86,12 @@ describe('Report navigation confirmation in a browser', () => {
       { polling: 100 },
     );
     await page.click('a[routerlink="/reports"]');
-    await page.waitForSelector('#report-duration');
-    await page.click('#report-duration');
-    await page.waitForSelector('#list-date-from-day');
+    // GOV.UK initialisation runs after the navigation focus/scroll reset.
+    // Wait for it before scrolling the duration radio into view to click it.
+    await page.waitForSelector('app-reports [data-govuk-radios-init]');
+    await page.locator('#report-duration').click();
+    await page.waitForSelector('#report-duration:checked');
+    await page.waitForSelector('#list-date-from-day', { visible: true });
     for (const prefix of ['list-date-from', 'list-date-to']) {
       await page.type(`#${prefix}-day`, '1');
       await page.type(`#${prefix}-month`, '1');
