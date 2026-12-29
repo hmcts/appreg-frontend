@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { ServiceNavigationComponent } from '@components/service-navigation/service-navigation.component';
 import { HeaderService } from '@services/header.service';
+import { NotificationsService } from '@services/notifications.service';
 import { SessionService } from '@services/session.service';
 
 @Component({ standalone: true, template: '' })
@@ -47,6 +48,7 @@ describe('ServiceNavigationComponent', () => {
             'applications',
             'reference-data',
             'reports',
+            'notifications',
           ].map((path) => ({
             path,
             children: [
@@ -56,6 +58,10 @@ describe('ServiceNavigationComponent', () => {
           })),
         ]),
         provideLocationMocks(),
+        {
+          provide: NotificationsService,
+          useValue: { count: signal<number | null>(12) },
+        },
         { provide: SessionService, useValue: session },
         { provide: HeaderService, useValue: header },
       ],
@@ -144,6 +150,60 @@ describe('ServiceNavigationComponent', () => {
     expect(
       fixture.nativeElement.querySelector('a[href="/standard-applicants"]'),
     ).toBeNull();
+  });
+
+  it('links to notifications with the outstanding total and active-page state', async () => {
+    await createAt('/notifications');
+    const link = fixture.nativeElement.querySelector(
+      'a[href="/notifications"]',
+    ) as HTMLAnchorElement;
+    expect(
+      link.querySelector('.moj-notification-badge [aria-hidden]')?.textContent,
+    ).toBe('12');
+    expect(link.textContent).toContain('outstanding lists');
+    expect(link.getAttribute('aria-current')).toBe('page');
+  });
+
+  it.each([1, 98, 99, 120])(
+    'renders the MoJ badge for %s outstanding lists',
+    async (count) => {
+      const notifications = TestBed.inject(NotificationsService);
+      (notifications.count as ReturnType<typeof signal<number | null>>).set(
+        count,
+      );
+      await createAt('/notifications');
+      const badge = fixture.nativeElement.querySelector(
+        '.moj-notification-badge',
+      ) as HTMLElement;
+      expect(badge.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+        count >= 99 ? '99+' : String(count),
+      );
+      expect(badge.querySelector('.govuk-visually-hidden')?.textContent).toBe(
+        `(${count} outstanding ${count === 1 ? 'list' : 'lists'})`,
+      );
+    },
+  );
+
+  it('hides the badge at zero while keeping the notifications link', async () => {
+    const notifications = TestBed.inject(NotificationsService);
+    (notifications.count as ReturnType<typeof signal<number | null>>).set(0);
+    await createAt('/notifications');
+    expect(
+      fixture.nativeElement.querySelector('.moj-notification-badge'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('a[href="/notifications"]'),
+    ).not.toBeNull();
+  });
+
+  it('keeps the notifications link without a count when the total is unknown', async () => {
+    const notifications = TestBed.inject(NotificationsService);
+    (notifications.count as ReturnType<typeof signal<number | null>>).set(null);
+    await createAt('/applications-list');
+    const link = fixture.nativeElement.querySelector(
+      'a[href="/notifications"]',
+    ) as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('Notifications');
   });
 
   it('renders sign out as a POST form', async () => {

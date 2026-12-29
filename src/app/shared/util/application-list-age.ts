@@ -38,10 +38,7 @@ export function applicationListAge(
   ) {
     return null;
   }
-  const parts = londonDate.formatToParts(now);
-  const part = (type: Intl.DateTimeFormatPartTypes): number =>
-    Number(parts.find((value) => value.type === type)?.value);
-  const today = Date.UTC(part('year'), part('month') - 1, part('day'));
+  const today = londonCalendarDate(now);
   const days = Math.round((today - scheduled) / 86_400_000);
   if (days < 0) {
     return { label: 'Scheduled', description: 'Scheduled', colour: null };
@@ -56,4 +53,12 @@ export function applicationListAge(
           ? 'amber'
           : 'green',
   };
+}
+
+/** London calendar date represented as UTC midnight for date-only arithmetic. */
+export function londonCalendarDate(now = new Date()): number {
+  const parts = londonDate.formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((value) => value.type === type)?.value);
+  return Date.UTC(part('year'), part('month') - 1, part('day'));
 }

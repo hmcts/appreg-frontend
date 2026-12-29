@@ -8,6 +8,7 @@ import { ErrorHandler, PLATFORM_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
+import { HANDLE_ERROR_LOCALLY } from '@context/local-error-context';
 import { ErrorMessageService } from '@services/error-message.service';
 import { TelemetryService } from '@services/telemetry.service';
 import { toSanitizedPath } from '@util/sanitized-path';
@@ -29,7 +30,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
         if (error.status === 401 && isPlatformBrowser(platformId)) {
           void router.navigate(['/login']);
-        } else {
+        } else if (!req.context.get(HANDLE_ERROR_LOCALLY)) {
           errorMessageService.handleErrorMessage(error);
         }
 

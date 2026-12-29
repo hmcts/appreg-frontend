@@ -44,6 +44,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'notifications',
+    canActivate: [sessionGuard],
+    title: 'Notifications - HMCTS Applications register - GOV.UK',
+    loadComponent: () =>
+      import('@components/notifications/notifications.component').then(
+        (m) => m.NotificationsComponent,
+      ),
+  },
+  {
     path: 'applications-list',
     canActivate: [sessionGuard],
     children: [

@@ -124,6 +124,30 @@
             </a>
           </li>
           <li
+            class="govuk-service-navigation__item app-service-navigation__notifications"
+            routerLinkActive="govuk-service-navigation__item--active"
+          >
+            <a
+              routerLink="/notifications"
+              class="govuk-service-navigation__link"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+            >
+              Notifications
+              @if (notifications.count(); as count) {
+                <span class="moj-notification-badge"
+                  ><span aria-hidden="true">{{
+                    count >= 99 ? '99+' : count
+                  }}</span
+                  ><span class="govuk-visually-hidden"
+                    >({{ count }} outstanding
+                    {{ count === 1 ? 'list' : 'lists' }})</span
+                  ></span
+                >
+              }
+            </a>
+          </li>
+          <li
             class="govuk-service-navigation__item"
             routerLinkActive="govuk-service-navigation__item--active"
             [routerLinkActiveOptions]="{ exact: true }"

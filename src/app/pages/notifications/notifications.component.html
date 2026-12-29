@@ -1,0 +1,71 @@
+<h1 class="govuk-heading-xl" tabindex="-1" #heading>Notifications</h1>
+<p class="govuk-body">
+  Application lists scheduled more than 30 days ago that remain open. Reminders
+  remain until the list is closed or deleted.
+</p>
+
+<div role="status">
+  @if (notifications.loading()) {
+    <p class="govuk-body">Loading notifications…</p>
+  }
+</div>
+@if (notifications.error()) {
+  <app-error-summary
+    [items]="[
+      {
+        text: 'Notifications could not be loaded. Try again.',
+        href: '#retry-notifications',
+      },
+    ]"
+  />
+  <button
+    id="retry-notifications"
+    type="button"
+    class="govuk-button"
+    (click)="notifications.refresh()"
+  >
+    Try again
+  </button>
+} @else if (notifications.count() !== null) {
+  @if (notifications.count() === 0 && !notifications.loading()) {
+    <p class="govuk-body">
+      There are no outstanding application list reminders.
+    </p>
+  } @else if (notifications.count()! > 0 && notifications.reminders().length) {
+    <p class="govuk-body">
+      {{ notifications.count() }} outstanding
+      {{ notifications.count() === 1 ? 'list remains' : 'lists remain' }} open.
+    </p>
+    <app-sortable-table
+      caption="Outstanding application lists"
+      [hiddenCaption]="true"
+      [columns]="columns"
+      [data]="notifications.reminders()"
+      idField="id"
+      clientOrServerSort="server"
+      [sortKey]="notifications.sort().key"
+      [sortDirection]="notifications.sort().direction"
+      [loading]="notifications.loading()"
+      [cellTemplates]="{ description: titleTemplate }"
+      (sortChange)="changeSort($event)"
+    >
+      <ng-template #dateTemplate let-row>
+        {{ row.date | dateTime: 'longDate' }}
+      </ng-template>
+    </app-sortable-table>
+    <ng-template #titleTemplate let-row>
+      <a
+        class="govuk-link govuk-link--no-visited-state"
+        [routerLink]="['/applications-list', row.id]"
+        >{{ row.description }}</a
+      >
+    </ng-template>
+    @if (notifications.totalPages() > 1) {
+      <app-pagination
+        [currentPage]="notifications.pageNumber()"
+        [totalPages]="notifications.totalPages()"
+        (pageChange)="changePage($event)"
+      />
+    }
+  }
+}

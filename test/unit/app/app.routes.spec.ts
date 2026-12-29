@@ -6,6 +6,14 @@ import { canLeavePageGuard } from '../../../src/app/guards/can-leave-page.guard'
 import { sessionGuard } from '../../../src/app/guards/session.guard';
 
 describe('app.routes', () => {
+  it('protects and lazy loads notifications', async () => {
+    const route = routes.find((item) => item.path === 'notifications');
+    expect(route?.canActivate).toEqual([sessionGuard]);
+    expect(route?.title).toBe(
+      'Notifications - HMCTS Applications register - GOV.UK',
+    );
+    expect(typeof (await route?.loadComponent?.())).toBe('function');
+  });
   it('protects and lazy loads the report preview route', async () => {
     const preview = routes.find(
       (route) => route.path === 'reports/:jobId/preview',
