@@ -9968,15 +9968,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:3.5.1":
-  version: 3.5.1
-  resolution: "dompurify@npm:3.5.1"
+"dompurify@npm:3.5.3":
+  version: 3.5.3
+  resolution: "dompurify@npm:3.5.3"
   dependencies:
     "@types/trusted-types": "npm:^2.0.7"
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 10/c992394444b553fcfbb85adeca336503d62e822d64c8b5231206367b21cd8c0679fef03fa7dea3e611fb0552ccaf4d7eb3744464107f5394ce42deaa862d4f4f
+  checksum: 10/32ec8d834ccbf08b9f039f84b6a0f56dcc2db21f02de0eb6d131eb27ca2465ae07f56b3c3376b7fab9538e8c15c1e0cad38a1c55fb34c847c57914b70a1ec355
   languageName: node
   linkType: hard
 
