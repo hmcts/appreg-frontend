@@ -9936,6 +9936,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"dom-serializer@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "dom-serializer@npm:3.2.0"
+  dependencies:
+    domelementtype: "npm:^3.0.0"
+    domhandler: "npm:^6.0.0"
+    entities: "npm:^9.0.0"
+  checksum: 10/6629cbb8403d53db2335af2d454505785c0ead61557016f5705ae0e33a19a608a67261968a117b6218fc43cb97d133e57e10b1ef24171e244ea9634fc52bb5f7
+  languageName: node
+  linkType: hard
+
 "domelementtype@npm:^2.3.0":
   version: 2.3.0
   resolution: "domelementtype@npm:2.3.0"
@@ -9980,14 +9991,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"domutils@npm:4.1.0":
-  version: 4.1.0
-  resolution: "domutils@npm:4.1.0"
+"domutils@npm:4.2.0":
+  version: 4.2.0
+  resolution: "domutils@npm:4.2.0"
   dependencies:
-    dom-serializer: "npm:^3.0.0"
+    dom-serializer: "npm:^3.2.0"
     domelementtype: "npm:^3.0.0"
     domhandler: "npm:^6.0.0"
-  checksum: 10/09855f4cc9ae6d719352def5ae5f949e039c0e7129fa685ab48a4a42172300e288b3370b159a3fd63ebce371ff3888c05bc5bd802d44fbfd03eff4345ce486e6
+  checksum: 10/f03da10f31af08ca71a0cd87002d5091084b7206f5a256f456372c244917addd50a0e1271162f82831a375c7df803d4ad51273c9750b69d7dd623c40f7a15f99
   languageName: node
   linkType: hard
 
@@ -10164,6 +10175,13 @@ __metadata:
   version: 8.0.0
   resolution: "entities@npm:8.0.0"
   checksum: 10/d6e2ba75e444fb101ee2fbb07c839e687306c8a509426b75186619c19196f97c1db9932ca083f823c03e4a20e7407b654aa34de8cbb7770468e20fb2d4573a0e
+  languageName: node
+  linkType: hard
+
+"entities@npm:^9.0.0":
+  version: 9.0.1
+  resolution: "entities@npm:9.0.1"
+  checksum: 10/562816d770837369d4bbe5006dd6d9bc654a182c4966eb67687a58c47421ffab345979428f7991c545d66b7bcefd64ac9e859bcef44dfb87a70c80a25fbbe88d
   languageName: node
   linkType: hard
 
